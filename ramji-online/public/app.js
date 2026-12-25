@@ -1075,7 +1075,7 @@ else{menu();if(inv){const c=inv;inv='';enter('/g/join',{c})}}
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.4.1', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.4.2', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator){

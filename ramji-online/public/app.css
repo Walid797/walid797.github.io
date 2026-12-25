@@ -246,3 +246,4 @@ body:not(.play) #stage{visibility:hidden}
 .qz{display:grid;gap:14px;width:100%}#home .qz button{padding:22px;border-radius:28px;background:#0a3340;min-height:124px}#home .qz .yes{box-shadow:inset 0 0 0 3px var(--mint)}#home .qz .no{opacity:.45}#learn .pips{padding:2px}#learn .wb .b1{flex:1}#learn .wb #lnext{flex:1.6}
 #home .mc .f.red{color:#c8102e}.lsx em bdi{direction:rtl}.pan{max-height:94vh;max-height:94dvh;overflow-y:auto}
 #cloudb{display:grid;gap:14px}#cloudb p{margin:0;font-size:15px;line-height:1.9;color:#d5e4e5}#cloudb .b1{width:100%}.dvs{border-radius:26px;background:#0a3340;padding:16px 20px;display:grid;gap:6px;font-size:15px;line-height:1.8}.dvs b{font-size:18px;color:var(--mint)}.dvs b:empty{display:none}.dvs.er{box-shadow:inset 0 0 0 2px var(--coral)}
+.sub>h1{padding-inline:50px;font-size:24px;line-height:1.35;min-height:44px;text-wrap:balance}
