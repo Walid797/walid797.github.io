@@ -51,10 +51,10 @@ Object.assign(T.fa,{awayT:n=>`اتصال ${n} قطع شد. برای بازی ک�
  gone:'این میز دیگر باز نیست.',seat:'شما دیگر سر این میز نیستید.',full:'این میز سه بازیکن دارد و پر است.',netE:'اینترنت وصل نیست. دوباره تلاش کنید.',slow:'تلاش‌ها زیاد شد. چند دقیقه صبر کنید.',lost:'در حال اتصال دوباره…',away:'آفلاین',left:n=>`${n} رفت؛ کامپیوتر به جای او بازی می‌کند.`,
  minusT:(p,n)=>p?`منفی ${fa(n)} برای ${NAMES[p]}`:`منفی ${fa(n)} برای شما`,minusP:p=>p?`${NAMES[p]} دور را پایان داد؛ دیگران امتیازی نگرفتند`:'دیگران در این دور امتیازی نگرفتند',lockedE:'دیگری زودتر آماده شد؛ منفی بسته شد',
  micOn:'صدای شما روشن است',micOff:'صدای شما خاموش است',micNo:'میکروفون اجازه ندارد. در تنظیمات مرورگر اجازه دهید.',micBad:n=>`صدا در این شبکه به ${n} وصل نشد.`});
-Object.assign(T.en,{aG:'Continue with Google',aF:'Continue with Facebook',aWhy:'Optional: keeps your friends and shows your photo.',aPriv:'Privacy',aTitle:'Account',aWith:p=>`Signed in with ${p}`,aOwn:()=>'Your own photo',aAuto:p=>`Photo from ${p}`,aPick:'Change photo',aBack:'Use account photo',aFriends:'Friends',aLink:'Send my friend link',aLinkX:'Be my friend on Ramji:',aCopied:'Friend link copied.',aOut:'Sign out',aDel:'Delete my account',aDel2:'Tap again to delete everything',aGone:'Your account has been deleted.',aMenu:'Back',aConn:p=>`Also connect ${p}`,
+Object.assign(T.en,{aId:'Your ID',aCopyId:'Copy your ID',aIdOk:'ID copied.',aFind:'Find a friend by ID',aFindP:'8-digit ID',aFindB:'Search',aBadId:'An ID has 8 digits.',aNoOne:'Nobody has this ID. Check the digits.',aSelf:'This is your own ID',aFr:'Friend',aSent2b:'Sent',aAddB:'Add friend',aG:'Continue with Google',aF:'Continue with Facebook',aWhy:'Optional: keeps your friends and shows your photo.',aPriv:'Privacy',aTitle:'Account',aWith:p=>`Signed in with ${p}`,aOwn:()=>'Your own photo',aAuto:p=>`Photo from ${p}`,aPick:'Change photo',aBack:'Use account photo',aFriends:'Friends',aLink:'Send my friend link',aLinkX:'Be my friend on Ramji:',aCopied:'Friend link copied.',aOut:'Sign out',aDel:'Delete my account',aDel2:'Tap again to delete everything',aGone:'Your account has been deleted.',aMenu:'Back',aConn:p=>`Also connect ${p}`,
  aIn:'You are signed in.',aErr:'Sign-in did not work. Please try again.',aNo:'Sign-in was cancelled.',aNeed:'Sign in to become friends.',aSaved:'Saved.',aBad:'This photo could not be used. Choose another one.',aEmpty:'No friends yet. Send your friend link.',aReqs:'Friend requests',aReq:'Wants to be your friend',aYes:'Accept',aNoB:'Decline',aUn:'Remove',aOn:'Online',aTable:'At a table',aOff:'Offline',
  aCall:'Invite online friends',aInvite:'Invite',aSent2:'Invited',aInv:'Invites you to a table',aJoin:'Join',aInvT:n=>`${n} invites you to a table.`,aReqT:n=>`${n} wants to be your friend.`,aNow:n=>`You and ${n} are now friends.`,aNow1:'You are now friends.',aAlready:'You are already friends.',aNone:'This friend link does not work.',aSent:'Friend request sent',aAdd:n=>`Add ${n} as a friend`,aAcc:n=>`Accept ${n} as a friend`,aIs:n=>`${n} is your friend`});
-Object.assign(T.fa,{aG:'ادامه با گوگل',aF:'ادامه با فیسبوک',aWhy:'اختیاری: دوستان شما را نگه می‌دارد و عکس شما را نشان می‌دهد.',aPriv:'حریم خصوصی',aTitle:'حساب',aWith:p=>`وارد شده با ${p==='Google'?'گوگل':'فیسبوک'}`,aOwn:()=>'عکس انتخابی شما',aAuto:p=>`عکس از ${p==='Google'?'گوگل':'فیسبوک'}`,aPick:'تغییر عکس',aBack:'استفاده از عکس حساب',aFriends:'دوستان',aLink:'ارسال لینک دوستی من',aLinkX:'در رامجی دوست من شوید:',aCopied:'لینک دوستی کاپی شد.',aOut:'خروج',aDel:'حذف حساب من',aDel2:'برای حذف همه چیز دوباره بزنید',aGone:'حساب شما حذف شد.',aMenu:'بازگشت',aConn:p=>`اتصال ${p==='Google'?'گوگل':'فیسبوک'} هم`,
+Object.assign(T.fa,{aId:'شناسه شما',aCopyId:'کاپی شناسه',aIdOk:'شناسه کاپی شد.',aFind:'یافتن دوست با شناسه',aFindP:'شناسه ۸ رقمی',aFindB:'جستجو',aBadId:'شناسه ۸ رقم دارد.',aNoOne:'کسی با این شناسه یافت نشد. رقم‌ها را بررسی کنید.',aSelf:'این شناسه خود شماست',aFr:'دوست شماست',aSent2b:'فرستاده شد',aAddB:'افزودن دوست',aG:'ادامه با گوگل',aF:'ادامه با فیسبوک',aWhy:'اختیاری: دوستان شما را نگه می‌دارد و عکس شما را نشان می‌دهد.',aPriv:'حریم خصوصی',aTitle:'حساب',aWith:p=>`وارد شده با ${p==='Google'?'گوگل':'فیسبوک'}`,aOwn:()=>'عکس انتخابی شما',aAuto:p=>`عکس از ${p==='Google'?'گوگل':'فیسبوک'}`,aPick:'تغییر عکس',aBack:'استفاده از عکس حساب',aFriends:'دوستان',aLink:'ارسال لینک دوستی من',aLinkX:'در رامجی دوست من شوید:',aCopied:'لینک دوستی کاپی شد.',aOut:'خروج',aDel:'حذف حساب من',aDel2:'برای حذف همه چیز دوباره بزنید',aGone:'حساب شما حذف شد.',aMenu:'بازگشت',aConn:p=>`اتصال ${p==='Google'?'گوگل':'فیسبوک'} هم`,
  aIn:'وارد شدید.',aErr:'ورود انجام نشد. دوباره تلاش کنید.',aNo:'ورود لغو شد.',aNeed:'برای دوست شدن وارد حساب شوید.',aSaved:'ذخیره شد.',aBad:'این عکس قابل استفاده نیست. عکس دیگری انتخاب کنید.',aEmpty:'هنوز دوستی ندارید. لینک دوستی خود را بفرستید.',aReqs:'درخواست‌های دوستی',aReq:'می‌خواهد دوست شما شود',aYes:'پذیرفتن',aNoB:'رد کردن',aUn:'حذف',aOn:'آنلاین',aTable:'سر میز',aOff:'آفلاین',
  aCall:'دعوت دوستان آنلاین',aInvite:'دعوت',aSent2:'دعوت شد',aInv:'شما را به میز دعوت می‌کند',aJoin:'نشستن',aInvT:n=>`${n} شما را به میز دعوت می‌کند.`,aReqT:n=>`${n} می‌خواهد دوست شما شود.`,aNow:n=>`شما و ${n} اکنون دوست هستید.`,aNow1:'اکنون دوست هستید.',aAlready:'از پیش دوست هستید.',aNone:'این لینک دوستی کار نمی‌کند.',aSent:'درخواست دوستی فرستاده شد',aAdd:n=>`دوستی با ${n}`,aAcc:n=>`پذیرفتن دوستی ${n}`,aIs:n=>`${n} دوست شماست`});
 const ORD=['اول','دوم','سوم','چهارم','پنجم'];
@@ -540,16 +540,17 @@ function menu(){
   $('solo').querySelector('span').textContent=t(on?'soloGo':'soloP'); $('fresh').hidden=!on; paint();
 }
 /* ---------- حساب، عکس، دوستان، دعوت ---------- */
+if(/[?&]fb=1\b/.test(location.search)){LS.set('ramji-fb',1);history.replaceState(null,'',location.pathname)} const FBT=!!LS.get('ramji-fb');
 let ACC=LS.get('ramji-acc')||{p:[],u:null}, sureDel=0; if(!Array.isArray(ACC.p))ACC={p:[],u:null};
 const LOGO={google:'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
 facebook:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>'};
 document.querySelectorAll('.so [data-in] i').forEach(e=>e.innerHTML=LOGO[e.parentNode.dataset.in]);
 const RET={in:'aIn',login:'aErr',nologin:'aNo'}, PN={google:'Google',facebook:'Facebook'};
 let fl=(location.pathname.match(/^\/f\/([\w-]{12})$/)||[])[1]||LS.get('ramji-fl')||''; LS.del('ramji-fl');
-const onDot=x=>`<i class="dot${x.on?' on':''}"></i>`, row=(x,sub,btn)=>`<div class="fr"><span class="fp">${face(x.id.charCodeAt(0)%6,x.pic)}${onDot(x)}</span><div><b>${R.cleanName(x.name)}</b><small>${sub}</small></div>${btn}</div>`;
+const onDot=x=>`<i class="dot${x.on?' on':''}"></i>`, row=(x,sub,btn)=>`<div class="fr"><span class="fp">${face(x.id.charCodeAt(0)%6,x.pic)}${x.plain?'':onDot(x)}</span><div><b>${R.cleanName(x.name)}</b><small>${sub}</small></div>${btn}</div>`;
 const status=x=>t(x.on===2?'aTable':x.on?'aOn':'aOff');
 function got(v){
-  const was=ACC.u; ACC={p:v.p||[],u:v.u||null}; LS.set('ramji-acc',ACC); const u=ACC.u;
+  const was=ACC.u, x=v.h||[]; ACC={p:[...(v.p||[]),...(FBT?x:[])],u:v.u||null}; LS.set('ramji-acc',ACC); const u=ACC.u;
   if(u){
     if(!me||me.name!==u.name){me={name:u.name,look:me&&me.look>=0?me.look:R.rand(6)};LS.set('ramji-me',me)}
     if(was&&was.id===u.id){
@@ -562,6 +563,15 @@ function got(v){
 async function look(){try{const r=await api('/g/me');if(r.ok)got(await r.json())}catch(e){}}
 async function acc(k,o){try{const r=await api('/g/acc',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k,...o})}),v=await r.json();if(r.status===401){got({p:ACC.p,u:null});if(!$('acct').hidden)menu();return 'login'}if(!r.ok){(src?toast:note)(t(v.e==='slow'?'slow':v.e==='pic'?'aBad':'netE'));return 'err'}const old=ACC.u;if(old&&v.u){old.friends=v.u.friends;old.reqs=v.u.reqs}got(v);return v.r||''}catch(e){(src?toast:note)(t('netE'));return 'err'}}
 const asked=r=>{const k={none:'aNone',already:'aAlready',friends:'aNow1',asked:'aSent',slow:'slow'}[r];if(k)(src?toast:note)(t(k))};
+/* جستجوی دوست با ID */
+const pidOf=x=>x.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,''), nice=p=>p.slice(0,4)+' '+p.slice(4);
+$('ffind').addEventListener('submit',async e=>{
+  e.preventDefault(); const x=pidOf($('fpid').value); $('fres').innerHTML=''; if(x.length!==8)return note(t('aBadId')); $('fpid').blur();
+  const r=await acc('find',{x}); if(r==='none'){$('fres').innerHTML=`<p>${t('aNoOne')}</p>`;return} if(!r||!r.pid)return;
+  const b={self:'',friend:`<button disabled>${t('aFr')}</button>`,sent:`<button disabled>${t('aSent2b')}</button>`,asked:`<button class="gold" data-add="${r.pid}">${t('aYes')}</button>`,new:`<button class="gold" data-add="${r.pid}">${t('aAddB')}</button>`}[r.rel];
+  $('fres').innerHTML=row({id:r.pid,name:r.name,pic:r.pic,plain:1},r.rel==='self'?t('aSelf'):`<bdi dir="ltr">${nice(r.pid)}</bdi>`,b);
+});
+$('aid').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(ACC.u.pid);note(t('aIdOk'))}catch(e){getSelection().selectAllChildren($('aid').querySelector('bdi'))}});
 /* همه جاهایی که به حساب بسته است */
 function paint(){
   const u=ACC.u, live=ACC.p.length>0;
@@ -570,7 +580,7 @@ function paint(){
   const small=document.querySelector('#menu .who small'); small.textContent=u?t('aWith',PN[u.prov]):t('guestL');
   if(!u){$('invs').innerHTML='';return} $('myname').textContent=u.name; if(me)$('myface').innerHTML=face(me.look,u.pic);
   $('invs').innerHTML=u.inv.map(x=>row(x,t('aInv'),`<button class="gold" data-join="${x.c}" data-f="${x.id}">${t('aJoin')}</button>`)).join('');
-  $('aface').innerHTML=face(me?me.look:0,u.pic); $('aname').textContent=u.name; $('aprov').textContent=t(u.own?'aOwn':'aAuto',PN[u.prov]); if(document.activeElement!==$('ainp'))$('ainp').value=u.name; $('aback').hidden=!u.own;
+  $('aface').innerHTML=face(me?me.look:0,u.pic); $('aname').textContent=u.name; $('aid').hidden=!u.pid; if(u.pid)$('aid').querySelector('bdi').textContent=nice(u.pid); $('aprov').textContent=t(u.own?'aOwn':'aAuto',PN[u.prov]); if(document.activeElement!==$('ainp'))$('ainp').value=u.name; $('aback').hidden=!u.own;
   $('areqs').innerHTML=u.reqs.length?`<h2>${t('aReqs')}</h2>`+u.reqs.map(x=>row(x,t('aReq'),`<button class="gold" data-yes="${x.id}">${t('aYes')}</button><button data-no="${x.id}">${t('aNoB')}</button>`)).join(''):'';
   $('afr').innerHTML=u.friends.map(x=>row(x,status(x),`<button data-un="${x.id}">${t('aUn')}</button>`)).join('')||`<p>${t('aEmpty')}</p>`;
   $('alinkt').textContent=location.host+'/f/'+u.link;
@@ -593,11 +603,12 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('#home button'); if(!b)return; const d=b.dataset;
   if(d.in)return signIn(d.in);
   if(d.join){acc('uninv',{id:d.f});return enter('/g/join',{c:d.join})}
+  if(d.add){b.disabled=true;const r=await acc('add',{x:d.add});asked(r);if(r==='err')b.disabled=false;else b.textContent=t(r==='friends'||r==='already'?'aFr':'aSent2b');return}
   if(d.yes){b.disabled=true;return acc('yes',{id:d.yes})} if(d.no){b.disabled=true;return acc('no',{id:d.no})}
   if(d.inv){b.disabled=true;sentTo.set(d.inv,Date.now());if(await acc('invite',{id:d.inv,c:src.id})==='err')sentTo.delete(d.inv);return lobbyFriends()}
   if(d.un&&b.closest('#afr')){if(!b.classList.contains('hot')){b.classList.add('hot');b.textContent=t('sure');return}return acc('unfriend',{id:d.un})}
 });
-$('toacc').addEventListener('click',()=>{screen('acct');paint();look()}); $('amenu').addEventListener('click',()=>menu());
+$('toacc').addEventListener('click',()=>{$('fres').innerHTML='';$('fpid').value='';screen('acct');paint();look()}); $('amenu').addEventListener('click',()=>menu());
 $('aform').addEventListener('submit',async e=>{e.preventDefault();const x=R.cleanName($('ainp').value);if(!x)return note(t('needName'));$('ainp').blur();if(!await acc('name',{x}))note(t('aSaved'))});
 $('apick').addEventListener('click',()=>$('afile').click());
 $('afile').addEventListener('change',async()=>{

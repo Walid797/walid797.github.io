@@ -8,6 +8,8 @@ const P={
   google:{id:E.GOOGLE_CLIENT_ID,key:E.GOOGLE_CLIENT_SECRET,auth:X?X+'/auth':'https://accounts.google.com/o/oauth2/v2/auth',token:X?X+'/token':'https://oauth2.googleapis.com/token',info:X?X+'/info':'https://openidconnect.googleapis.com/v1/userinfo',pic:h=>h.endsWith('.googleusercontent.com')},
   facebook:{id:E.FACEBOOK_APP_ID,key:E.FACEBOOK_APP_SECRET,auth:X?X+'/auth':`https://www.facebook.com/${FBV}/dialog/oauth`,token:X?X+'/token':`https://graph.facebook.com/${FBV}/oauth/access_token`,info:X?X+'/fb':`https://graph.facebook.com/${FBV}`,pic:h=>h.endsWith('.fbcdn.net')||h.endsWith('.fbsbx.com')}};
 const live=Object.keys(P).filter(k=>P[k].id&&P[k].key);
+/* فیسبوک تا وقتی برای همه باز نشده، فقط با لینک /?fb=1 دیده می‌شود */
+const open=live.filter(k=>k!=='facebook'||E.FACEBOOK_PUBLIC==='1'), more=live.filter(k=>!open.includes(k));
 db.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT NOT NULL,named INTEGER NOT NULL DEFAULT 0,prov TEXT NOT NULL,accpic TEXT NOT NULL DEFAULT '',ownpic TEXT NOT NULL DEFAULT '',link TEXT NOT NULL UNIQUE,made INTEGER NOT NULL,at INTEGER NOT NULL,room INTEGER NOT NULL DEFAULT 0,chk INTEGER NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS idents(prov TEXT NOT NULL,sub TEXT NOT NULL,uid TEXT NOT NULL,rt TEXT NOT NULL DEFAULT '',PRIMARY KEY(prov,sub)) STRICT;
 CREATE INDEX IF NOT EXISTS idents_uid ON idents(uid);
@@ -22,6 +24,13 @@ CREATE INDEX IF NOT EXISTS freq_t ON freq(t);
 CREATE TABLE IF NOT EXISTS inv(f TEXT NOT NULL,t TEXT NOT NULL,c TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(f,t)) STRICT;`);
 const st=new Map(), sql=s=>{let x=st.get(s);if(!x)st.set(s,x=db.prepare(s));return x}, one=(s,...a)=>sql(s).get(...a), all=(s,...a)=>sql(s).all(...a), run=(s,...a)=>sql(s).run(...a);
 const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x}catch(e){try{db.exec('ROLLBACK')}catch(_){}throw e}};
+/* شماره ۸ رقمی هر حساب، برای پیدا کردن دوستان */
+const newPid=()=>{for(;;){const p=String(crypto.randomInt(10000000,100000000));if(!one('SELECT 1 FROM users WHERE pid=?',p))return p}};
+tx(()=>{
+  if(!all('PRAGMA table_info(users)').some(c=>c.name==='pid'))db.exec("ALTER TABLE users ADD COLUMN pid TEXT NOT NULL DEFAULT ''");
+  for(const u of all("SELECT id FROM users WHERE pid=''"))run('UPDATE users SET pid=? WHERE id=?',newPid(),u.id);
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_pid ON users(pid)');
+});
 const rnd=n=>crypto.randomBytes(n).toString('base64url');
 /* توکن تازه‌سازی گوگل رمزشده نگه داشته می‌شود */
 const boxKey=()=>crypto.hkdfSync('sha256',P.google.key||'','ramji','refresh',32);
@@ -83,7 +92,7 @@ async function back(rq,s,prov,u){
   const uid=tx(()=>{
     const i=one('SELECT uid FROM idents WHERE prov=? AND sub=?',prov,w.sub); let id=i&&i.uid;
     if(!id){id=cur&&!one('SELECT 1 FROM idents WHERE uid=? AND prov=?',cur.id,prov)?cur.id:'';
-      if(!id){id=rnd(9);run('INSERT INTO users(id,name,prov,link,made,at,chk) VALUES(?,?,?,?,?,?,?)',id,R.cleanName(w.name)||'Player',prov,rnd(9),now,now,now)}
+      if(!id){id=rnd(9);run('INSERT INTO users(pid,id,name,prov,link,made,at,chk) VALUES(?,?,?,?,?,?,?,?)',newPid(),id,R.cleanName(w.name)||'Player',prov,rnd(9),now,now,now)}
       run('INSERT INTO idents VALUES(?,?,?,?)',prov,w.sub,id,rt)}
     else if(rt)run('UPDATE idents SET rt=? WHERE prov=? AND sub=?',rt,prov,w.sub);
     run('UPDATE users SET prov=?,at=?,chk=? WHERE id=?',prov,now,now,id); const nm=R.cleanName(w.name); if(nm)run('UPDATE users SET name=? WHERE id=? AND named=0',nm,id);
@@ -94,10 +103,10 @@ async function back(rq,s,prov,u){
 const pair=(a,b)=>a<b?[a,b]:[b,a], areF=(a,b)=>!!one('SELECT 1 FROM friends WHERE a=? AND b=?',...pair(a,b));
 const card=(u,now)=>({id:u.id,name:u.name,pic:picOf(u),on:now-u.room<45000?2:now-u.at<50000?1:0});
 function info(rq){
-  const u=user(rq); if(!u)return {p:live,u:null}; const now=Date.now(); if(now-u.at>15000)run('UPDATE users SET at=? WHERE id=?',now,u.id);
+  const u=user(rq); if(!u)return {p:open,h:more,u:null}; const now=Date.now(); if(now-u.at>15000)run('UPDATE users SET at=? WHERE id=?',now,u.id);
   if(now-u.chk>6*3600e3)refresh(u).catch(e=>console.error('refresh',e.message));
   const F=all('SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? UNION ALL SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=?',u.id,u.id).map(x=>card(x,now)).sort((a,b)=>(b.on>0)-(a.on>0)||a.name.localeCompare(b.name));
-  return {p:live,u:{id:u.id,name:u.name,pic:picOf(u),own:u.ownpic?1:0,prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
+  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,pic:picOf(u),own:u.ownpic?1:0,prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
     reqs:all('SELECT u.* FROM freq q JOIN users u ON u.id=q.f WHERE q.t=? ORDER BY q.at DESC LIMIT 30',u.id).map(x=>card(x,now)),inv:all('SELECT u.*,i.c c FROM inv i JOIN users u ON u.id=i.f WHERE i.t=? AND i.at>? ORDER BY i.at DESC',u.id,now-600000).map(x=>({...card(x,now),c:x.c}))}};
 }
 function ask(u,id){ /* درخواست دوستی؛ اگر او هم خواسته باشد، همان لحظه دوست می‌شوند */
@@ -116,13 +125,19 @@ function act(rq,s,d){
   else if(d.k==='unphoto'){if(u.ownpic){run('DELETE FROM pics WHERE id=?',u.ownpic);run("UPDATE users SET ownpic='' WHERE id=?",u.id)}}
   else if(d.k==='link'){const t=typeof d.x==='string'&&one('SELECT id FROM users WHERE link=?',d.x);r=t?ask(u,t.id):'none'}
   else if(d.k==='seat'){const l=isCode(d.c)?seats(d.c):[],t=l[d.i|0];r=l.some(x=>x===u.id)&&t?ask(u,t):'none'}
+  else if(d.k==='find'||d.k==='add'){
+    if(over('f'+u.id,60))return json(rq,s,429,{e:'slow'});
+    const t=/^\d{8}$/.test(d.x)?one('SELECT * FROM users WHERE pid=?',String(d.x)):null;
+    if(d.k==='add')r=t?ask(u,t.id):'none';
+    else r=t?{name:t.name,pic:picOf(t),pid:t.pid,rel:t.id===u.id?'self':areF(u.id,t.id)?'friend':one('SELECT 1 FROM freq WHERE f=? AND t=?',u.id,t.id)?'sent':one('SELECT 1 FROM freq WHERE f=? AND t=?',t.id,u.id)?'asked':'new'}:'none';
+  }
   else if(d.k==='yes'){if(one('SELECT 1 FROM freq WHERE f=? AND t=?',id,u.id))r=ask(u,id)}
   else if(d.k==='no')run('DELETE FROM freq WHERE f=? AND t=?',id,u.id);
   else if(d.k==='unfriend')run('DELETE FROM friends WHERE a=? AND b=?',...pair(u.id,id));
   else if(d.k==='invite'){if(!areF(u.id,id)||!isCode(d.c)||!seats(d.c).includes(u.id))return json(rq,s,400,{e:'bad'});run('INSERT OR REPLACE INTO inv VALUES(?,?,?,?)',u.id,id,d.c,Date.now())}
   else if(d.k==='uninv')run('DELETE FROM inv WHERE f=? AND t=?',id,u.id);
-  else if(d.k==='out'){run('DELETE FROM sess WHERE h=?',hash(cookie(rq,'rs')));s.setHeader('Set-Cookie',setc('rs','',0));return json(rq,s,200,{p:live,u:null})}
-  else if(d.k==='delete'){const g=one("SELECT rt FROM idents WHERE uid=? AND prov='google'",u.id);if(g&&g.rt&&!X)try{fetch('https://oauth2.googleapis.com/revoke',form({token:unseal(g.rt)})).catch(()=>{})}catch(e){}erase(u.id);s.setHeader('Set-Cookie',setc('rs','',0));return json(rq,s,200,{p:live,u:null})}
+  else if(d.k==='out'){run('DELETE FROM sess WHERE h=?',hash(cookie(rq,'rs')));s.setHeader('Set-Cookie',setc('rs','',0));return json(rq,s,200,{p:open,h:more,u:null})}
+  else if(d.k==='delete'){const g=one("SELECT rt FROM idents WHERE uid=? AND prov='google'",u.id);if(g&&g.rt&&!X)try{fetch('https://oauth2.googleapis.com/revoke',form({token:unseal(g.rt)})).catch(()=>{})}catch(e){}erase(u.id);s.setHeader('Set-Cookie',setc('rs','',0));return json(rq,s,200,{p:open,h:more,u:null})}
   else return json(rq,s,400,{e:'bad'});
   json(rq,s,200,{...info(rq),r});
 }

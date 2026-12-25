@@ -22,3 +22,5 @@ Tests: `node test/rules.js`, then with the server on port 3100 `node test/server
 | Facebook | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | `https://ramji.hoshmand.net/g/auth/facebook/cb` |
 
 Facebook data deletion callback: `https://ramji.hoshmand.net/g/auth/facebook/delete`. Privacy page: `/privacy`. Optional: `BASE_URL`, `FACEBOOK_VERSION`. `OAUTH_TEST` is for local tests only (`node test/accounts.js`).
+
+Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its button on one phone (for the owner and for app review). Every account has an 8-digit ID that signed-in players can search.
