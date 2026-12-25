@@ -1,5 +1,6 @@
 'use strict';
-/* صداهای بازی: همه همین‌جا ساخته می‌شود، هیچ فایل صوتی دانلود نمی‌شود. play(ctx,out,name,t,n) */
+/* صداهای بازی: ضبط واقعی (همه با اجازه CC0، از Freesound/FSD50K؛ فهرست در README). a = صداهای کوتاه، b = صداهای دراز.
+   تا رسیدن فایل‌ها، یا اگر گوشی نتواند بازشان کند، صدای ساختگی پیشین پخش می‌شود. play(ctx,out,name,t,n) */
 const RamjiSfx=(()=>{
   const noise=new WeakMap(), R=(a,b)=>a+Math.random()*(b-a);
   const hiss=c=>{let b=noise.get(c);if(!b){b=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;noise.set(c,b)}return b};
@@ -29,5 +30,20 @@ const RamjiSfx=(()=>{
   };
   /* بلندی هر صدا برای بلندگوی کوچک گوشی */
   const G={slide:3.2,pick:5,snap:2.8,flip:1.5,spread:2.4,good:4.5,ready:1.6,win:1.4,lose:1.6,tick:3.5,pop:3.2,count:4};
-  return {names:Object.keys(S),play(c,o,name,t,n){const g=c.createGain();g.gain.value=G[name]||1;g.connect(o);S[name](c,g,t,n)}};
+  const IX={"deal":[["a",0.03,0.16],["a",0.22,0.16],["a",0.41,0.16],["a",0.6,0.16],["a",0.79,0.16],["a",0.98,0.16],["a",1.17,0.16]],"flip":[["a",1.36,0.3],["a",1.69,0.3],["a",2.02,0.3],["a",2.35,0.3]],"place":[["a",2.68,0.14],["a",2.85,0.14],["a",3.02,0.14]],"pick":[["a",3.19,0.062],["a",3.282,0.062],["a",3.374,0.062],["a",3.466,0.062]],"tap":[["a",3.558,0.2],["a",3.788,0.23]],"riffle":[["a",4.048,0.6],["a",4.678,0.63],["a",5.338,0.72]],"bridge":[["a",6.088,0.71],["a",6.828,0.7],["a",7.558,0.58]],"spread":[["a",8.168,0.84]],"wave":[["a",9.038,0.8069]],"cut":[["a",9.875,0.23],["a",10.135,0.19]],"bloom":[["a",10.355,0.76]],"swirl":[["a",11.145,0.82]],"gather":[["a",11.995,0.45]],"sort":[["a",12.475,0.58]],"clear":[["a",13.085,0.4]],"valid":[["a",13.515,0.5]],"ready":[["a",14.045,0.345]],"owner":[["a",14.4201,0.9237]],"win":[["a",15.3737,1.1]],"minus":[["a",16.5037,0.49]],"count":[["a",17.0237,0.12]],"tick":[["a",17.1737,0.08],["a",17.2837,0.08]],"emoji":[["a",17.3937,0.24]],"message":[["a",17.6637,0.165]],"bet":[["a",17.8588,0.42]],"refund":[["a",18.3087,0.45]],"wear":[["a",18.7888,0.19]],"seat":[["a",19.0087,0.44]],"hammer":[["a",19.4788,0.74]],"leave":[["a",20.2488,0.48]],"cheer":[["b",0.03,3.15]],"four":[["b",3.3,3.5]],"end":[["b",6.92,5.0]],"request":[["b",12.04,1.76]],"timeup":[["b",13.92,1.57]],"gift":[["b",15.61,1.25]],"buy":[["b",16.98,1.62]],"prize":[["b",18.72,2.0]]};
+  const OLD={deal:'slide',place:'snap',tap:'snap',bridge:'riffle',wave:'spread',cut:'slide',bloom:'spread',swirl:'spread',gather:'slide',sort:'spread',clear:'slide',valid:'good',owner:'good',minus:'lose',emoji:'pop',message:'pop',request:'pop',bet:'good',refund:'slide',wear:'good',gift:'good',buy:'good',cheer:'',prize:'',timeup:'ready',seat:'pick',leave:'slide'};
+  const BUF={}, turn={}, STEP=[1,9/8,5/4,3/2,5/3], PAN=[0,.38,-.38]; let asked=false;
+  /* کارت‌ها: هر بار نمونه‌ای دیگر با زیر و بمی کمی متفاوت، مثل دست واقعی */
+  const CARD=new Set(['deal','flip','place','pick','tap','cut','gather','riffle','bridge','sort','clear']), SIDE=new Set(['deal','flip','gather','ready']), FIX=new Set(['riffle','cut','tick']);
+  const dec=(c,b)=>new Promise((ok,no)=>{const p=c.decodeAudioData(b,ok,no);if(p&&p.catch)p.catch(no)});
+  const load=async c=>{if(asked)return;asked=true;let bad=0;for(const [k,u] of [['a','/i/snd-a1.flac'],['b','/i/snd-b1.mp3']])if(!BUF[k])try{const r=await fetch(u);if(!r.ok)throw 0;BUF[k]=await dec(c,await r.arrayBuffer())}catch(e){bad=1}if(bad){asked=false;setTimeout(()=>load(c),45000)}};
+  const rec=(c,o,name,t,n)=>{const l=IX[name];if(!l||!BUF[l[0][0]])return false;
+    let i=0;if(l.length>1){i=FIX.has(name)?n%l.length:Math.floor(Math.random()*(l.length-1));if(!FIX.has(name)&&i>=(turn[name]??-1)&&turn[name]!==undefined)i++;i%=l.length;turn[name]=i}
+    const [k,at,len]=l[i],s=c.createBufferSource(),g=c.createGain(),card=CARD.has(name);s.buffer=BUF[k];const q=card?R(.95,1.06):name==='win'?STEP[Math.min(n,4)]:1;s.playbackRate.value=q;g.gain.value=(card?R(.82,1.08):1)*VOL*(LV[name]||1);s.connect(g);
+    let e=g;if(SIDE.has(name)&&PAN[n]&&c.createStereoPanner){e=c.createStereoPanner();e.pan.value=PAN[n];g.connect(e)}e.connect(o);s.start(t,at,len);return true};
+  const VOL=1.5, LV={message:2,count:1.8,valid:1.35,bet:1.6,pick:1.5,place:1.3,emoji:1.3,hammer:1.6,cheer:.8,end:.9,seat:.7,leave:.75,minus:.95,spread:.9};
+  /* خروجی: فشرده‌ساز نرم و پس از آن سقف نرم؛ چند صدای همزمان هم خش نمی‌اندازد */
+  const out=c=>{const b=c.createGain(),z=c.createDynamicsCompressor(),h=c.createGain(),w=c.createWaveShaper(),N=2049,v=new Float32Array(N);z.threshold.value=-5;z.knee.value=4;z.ratio.value=4;z.attack.value=.002;z.release.value=.12;h.gain.value=.25;
+    for(let i=0;i<N;i++){const x=(i/(N-1)*2-1)*4*.72,a=Math.abs(x);v[i]=a<.6?x:Math.sign(x)*(.6+.32*Math.tanh((a-.6)/.32))}w.curve=v;b.connect(z);z.connect(h);h.connect(w);w.connect(c.destination);return b};
+  return {names:Object.keys(IX),load,out,ready:()=>!!(BUF.a&&BUF.b),play(c,o,name,t,n=0){if(rec(c,o,name,t,n))return 'rec';const m=OLD[name]===undefined?name:OLD[name];if(!S[m])return '';const g=c.createGain();g.gain.value=(G[m]||1)*.8;g.connect(o);S[m](c,g,t,n);return 'made'}};
 })();

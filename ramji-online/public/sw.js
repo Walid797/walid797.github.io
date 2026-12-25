@@ -7,7 +7,7 @@ const art=q=>caches.open(A).then(c=>c.match(q).then(r=>r||caches.open(N).then(n=
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>caches.open(A)).then(c=>Promise.all(P.map(u=>c.match(u).then(r=>r||c.add(u))))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k!==V&&k!==A&&k!==N).map(k=>caches.delete(k)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/g/')||u.pathname==='/privacy')return;
-  if(u.pathname.endsWith('.webp'))return e.respondWith(art(e.request));
+  if(/\.(webp|flac|mp3)$/.test(u.pathname))return e.respondWith(art(e.request));
   e.respondWith(caches.open(V).then(c=>c.match(e.request.mode==='navigate'?'/':e.request)).then(r=>r||fetch(e.request)))});
 /* خبر دعوت: متن رمزشده از سرور بازی می‌رسد. اگر بازی همین حالا جلو چشم است، خودش می‌گوید */
 addEventListener('push',e=>e.waitUntil((async()=>{let d={};try{d=e.data.json()}catch(x){}

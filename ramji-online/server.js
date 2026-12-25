@@ -194,14 +194,14 @@ async function post(rq,s,p){
   json(rq,s,404,{e:'path'});
 }
 /* فایل‌ها یک بار خوانده و فشرده می‌شود */
-const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.flac':'audio/flac','.mp3':'audio/mpeg','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const files=new Map(), pub=path.join(__dirname,'public');
 (function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);if(e.isDirectory())walk(f);else{const b=fs.readFileSync(f),x=path.extname(f),t=TYPE[x];if(t)files.set('/'+path.relative(pub,f).split(path.sep).join('/'),{b,t,x,g:/html|js|css|svg|mani/.test(x)?zlib.gzipSync(b,{level:9}):null,tag:'"'+crypto.createHash('sha1').update(b).digest('base64url')+'"'})}}})(pub);
 const VER=crypto.createHash('sha1').update([...files].filter(([p])=>p!=='/sw.js').map(([p,f])=>p+f.tag).sort().join()).digest('hex').slice(0,12);
 {const f=files.get('/sw.js');if(f){f.b=Buffer.from(f.b.toString().replace('__VER__',VER));f.g=zlib.gzipSync(f.b,{level:9});f.tag='"'+VER+'"'}}
 function file(rq,s,p){
   if(p==='/'||/^\/t\/[a-z2-9]{10}$/.test(p)||/^\/f\/[\w-]{12}$/.test(p))p='/index.html'; if(p==='/privacy')p='/privacy.html'; if(p==='/lan')p='/index.html'; const f=files.get(p); if(!f){s.writeHead(404,{...HEAD,'Content-Type':'text/plain'});return s.end('Not found')}
-  const h={...HEAD,'Content-Type':f.t,ETag:f.tag,Vary:'Accept-Encoding','Cache-Control':f.x==='.woff2'||f.x==='.png'||f.x==='.webp'?'public, max-age=31536000, immutable':'no-cache'};
+  const h={...HEAD,'Content-Type':f.t,ETag:f.tag,Vary:'Accept-Encoding','Cache-Control':f.x==='.woff2'||f.x==='.png'||f.x==='.webp'||f.x==='.flac'||f.x==='.mp3'?'public, max-age=31536000, immutable':'no-cache'};
   if((rq.headers['if-none-match']||'').replace(/^W\//,'').replace(/-gzip"$/,'"')===f.tag){s.writeHead(304,h);return s.end()}
   let b=f.b; if(f.g&&/\bgzip\b/.test(rq.headers['accept-encoding']||'')){b=f.g;h['Content-Encoding']='gzip'} h['Content-Length']=b.length; s.writeHead(200,h); s.end(rq.method==='HEAD'?undefined:b);
 }

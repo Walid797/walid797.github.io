@@ -108,3 +108,14 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - Admin panel: a list of people who won at least 5 times and 2,000 coins from the same person in 7 days. Information only.
 - Card moves are one precomputed animation per card (`film` in `app.js`), so a busy phone no longer makes them uneven. A late phone plays the same film at one steady, slightly higher speed.
 - Tests: `node test/arena-money.js`, `node test/arena-pages.js fa|en`, `node test/smooth.js`.
+
+## 2.9.1: recorded sounds
+
+- Every part of the game has its own sound, cut from real recordings: dealing, turning, placing, picking, shuffling, valid hand, ready, the five hand wins (rising bell), minus, hammer with crowd, four of a kind, clock, coins, shop, messages, requests, chair, door. Card sounds have several takes with a small change of pitch and level, so repeats do not sound the same.
+- `i/snd-a1.flac` holds the short sounds (exact positions), `i/snd-b1.mp3` the long ones; positions are in `IX` in `sfx.js`. Together about 830 KB, downloaded once and kept with the pictures. If a sound changes, give the file a new number, because it is cached for a year. Until the files arrive, or if a browser cannot decode them, the older generated sounds play.
+- Inside a card film sounds are handed to the audio clock up to 0.45 s early, so their rhythm stays even on a busy phone. More than 0.12 s late means not played.
+- Tests: `node test/sounds.js`, `node test/real-sounds.js`.
+
+All recordings are CC0 (public domain), from freesound.org through the FSD50K collection. Number and author:
+
+14FPanska_Nemec_Petr (420220), Adam_N (144946, 349277), Anthousai (406278), atonia (144843), BerlinGameScene (267248), BMacZero (96130), cabled_mess (348917), cmorris035 (319154), deathpie (19245), fauxpress (42137), FoolBoyMedia (397435), FractalStudios (363089), hmilleo (412550), jentlemen (432329), Kodack (256508), lafashion (361743), ldezem (386106, 386113), Loremonger (395824), organicmanpl (149270), shnur_ (400112), Skullfire2099 (403001), SomeoneCool14 (423767), SoundsForHim (412857), SpliceSound (188204), stamperadam (96088), Timmeh515 (413272), Tomoyo Ichijouji (211246), VKProduktion (217501, 217502, 217503), win88emily (262812), Zott820 (209578).

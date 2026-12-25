@@ -48,10 +48,11 @@ async function film(fn){
   const A=made.map(([c,K])=>{if(c.an)land(c);const a=c.an=c.el.animate(K,{duration:end,fill:'both'});a.playbackRate=rate;a.currentTime=p0;a.onfinish=()=>{if(c.an===a)land(c,true)};return a});
   const act=f=>{try{f()}catch(e){console.error(e)}}; /* عیب یک جلوه نباید بازی را نگه دارد */
   const at=()=>pp+(performance.now()-t0)*rate, even=fast?t0+late/(rate-1):0; r.q.push([all,()=>{}]); let i=0, ev=!fast;
+  let sp=0; const ahead=()=>{const T=at();while(sp<r.q.length&&r.q[sp][0]<=T+450*rate){const q=r.q[sp++],f=q[1].snd&&q[1];if(f&&q[0]>=T-120){q[1]=()=>{};act(()=>f(Math.max(0,(q[0]-T)/rate/1000)))}else if(f)q[1]=()=>{}}}; /* صدا از پیش به ساعت بلندگو سپرده می‌شود؛ دیرتر از ۰٫۱۲ ثانیه دیگر پخش نمی‌شود */
   while(i<r.q.length){
     if(stale()){for(;i<r.q.length;i++)act(r.q[i][1]);for(const c of r.m.keys())if(c.an)land(c,true);break}
     if(!ev&&performance.now()>=even){pp=at();t0=performance.now();rate=RT1=1;ev=true;for(const a of A)if(a.playState==='running')a.updatePlaybackRate?a.updatePlaybackRate(1):a.playbackRate=1}
-    while(i<r.q.length&&r.q[i][0]<=at()+4)act(r.q[i++][1]); if(i<r.q.length)await new Promise(o=>setTimeout(o,Math.max(4,Math.min(250,(r.q[i][0]-at())/rate,ev?250:even-performance.now()))));
+    ahead(); while(i<r.q.length&&r.q[i][0]<=at()+4)act(r.q[i++][1]); if(i<r.q.length)await new Promise(o=>setTimeout(o,Math.max(4,Math.min(250,(r.q[i][0]-at())/rate,ev?250:even-performance.now()))));
   }
   return out;
 }
@@ -228,9 +229,9 @@ const pile=(l,x,y,o={})=>l.forEach((c,i)=>put(c,x-i*.12,y-i*.22,{z:20+i,...o,lat
 /* صدای کارت‌ها: خاموش و روشن در گوشی می‌ماند. پیش از نخستین لمس، گوشی اجازه پخش نمی‌دهد */
 let quiet0=!!LS.get('ramji-mute'), bus=null;
 function sfx(name,late=0,n=0){
-  if(REC)return cue(()=>sfx(name,late,n));
+  if(REC)return cue(Object.assign((w=0)=>sfx(name,late+w,n),{snd:1}));
   if(quiet0||!AC||AC.state!=='running'||document.hidden||stale()||lag()>2000)return;
-  try{if(!bus){const z=AC.createDynamicsCompressor();bus=AC.createGain();bus.gain.value=.8;bus.connect(z);z.connect(AC.destination)}RamjiSfx.play(AC,bus,name,AC.currentTime+.005+late,n)}catch(e){}
+  try{if(!bus)bus=RamjiSfx.out(AC);RamjiSfx.play(AC,bus,name,AC.currentTime+.005+late,n)}catch(e){}
 }
 const sndUi=()=>{$('snd').classList.toggle('off',quiet0);$('snd').setAttribute('aria-pressed',String(!quiet0))};
 {const b=document.createElement('button');b.className='ic';b.id='snd';b.dataset.a='sound';b.style.left='72px';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="m" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>';$('mic').after(b);
@@ -243,19 +244,19 @@ addEventListener('resize',()=>{fit();fitTop()}); fit();
 async function mix(deck){
   say('',''); const ribbon=(l,up,o)=>l.forEach((c,i)=>{const t=i/51-.5;put(c,CX+t*318,CY+Math.sin(t*6.28)*34,{z:20+i,a:Math.cos(t*6.28)*9+3,k:.82,up,...o(i)})});
   if(round%2){ /* فیته: دسته به ترتیب پهن می‌شود، موج‌وار رو و پشت می‌شود، بعد گد می‌شود */
-    ribbon(cards,false,i=>({ms:460,late:i*7})); sfx('spread'); await beat(880); ribbon(cards,true,i=>({ms:200,late:0,fl:i*9})); sfx('spread',.12); await beat(1000); ribbon(cards,false,i=>({ms:200,fl:i*9})); await beat(850);
+    ribbon(cards,false,i=>({ms:460,late:i*7})); sfx('spread'); await beat(880); ribbon(cards,true,i=>({ms:200,late:0,fl:i*9})); sfx('wave',.1); await beat(1000); ribbon(cards,false,i=>({ms:200,fl:i*9})); sfx('wave',.1); await beat(850);
   }
-  pile(deck,CX,CY,{ms:420,gap:6}); sfx('spread',.1); await beat(780);
+  pile(deck,CX,CY,{ms:420,gap:6}); sfx('gather',.12); sfx('tap',.6); await beat(780);
   for(let t=0;t<2;t++){
     deck.forEach((c,i)=>{const l=i<26,n=i%26;put(c,CX+(l?-62:62),CY-n*.4,{z:20+n,a:l?-9:9,ms:260})});
-    sfx('slide'); await beat(330); sfx('riffle');
+    sfx('cut',.02,t); await beat(330); sfx('riffle',0,t);
     deck.forEach((c,i)=>{const n=i%26,q=n*2+(i<26?0:1);put(c,CX,CY-q*.22,{z:20+q,ms:230,late:n*15})});
     await beat(700);
   }
   if(round%2===0){ /* گل: دو حلقه باز می‌شود، می‌چرخد و جمع می‌شود */
     const petal=(spin,big,o)=>deck.forEach((c,i)=>{const out=i%2,g=i/52*360+spin*(out?1:-1),t=g*Math.PI/180,R=(out?132:78)*big;put(c,CX+Math.sin(t)*R,CY+10-Math.cos(t)*R,{z:20+i,a:g,k:.72,...o(i)})});
-    petal(0,1,i=>({ms:480,late:i*8})); sfx('spread'); await beat(900); petal(75,1.06,()=>({ms:620})); sfx('spread',.05); await beat(620); petal(150,.5,()=>({ms:460})); await beat(430);
-    pile([...deck].reverse(),CX,CY,{ms:380,gap:3}); sfx('slide',.1); sfx('snap',.42); await beat(640);
+    petal(0,1,i=>({ms:480,late:i*8})); sfx('bloom',.05); await beat(900); petal(75,1.06,()=>({ms:620})); sfx('swirl'); await beat(620); petal(150,.5,()=>({ms:460})); await beat(430);
+    pile([...deck].reverse(),CX,CY,{ms:380,gap:3}); sfx('bridge',.02); sfx('tap',.5); await beat(640);
   }
 }
 
@@ -274,8 +275,8 @@ function clock(end,secs,over){
   clearInterval(tick); $('clock').hidden=!end; if(!end)return; let done=false;
   let was=-1; const show=()=>{const s=Math.max(0,Math.ceil((end()-now())/1000)),v=Math.min(s,secs);
     $('clock').textContent=`${fa(Math.floor(v/60))}:${fa(String(v%60).padStart(2,'0'))}`; $('clock').className=s<=30?'hot':''; $('clock').style.setProperty('--left',v/secs);
-    if(s!==was){if(s&&s<=10&&was>0)sfx('tick');was=s}
-    if(!s&&!done){done=true;clearInterval(tick);over()}};
+    if(s!==was){if(s&&s<=10&&was>0)sfx('tick',0,s);was=s}
+    if(!s&&!done){done=true;clearInterval(tick);sfx('timeup');over()}};
   show(); if(!done)tick=setInterval(show,250);
 }
 /* جدول امتیازها: L همان لیست سرور است؛ دوری که هنوز در حال نمایش است تا پایان نمایش پنهان می‌ماند */
@@ -316,7 +317,7 @@ function build(cards,keep){return new Promise(done=>{
     const moved=settle(); KEEP=B; stash(B);
     cards.forEach((c,i)=>{if(c!==skip){const [x,y,k,a]=spot(c),q=at(c);put(c,x,y,{k,a,z:40+(q?q[1]:home.get(c)[3]),up:true,ms:240})}});
     if(B[now].every(Boolean)){const n=B.findIndex(h=>h.includes(null));if(n>=0)now=n}
-    const full=B.map(h=>h.every(Boolean)), n=full.filter(Boolean).length, fine=B.filter((h,i)=>full[i]&&pw(h)).length; if(fine>had)sfx('good',.06); had=fine; if(moved)sfx('slide',.08); const wrong=B.findIndex((h,i)=>full[i]&&!pw(h));
+    const full=B.map(h=>h.every(Boolean)), n=full.filter(Boolean).length, fine=B.filter((h,i)=>full[i]&&pw(h)).length; if(fine>had)sfx('valid',.1); had=fine; if(moved)sfx('cut',.08); const wrong=B.findIndex((h,i)=>full[i]&&!pw(h));
     const part=B.findIndex((h,i)=>!full[i]&&h.some(Boolean)), need=9-B.map(h=>h.filter(Boolean).length).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b);
     B.forEach((h,i)=>$('t'+i).className='tray'+(h.some(Boolean)?' has':'')+(full[i]?pw(h)?' full':' bad':i===now?' now':''));
     const ok=n>2&&wrong<0&&part<0;
@@ -332,9 +333,9 @@ function build(cards,keep){return new Promise(done=>{
   const up=e=>{
     if(!drag||e.pointerId!==drag.id)return; const {c,go}=drag; drag=null;
     if(e.type==='pointercancel')return draw();
-    if(!go){if(at(c)){now=at(c)[0];drop(c);sfx('pick')}else{const i=B[now].indexOf(null);if(i>=0){B[now][i]=c;sfx('snap')}}return draw()}
+    if(!go){if(at(c)){now=at(c)[0];drop(c);sfx('pick')}else{const i=B[now].indexOf(null);if(i>=0){B[now][i]=c;sfx('place')}}return draw()}
     const [x,y0]=xy(e),y=y0-22,q=TP.findIndex(p=>Math.abs(p[0]-x)<61&&Math.abs(p[1]-y)<43);
-    sfx(q<0?'pick':'snap'); if(q<0)drop(c);
+    sfx(q<0?'pick':'place'); if(q<0)drop(c);
     else{const from=at(c);let i=Math.max(0,Math.min(2,Math.round((x-TP[q][0])/39)+1));
       if(B[q][i]&&B[q].includes(null)&&!(from&&from[0]===q))i=B[q].indexOf(null);
       const old=B[q][i];drop(c);B[q][i]=c;if(old&&old!==c&&from)B[from[0]][from[1]]=old}
@@ -345,8 +346,8 @@ function build(cards,keep){return new Promise(done=>{
   const ac=new AbortController(),on=(el,ev,fn)=>el.addEventListener(ev,fn,{signal:ac.signal});
   cards.forEach(c=>{c.el.classList.add('mine');on(c.el,'pointerdown',down);on(c.el,'pointermove',move);on(c.el,'pointerup',up);on(c.el,'pointercancel',up)});
   B.forEach((_,i)=>on($('t'+i),'click',()=>{now=i;draw()}));
-  on($('sortb'),'click',()=>{bySuit=!bySuit;sort();sfx('spread');draw()});
-  on($('clear'),'click',()=>{sfx('slide');B.forEach(h=>h.fill(null));now=0;draw()});
+  on($('sortb'),'click',()=>{bySuit=!bySuit;sort();sfx('sort');draw()});
+  on($('clear'),'click',()=>{sfx('clear');B.forEach(h=>h.fill(null));now=0;draw()});
   on(N,'click',()=>{
     if(!sure){N.className='sure';N.textContent=t('sure');tip(t('minusTip',amount));sure=setTimeout(()=>{sure=0;if(!ac.signal.aborted&&!N.disabled){N.className='';N.textContent=t('minus',amount);draw()}},4000);return}
     clearTimeout(sure);close();done(null);
@@ -377,7 +378,7 @@ let M=-1;
 function take(v){
   const ver=parseInt(v.k,10); if(S&&ver<S.ver)return; v.ver=ver;
   if(v.g!==G||v.log.n>L.length){L=[];G=v.g} L.length=v.log.n; L.push(...v.log.l);
-  const old=S; if(old&&(old.me&&!v.me||old.phase!=='lobby'&&v.phase==='lobby')){LS.set('ramji-chair',1);location.reload();return} WATCH=v.me||0; S=v; if(!old||old.tb!==v.tb||old.bk!==v.bk)dress(); warm(); people(old); circle(old); events(v,!old); mesh(); if(!$('lobby').hidden)lobby(); if(page==='find')find(); pot(); hook();
+  const old=S; if(old&&(old.me&&!v.me||old.phase!=='lobby'&&v.phase==='lobby')){LS.set('ramji-chair',1);location.reload();return} WATCH=v.me||0; S=v; if(!old||old.tb!==v.tb||old.bk!==v.bk)dress(); warm(); people(old); if(old&&!WATCH&&!src.solo){const q=x=>x.seats.filter(s=>s&&!s.bot).length,a=q(old),b=q(v);if(a!==b)sfx(b>a?'seat':'leave')} circle(old); events(v,!old); mesh(); if(!$('lobby').hidden)lobby(); if(page==='find')find(); pot(); hook();
   for(const w of [...W])if(w.f()){W.splice(W.indexOf(w),1);w.r()}
 }
 /* سکه روی میز؛ در بازی کوتاه، «تا ۵۰» هم */
@@ -491,7 +492,7 @@ async function finish(note='',title=''){
   const rid=cr; BT=0; if(S.rid!==rid)return; cur=null; total=mapped(S.tot); drawList(); scores();
   const m=Math.max(...total), over=S.res.over, top=NAMES.filter((_,i)=>total[i]===m).join(t('and')), many=total.filter(x=>x===m).length>1;
   say(over?t('winner',top,many):title||t('over',round),over?num(m):note);
-  if(over){sfx('end',.25);for(let i=0;i<6;i++)setTimeout(()=>burst(60+Math.random()*292,150+Math.random()*330,26,1.5,['#ecd8b4','#ff6a55','#8fe6d2','#fff']),i*320);total.forEach((x,i)=>{if(x===m)mood(i,'joy')})}
+  if(over){sfx('end',.25);if(S.pay&&(S.pay[S.you]||{}).z)sfx('prize',1.6);for(let i=0;i<6;i++)setTimeout(()=>burst(60+Math.random()*292,150+Math.random()*330,26,1.5,['#ecd8b4','#ff6a55','#8fe6d2','#fff']),i*320);total.forEach((x,i)=>{if(x===m)mood(i,'joy')})}
   const seen=[0,0,0]; let sent=false, rested=false, shown=false;
   const rc=()=>{if(S.rid!==rid)return;const last=now()>=S.restEnd;if(last&&!S.kick){rested=true;return clock()}if(last)shown=true;clock(()=>S.rid===rid?(last?S.kick:S.restEnd):0,(last?R.LAST:R.REST)/1000,()=>{if(last)return;rested=true;if(!WATCH&&S.kick&&!S.next[S.you])toast(t('lastMin'));rc()})};
   hook=()=>{if(S.rid!==rid||!S.next)return;const n=mapped(S.next);n.forEach((x,i)=>{if(x&&!seen[i]){seen[i]=1;sfx('ready');mood(i,'act');state(i,`${num(total[i])}${lang==='fa'?'، ':', '}${t('ready')}`,'ok')}});
@@ -517,16 +518,16 @@ async function play(){
     button(t('shuffling'),false); mark(r.at+LEAD); document.body.classList.add('moving'); const seen1=frames(); setTimeout(seen1,6000); await film(async()=>{
     pile(D.deck,CX,CY,{k:.82,ms:460}); await mix(D.deck);
     button(t('dealing',dealer),false); state(dealer,t('dealer'),'lead');
-    pile(D.deck.slice(1).reverse(),CX-50,CY,{ms:350}); put(D.field,CX+36,CY,{z:90,up:true,ms:450}); sfx('slide'); sfx('flip',.2);
+    pile(D.deck.slice(1).reverse(),CX-50,CY,{ms:350}); put(D.field,CX+36,CY,{z:90,up:true,ms:450}); sfx('cut',0,1); sfx('flip',.22);
     say(t('field')); await beat(1000);
     for(let i=0;i<51;i++){
       const p=(next(dealer)+i)%3,n=Math.floor(i/3),c=D.got[p][n],[x,y,a]=p?backFan(p,n,17):myFan(n,17);
-      put(c,x,y,{a,k:p?.52:1,z:100+i,up:!p&&!WATCH,ms:330}); sfx('slide'); await beat(i<9?150:82);
+      put(c,x,y,{a,k:p?.52:1,z:100+i,up:!p&&!WATCH,ms:330}); sfx('deal',.02,p); await beat(i<9?150:82);
     }
     await beat(350); scores();
     slot(mine([...D.got[0]]),0); await beat(500);
     const o=D.owner,q=D.ownerCard; say(t('field'),t('fieldTo',o));
-    put(q,CX-36,CY,{z:95,up:true,ms:420}); sfx('flip',.1); sfx('good',.4); cue(()=>{[q,D.field].forEach(c=>c.el.classList.add('win'));mood(o,'joy');burst(CX,CY,16)}); await beat(1500);
+    put(q,CX-36,CY,{z:95,up:true,ms:420}); sfx('flip',.1); sfx('owner',.4); cue(()=>{[q,D.field].forEach(c=>c.el.classList.add('win'));mood(o,'joy');burst(CX,CY,16)}); await beat(1500);
     cue(()=>[q,D.field].forEach(c=>c.el.classList.remove('win')));
     slot(o?D.all[o]:mine([...D.all[0]]),o); await beat(500); });
   }
@@ -544,7 +545,7 @@ async function play(){
   }
   BT=0; /* جور کردن */
   if(S.phase==='build')NAMES.forEach((_,i)=>state(i,t(i||WATCH?'arranging':'arrangeMe')));
-  const packed=[0,0,0], laid=p=>{packed[p]=1;packs(p);D.pl[p].extra.forEach((c,i)=>put(c,CX+(i%3-1)*5,222,{k:.4,z:6+i}));state(p,t('readyWith',D.pl[p].hands.length),'ok');sfx('slide');sfx('ready',.1);mood(p,'act')};
+  const packed=[0,0,0], laid=p=>{packed[p]=1;packs(p);D.pl[p].extra.forEach((c,i)=>put(c,CX+(i%3-1)*5,222,{k:.4,z:6+i}));state(p,t('readyWith',D.pl[p].hands.length),'ok');sfx('gather',0,p);sfx('ready',.12,p);mood(p,'act')};
   const others=()=>{if(!live())return;const n=mapped(S.ready);THEM().forEach(p=>{if(n[p]>=0&&!packed[p]){const l=D.all[p];D.pl[p]={hands:Array.from({length:n[p]},(_,i)=>l.slice(i*3,i*3+3)),extra:l.slice(n[p]*3)};laid(p)}})};
   hook=()=>{others();if(!live()||S.phase!=='build'||S.ready[S.you]>=0)stopBuild();else if(S.lock>=0&&loc(S.lock))lockMinus(NAMES[loc(S.lock)])};
   if(live()&&S.phase==='build')clock(()=>live()?S.r.buildEnd:0,R.BUILD/1000,()=>timeUp());
@@ -562,7 +563,7 @@ async function play(){
   await until(()=>!live()||S.phase!=='build'); clock(); others(); hook=()=>{}; LS.del('ramji-hand'); if(!live())return;
   const res=S.res;
   if(res.k==='minus'){
-    const p=loc(res.p); cur.s=mapped(res.s); $('flash').animate([{opacity:.9},{opacity:0}],{duration:900}); mood(p,'sad'); sfx('lose'); state(p,num(total[p]-res.m),'lead');
+    const p=loc(res.p); cur.s=mapped(res.s); $('flash').animate([{opacity:.9},{opacity:0}],{duration:900}); mood(p,'sad'); sfx('minus'); state(p,num(total[p]-res.m),'lead');
     pile(D.deck,CX,CY,{k:.7,ms:420}); return finish(t('minusP',p),t('minusT',p,res.m));
   }
   const H=mapped(res.h).map(h=>h.map(l=>l.map(i=>cards[i]))), X=mapped(res.x).map(l=>l.map(i=>cards[i]));
@@ -581,7 +582,7 @@ async function play(){
     let best=-1;
     for(const i of open){
       mood(i,'act');
-      D.pl[i].hands[n].forEach((c,j)=>put(c,SPOT[i][0]+(j-1)*(i?30:42),SPOT[i][1]+Math.abs(j-1)*(i?3:4),{a:(j-1)*8,k:i?1.05:1.3,z:120+j,up:true,ms:380,late:j*70})); [0,1,2].forEach(j=>sfx('flip',.12+j*.07));
+      D.pl[i].hands[n].forEach((c,j)=>put(c,SPOT[i][0]+(j-1)*(i?30:42),SPOT[i][1]+Math.abs(j-1)*(i?3:4),{a:(j-1)*8,k:i?1.05:1.3,z:120+j,up:true,ms:380,late:j*70})); [0,1,2].forEach(j=>sfx('flip',.06+j*.07,i));
       await beat(620); if(best<0||pow[i]>=pow[best])best=i;
       {const b=best;cue(()=>open.forEach(q=>D.pl[q].hands[n].forEach(c=>{const up=order.indexOf(q)<=order.indexOf(i);c.el.classList.toggle('win',up&&q===b);c.el.classList.toggle('dim',up&&q!==b)})))}
       await beat(480);
@@ -596,17 +597,17 @@ async function play(){
     await beat(1250);
     cue(()=>{if(!calm)P.animate([{transform:pos(px,py,1),opacity:1},{transform:pos((px+hx)/2+24,(py+hy)/2,1.1),opacity:1,offset:.6},{transform:pos(hx,hy+20,.35),opacity:0}],{duration:450,easing:'ease-in'}); P.style.opacity=0}); await beat(450);
     D.pl.forEach(p=>(p.hands[n]||[]).forEach(c=>{cue(()=>c.el.classList.remove('win','dim'));gone.push(c)}));
-    pile(gone,CX,CY,{k:.7,ms:420}); sfx('slide',.05); order.forEach(i=>state(i,t('inRound',got[i]))); lead=w; await beat(480);
+    pile(gone,CX,CY,{k:.7,ms:420}); sfx('gather',.05); order.forEach(i=>state(i,t('inRound',got[i]))); lead=w; await beat(480);
   }});
   if(!live())return;
-  const ham=res.k==='hammer'?loc(res.p):-1; if(ham>=0){cur.s=mapped(res.s);say('');button(t('hammer'),false);await strike();sfx('hammer');slam(t('hammer'),3300);quake();ring();burst(CX,300,46,1.9);[0,1,2].forEach(i=>i!==ham&&mood(i,'sad'));await beat(620);await count(15,20,ham)}
+  const ham=res.k==='hammer'?loc(res.p):-1; if(ham>=0){cur.s=mapped(res.s);say('');button(t('hammer'),false);await strike();sfx('hammer');sfx('cheer',.15);slam(t('hammer'),3300);quake();ring();burst(CX,300,46,1.9);[0,1,2].forEach(i=>i!==ham&&mood(i,'sad'));await beat(620);await count(15,20,ham)}
   return finish(ham>=0?t('hammerP',ham):'');
 }
 /* ---------- ایموجی، پیام، صدا ---------- */
 const FACES=R.FACES, HEAD=[[206,702],[322,64],[90,64]];
 let to=1, unread=0; const say1=[0,0,0];
 function throwFace(e,from,dest){
-  const el=document.createElement('div'); el.className='fly'; el.textContent=e; $('shaker').append(el); sfx('pop');
+  const el=document.createElement('div'); el.className='fly'; el.textContent=e; $('shaker').append(el); sfx('emoji');
   const [a,b]=HEAD[from],[x,y]=HEAD[dest], at=(u,v,k)=>`translate(${u}px,${v}px) translate(-50%,-50%) scale(${k})`, my=(b+y)/2;
   el.animate(calm?[{transform:at(x,y+10,1)},{transform:at(x,y+10,1)}]:[{transform:at(a,b,.4),offset:0},{transform:at((a+x)/2+30,my,1.35),offset:.22},{transform:at(x,y+10,1.15),offset:.42},{transform:at(x,y+2,1.3),offset:.55},{transform:at(x,y+10,1.1),offset:.7},{transform:at(x,y+10,1.1),opacity:1,offset:.9},{transform:at(x,y-14,.8),opacity:0,offset:1}],{duration:2300,easing:'ease-out'}).onfinish=()=>el.remove();
 }
@@ -616,7 +617,7 @@ function bubble(i,x){const s=$('b'+i);if(!s)return;s.textContent=x;s.dir='auto';
 function message(i,x,quiet,own){
   const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'); b.textContent=own&&WATCH?t('meN'):nameP(i); s.textContent=x; s.dir='auto'; d.append(b,s); if(own)d.className='me';else if(i>2)d.className='sp';
   $('msgs').append(d); while($('msgs').children.length>100)$('msgs').firstChild.remove(); $('msgs').scrollTop=1e6;
-  if(quiet)return; bubble(i,x); if(own)return; sfx('pop');
+  if(quiet)return; bubble(i,x); if(own)return; sfx('message');
   if($('talk').hidden){$('new').hidden=false;$('new').textContent=fa(++unread)} if(i>2)toast(nameP(i)+': '+x);
 }
 const targets=()=>{$('who').innerHTML=[t('all'),NAMES[1],NAMES[2]].map((n,i)=>`<button data-i="${i}" aria-pressed="${i===to}">${n}</button>`).join('')};
@@ -645,7 +646,7 @@ const human=p=>{const s=S&&S.seats[srv(p)];return s&&!s.bot};
 const gathered=pc=>pc.iceGatheringState==='complete'?0:new Promise(r=>{const f=()=>{if(pc.iceGatheringState==='complete')r()};pc.addEventListener('icegatheringstatechange',f);pc.addEventListener('icecandidate',e=>{if(e.candidate&&/ (srflx|relay) /.test(e.candidate.candidate))setTimeout(r,/ relay /.test(e.candidate.candidate)?120:ICE&&ICE.turn?1500:300)});setTimeout(r,5000)});
 function hush(p){const a=aud[p];if(a&&a.srcObject){a.pause();a.srcObject=null}}
 /* گوشی‌ها پخش صدا را فقط پس از لمس اجازه می‌دهند: با هر لمس، پخش‌های بندمانده باز می‌شود */
-const wake=()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){} for(const a of aud)if(a&&a.srcObject&&a.paused)a.play().catch(()=>{})};
+const wake=()=>{try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();RamjiSfx.load(AC)}if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){} for(const a of aud)if(a&&a.srcObject&&a.paused)a.play().catch(()=>{})};
 for(const e of ['touchend','click'])addEventListener(e,()=>wake(),{capture:true,passive:true});
 /* ---- راه دوم صدا، از سرور: ۸ کیلوهرتز، ۴ بیت (حدود ۴ کیلوبایت در ثانیه، فقط هنگام حرف زدن) ---- */
 const IDX=[-1,-1,-1,-1,2,4,6,8], STEP=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
@@ -773,7 +774,7 @@ let card1=''; const cardUi=()=>{
   let q=null; if(S&&!src.solo&&!src.near){const live=a=>now()-a<R.ASK, g=S.give; if(g&&g.to===S.you&&!WATCH&&live(g.at))q={k:'g'+g.at,s:S.seats[S.lead],x:'giveQ',yes:()=>src.act('take',{y:1},2),no:()=>src.act('take',{y:0},2)};
     else if(boss()){const s=(S.sp||[]).find(s=>s.q&&live(s.q.at)&&!DONE.has(s.n+'.'+s.q.at));if(s)q={k:s.n+'.'+s.q.at,s,x:s.q.x==='mic'?'qMic':'qSeat',yes:()=>src.act('ans',{n:s.n,y:1},2),no:()=>src.act('ans',{n:s.n,y:0},2)}}
     if(q&&DONE.has(q.k))q=null}
-  const k=q?q.k+lang:''; if(k===card1)return; card1=k; $('reqc').hidden=!q; if(!q)return; sfx('pop');
+  const k=q?q.k+lang:''; if(k===card1)return; card1=k; $('reqc').hidden=!q; if(!q)return; sfx('request');
   $('reqc').innerHTML=`${face(q.s.look,q.s.pic)}<p>${t(q.x,R.cleanName(q.s.name))}</p><button class="ink">${t('yesB')}</button><button>${t('noB')}</button>`; const [y,n]=$('reqc').querySelectorAll('button');
   const end=async f=>{DONE.add(q.k);cardUi();const e=await f();if(e)toast(t(e==='net'?'netE':e==='full'?'seatNo':'netE'))}; y.onclick=()=>end(q.yes); n.onclick=()=>end(q.no);
 }; const DONE=new Set(); setInterval(()=>{if(S&&!document.hidden)cardUi()},1000);
@@ -827,7 +828,7 @@ async function dress(){
 /* طرح همه کسانی که سر میزند از پیش آماده می‌شود: اگر لیدری به هر کدام برسد، میزش حاضر است */
 let WK=''; function warm(){const l=S.seats.filter(s=>s&&!s.bot).flatMap(s=>[s.tb&&`/i/tall${s.tb}.webp`,s.bk&&`/i/back${s.bk}.webp`,s.tb&&`/i/table${s.tb}.webp`,s.ch&&`/i/chair${s.ch}.webp`,s.fr&&`/i/frame${s.fr}.webp`]).filter(Boolean),k=l.join();if(k===WK)return;WK=k;l.forEach(pic0)}
 /* همه طرح‌ها یک بار در گوشی دانلود می‌شود و می‌ماند */
-const ARTS=[...Array.from({length:14},(_,i)=>'ava'+(i+1)),...['chair','frame','tall','back','table'].flatMap(k=>Array.from({length:12},(_,i)=>k+(i+1))),...[1,2,3,4,5,6].map(i=>'hand'+i),'coin','lead',...[1,2,3,4,5,6,7,8].flatMap(i=>['talla'+i,'tablea'+i])].map(x=>`/i/${x}.webp`);
+const ARTS=[...Array.from({length:14},(_,i)=>'ava'+(i+1)),...['chair','frame','tall','back','table'].flatMap(k=>Array.from({length:12},(_,i)=>k+(i+1))),...[1,2,3,4,5,6].map(i=>'hand'+i),'coin','lead',...[1,2,3,4,5,6,7,8].flatMap(i=>['talla'+i,'tablea'+i])].map(x=>`/i/${x}.webp`); ARTS.unshift('/i/snd-a1.flac','/i/snd-b1.mp3');
 let artN=-1, artOn=false; const artUi=()=>{const e=$('arts');if(e)e.textContent=artN<0?'':artN<ARTS.length?t('artsN',artN,ARTS.length):t('artsOk')};
 async function fillArt(){
   if(artOn||!window.caches||artN===ARTS.length)return; artOn=true;
@@ -954,7 +955,7 @@ function gifts(keep){
 }
 for(const k of ['gfor','grent'])$(k).addEventListener('click',async()=>{
   if(sureB!==k){unsure();sureB=k;sureT=setTimeout(()=>{unsure();gifts(true)},5000);return gifts(true)}
-  unsure(); $('gfor').disabled=$('grent').disabled=true; const r=await acc('buy',{w:gk,x:gs[gk],d:k==='grent'?R.RENT:0,c:ACC.u.coin||0}); if(r==='bought'){sfx('good');note(t('bought'))}else if(r==='stale')note(t('stale')); gifts(true);
+  unsure(); $('gfor').disabled=$('grent').disabled=true; const r=await acc('buy',{w:gk,x:gs[gk],d:k==='grent'?R.RENT:0,c:ACC.u.coin||0}); if(r==='bought'){sfx('buy');note(t('bought'))}else if(r==='stale')note(t('stale')); gifts(true);
 });
 /* ---------- میدان‌های سکه ---------- */
 Object.assign(T.en,{arT:'Coin arenas',arP:'Play with coins and win coins',arH:'Arenas',arN:['Classic','Turquoise','Emerald','Royal','Black Gold','Prestige','Diamond','Emperor'],arM:['Red carpet and walnut','Turquoise tile and gold','Emerald and silver','Lapis, gold and ruby','Black stone, gold sun and turquoise','White marble, ruby and gold','Diamond and platinum','Gold, velvet and every jewel'],
@@ -977,7 +978,7 @@ function arena(){
   const u=ACC.u, c=u?u.coin||0:0;
   html($('arb'),(u?`<span class="cn2">${COINS(c)}</span>`:`<p class="nof">${t('arLog')}</p><button class="b1 white" data-in="google"><i>${LOGO.google}</i><span>${t('lG')}</span></button>`)+goals(1)+R.ARENA.map(a=>`<button class="ar${u&&a.e>c?' no':''}" data-ar="${a.n}"><span class="tx"><b>${t('arN')[a.n-1]}</b><small>${t('arM')[a.n-1]}</small><span class="pr"><span>${t('arE')}<b>${PCS(a.e)}</b></span><span>${t('arF')}<b>${PCS(a.e*2)}</b></span></span></span><span class="im"><img src="/i/tablea${a.n}.webp" alt="" loading="lazy"></span></button>`).join('')+`<p class="nof">${t('arNote')}</p>`);
 }
-$('arb').addEventListener('click',e=>{const b=e.target.closest('[data-ar]');if(!b)return;const a=R.ARENA[b.dataset.ar-1],u=ACC.u;if(!u)return note(t('arLog'));if((u.coin||0)<a.e)return note(t('needC',money(a.e-(u.coin||0))));enter('/g/arena',{a:a.n,goal:ag})});
+$('arb').addEventListener('click',e=>{const b=e.target.closest('[data-ar]');if(!b)return;const a=R.ARENA[b.dataset.ar-1],u=ACC.u;if(!u)return note(t('arLog'));if((u.coin||0)<a.e)return note(t('needC',money(a.e-(u.coin||0))));enter('/g/arena',{a:a.n,goal:ag}).then(()=>{if(src&&!src.solo)sfx('bet')})});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ag]');if(!b)return;ag=+b.dataset.ag;LS.set(goalK(),ag);if(page==='arena')arena();if(page==='bet')betUi()});
 /* جستجو: همان میز، پیش از آغاز. ساعت از سرور است */
 function find(){
@@ -986,7 +987,7 @@ function find(){
   $('fdx').hidden=all3&&!!S.startAt&&S.startAt-now()<700;
 }
 setInterval(()=>{if(page==='find'&&!$('find').hidden)find()},500);
-$('fdx').addEventListener('click',async()=>{$('fdx').disabled=true;LS.set('ramji-say','backC');LS.set('ramji-to','arena');await leave()});
+$('fdx').addEventListener('click',async()=>{$('fdx').disabled=true;LS.set('ramji-say','backC');LS.set('ramji-to','arena');sfx('refund');await leave()});
 /* ساختن میز دوستان: طول بازی و شرط */
 let bon=0, bn=LS.get('ramji-bet'); if(!Number.isInteger(bn)||bn<R.BET[0]||bn>R.BET[1])bn=100;
 const num1=x=>+String(x).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/\D/g,'')||0;
@@ -1000,7 +1001,7 @@ $('btb').addEventListener('click',e=>{const a=e.target.closest('[data-bon]'),b=e
 $('btb').addEventListener('input',e=>{if(e.target.id!=='btn')return;bn=num1(e.target.value);e.target.value=bn?money(bn):'';betN()}); $('btb').addEventListener('change',e=>{if(e.target.id==='btn')betSay()});
 const betSay=()=>{if(bn<R.BET[0]||bn>R.BET[1])note(t('btR',money(R.BET[0]),money(R.BET[1])));else if(bn>(ACC.u.coin||0))note(t('needC',money(bn-(ACC.u.coin||0))))};
 $('mk').addEventListener('click',()=>{if(bon)LS.set('ramji-bet',bn);make1()});
-$('dly').addEventListener('click',async()=>{const b=$('dly');if(b.disabled)return;b.disabled=true;const r=await acc('daily');b.disabled=false;if(r==='got'){sfx('good');note(t('dlyOk'))}});
+$('dly').addEventListener('click',async()=>{const b=$('dly');if(b.disabled)return;b.disabled=true;const r=await acc('daily');b.disabled=false;if(r==='got'){sfx('gift');note(t('dlyOk'))}});
 /* بازی دوباره در همان میدان: ورودی تازه، جستجوی تازه */
 async function rearena(){LS.set('ramji-ar',{a:S.ar,goal:S.goal});await leave()}
 /* پایان بازی سکه‌ای: هر کس چند سکه گرفت */
@@ -1016,7 +1017,7 @@ function quest(){
   const head=(k,e)=>`<div class="hh"><h2>${t(k)}</h2>${e?`<small>${t('ends',span(e))}</small>`:''}</div>`, big=(x,s)=>`<div class="qc${x.n>=x.of?' ok':''}"><span class="qp">${picD(x.w,x.x)}</span><div><b>${s}</b><small>${t('forD',G[x.w],nameD(x.x),x.d)}</small>${bar(x)}</div>${frac(x)}</div>`;
   html($('qb'),head('today',q.ed)+q.d.map(x=>`<div class="qc${x.n>=x.of?' ok':''}"><span class="qn">${COINP}<b>${fa(x.c)}</b></span><div><b>${t('q'+x.k,x.of)}</b>${bar(x)}</div>${frac(x)}</div>`).join('')+head('tS')+big(q.s,t('qst',q.s.of))+head('tW',q.ew)+q.w.map(x=>big(x,t('q'+x.k,x.of))).join('')+head('tM',q.em)+q.m.map(x=>big(x,t('q'+x.k,x.of))).join('')+`<p class="nof">${t('howC')}</p><button class="b1 gold" data-go="gifts">${t('shop')}</button>`);
 }
-$('guse').addEventListener('click',async()=>{const w=gk,x=gs[gk];$('guse').disabled=true;if(!await acc('wear',{w,x}))sfx('good');gifts(true)});
+$('guse').addEventListener('click',async()=>{const w=gk,x=gs[gk];$('guse').disabled=true;if(!await acc('wear',{w,x}))sfx('wear');gifts(true)});
 /* ---------- صفحه دوست ---------- */
 let pf='', un=0;
 function prof(){
@@ -1084,7 +1085,7 @@ function learn(){
 }
 $('lprev').addEventListener('click',()=>{lst--;learn()});
 $('lnext').addEventListener('click',()=>{if(lst<4+QZ.length){lst++;$('home').scrollTop=0;return learn()}LS.set('ramji-learn',1);qz={};if(src)return go(UP.learn);$('solo').click()});
-$('learnb').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;qz[lst]=+b.dataset.q;const w=R.power(QZ[lst-5][0])>R.power(QZ[lst-5][1])?0:1;if(qz[lst]===w)sfx('good');learn()});
+$('learnb').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;qz[lst]=+b.dataset.q;const w=R.power(QZ[lst-5][0])>R.power(QZ[lst-5][1])?0:1;if(qz[lst]===w)sfx('valid');learn()});
 /* ---------- خبر روی گوشی ---------- */
 const canPush='PushManager'in window&&'Notification'in window&&'serviceWorker'in navigator, pushed=()=>canPush&&!!ACC.u&&LS.get('ramji-push')===ACC.u.id&&Notification.permission==='granted';
 const u8=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -1231,11 +1232,11 @@ $('gbtn').addEventListener('click',()=>{
 });
 /* میز باز می‌شود و دوستان برگزیده همان دم دعوت می‌شوند */
 function open1(){go('bet')}
-async function make1(){const l=picks;await enter('/g/create',{goal:ag,bet:bon?bn:0});if(!src||src.solo)return;picks=[];for(const id of l){sentTo.set(id,Date.now());if(await acc('invite',{id,c:src.id})==='err')sentTo.delete(id)}if(S&&!$('lobby').hidden)lobbyFriends()}
+async function make1(){const l=picks;await enter('/g/create',{goal:ag,bet:bon?bn:0});if(!src||src.solo)return;if(bon)sfx('bet');picks=[];for(const id of l){sentTo.set(id,Date.now());if(await acc('invite',{id,c:src.id})==='err')sentTo.delete(id)}if(S&&!$('lobby').hidden)lobbyFriends()}
 $('create').addEventListener('click',()=>go('bet'));
 $('solo').addEventListener('click',()=>{if(!going){going=true;sit(solo())}});
 $('away').addEventListener('click',()=>leave());
-$('lbet').addEventListener('click',async e=>{const b=e.target.closest('[data-yb]');if(!b)return;b.disabled=true;const x=await src.act('bet',{},2);if(x)note(t(x==='poor'?'poor1':x==='busy'?'busy':'netE'));$('lbet')._h='';lobby();look()});
+$('lbet').addEventListener('click',async e=>{const b=e.target.closest('[data-yb]');if(!b)return;b.disabled=true;const x=await src.act('bet',{},2);if(!x)sfx('bet');if(x)note(t(x==='poor'?'poor1':x==='busy'?'busy':'netE'));$('lbet')._h='';lobby();look()});
 $('share').addEventListener('click',async()=>{
   const url=location.origin+'/t/'+src.id; if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:t('name'),text:t('shareX'),url});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);note(t('copied'))}catch(e){getSelection().selectAllChildren($('link'))}
@@ -1521,7 +1522,7 @@ else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEA
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.9', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.9.1', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator){
