@@ -802,6 +802,16 @@ function resume(){sit(online(saved.c,saved.t))}
 const alone=LS.get('ramji-alone'); LS.del('ramji-alone');
 /* خروج از میز بدون انترنت هم ممکن است: خبرش با آمدن انترنت به سرور می‌رسد */
 async function flush(){for(const x of LS.get('ramji-left')||[])try{const r=await api('/g/act',{method:'POST',headers:{authorization:'Bearer '+x.t,'content-type':'application/json'},body:JSON.stringify({c:x.c,k:'leave',d:{},u:{g:0,n:0,m:0}})});if(r.status<500&&r.status!==429)LS.set('ramji-left',(LS.get('ramji-left')||[]).filter(y=>y.t!==x.t))}catch(e){}}
+/* سر میز، صفحه گوشی خاموش نمی‌شود. بیرون از بازی، یا پس از ۱۰ دقیقه بی‌لمس، تایمر خود گوشی دوباره کار می‌کند */
+let lamp=null, lit=false, touch=Date.now();
+async function light(){
+  const want=!!S&&!!src&&!document.hidden&&Date.now()-touch<600000;
+  if(!want){if(lamp){const l=lamp;lamp=null;l.release().catch(()=>{})}return}
+  if(lamp||lit||!navigator.wakeLock)return; lit=true;
+  try{const l=await navigator.wakeLock.request('screen');lamp=l;l.addEventListener('release',()=>{if(lamp===l)lamp=null})}catch(e){}finally{lit=false}
+}
+for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{touch=Date.now();light()},{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)touch=Date.now();light()}); setInterval(light,3000);
 const canOpen=()=>navigator.onLine!==false||!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
 /* پرسش: قطع شد -> صبر، کامپیوتر، خروج. انترنت برگشت -> میز، کامپیوتر، خروج */
 let asking2='', waits=false, told=false;
