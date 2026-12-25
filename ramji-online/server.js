@@ -120,6 +120,10 @@ async function post(rq,s,p){
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e)return json(rq,s,409,{e:o.e});
     if(acc)A.drop(acc.id,d.c); q.seen.run(d.c,o.i,Date.now()); return json(rq,s,200,{c:d.c,t:tok});
   }
+  if(p==='/g/card'){ /* فقط کسی که سر همین میز است */
+    const tok=(rq.headers.authorization||'').slice(7); if(!isCode(d.c)||!isTok(tok)||!Number.isInteger(d.i))return json(rq,s,400,{e:'bad'}); if(over('k'+hash(tok),300))return json(rq,s,429,{e:'slow'});
+    const x=q.get.get(d.c),r=x&&JSON.parse(x.data); if(!r||whoOf(r,tok)<0)return json(rq,s,403,{e:'seat'}); const w=d.i>2?R.spec(r,d.i):r.seats[d.i], f=w&&!w.bot&&w.uid?A.face1(w.uid):null; return f?json(rq,s,200,f):json(rq,s,404,{e:'none'});
+  }
   if(p==='/g/act'){
     const tok=(rq.headers.authorization||'').slice(7); if(!isCode(d.c)||!isTok(tok))return json(rq,s,400,{e:'bad'});
     if(over('a'+hash(tok),1500)||((d.k==='msg'||d.k==='emo')&&over('m'+hash(tok),150)))return json(rq,s,429,{e:'slow'});
@@ -136,8 +140,8 @@ const files=new Map(), pub=path.join(__dirname,'public');
 const VER=crypto.createHash('sha1').update([...files].filter(([p])=>p!=='/sw.js').map(([p,f])=>p+f.tag).sort().join()).digest('hex').slice(0,12);
 {const f=files.get('/sw.js');if(f){f.b=Buffer.from(f.b.toString().replace('__VER__',VER));f.g=zlib.gzipSync(f.b,{level:9});f.tag='"'+VER+'"'}}
 function file(rq,s,p){
-  if(p==='/'||/^\/t\/[a-z2-9]{10}$/.test(p)||/^\/f\/[\w-]{12}$/.test(p))p='/index.html'; if(p==='/privacy')p='/privacy.html'; const f=files.get(p); if(!f){s.writeHead(404,{...HEAD,'Content-Type':'text/plain'});return s.end('Not found')}
-  const h={...HEAD,'Content-Type':f.t,ETag:f.tag,Vary:'Accept-Encoding','Cache-Control':f.x==='.woff2'||f.x==='.png'||f.x==='.webp'?'public, max-age=31536000, immutable':'no-cache'};
+  if(p==='/'||/^\/t\/[a-z2-9]{10}$/.test(p)||/^\/f\/[\w-]{12}$/.test(p))p='/index.html'; if(p==='/privacy')p='/privacy.html'; if(p==='/lan')p='/lan.html'; const f=files.get(p); if(!f){s.writeHead(404,{...HEAD,'Content-Type':'text/plain'});return s.end('Not found')}
+  const h={...HEAD,...(p==='/lan.html'?{'Permissions-Policy':'camera=(self), geolocation=(), microphone=()'}:{}),'Content-Type':f.t,ETag:f.tag,Vary:'Accept-Encoding','Cache-Control':f.x==='.woff2'||f.x==='.png'||f.x==='.webp'?'public, max-age=31536000, immutable':'no-cache'};
   if((rq.headers['if-none-match']||'').replace(/^W\//,'').replace(/-gzip"$/,'"')===f.tag){s.writeHead(304,h);return s.end()}
   let b=f.b; if(f.g&&/\bgzip\b/.test(rq.headers['accept-encoding']||'')){b=f.g;h['Content-Encoding']='gzip'} h['Content-Length']=b.length; s.writeHead(200,h); s.end(rq.method==='HEAD'?undefined:b);
 }

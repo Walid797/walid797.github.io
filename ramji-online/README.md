@@ -67,3 +67,9 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - Removed before sending: sessions, sign-in tokens, alert addresses, open tables, voice. Copies older than 30 days are deleted. State and the sealed key: `~/ramji-data/drive.json`.
 - Restore: download the file, `gunzip` it into `~/ramji-data/backup/`, then `node restore.js NAME.db`. Players sign in once more and turn alerts on again.
 - Test: `node test/drive.js`.
+
+## 2.5: player card, messages at the photo, no-internet trial
+
+- Tapping a player opens a card (`/g/card`, only for people at the same table): level, points, games, wins, losses, hammers, active table and active chair, friend request, emoji. Opened chairs are listed only if the player turned it on in Me. Coins and account numbers are never sent.
+- `/lan` is a trial page only: it checks whether phones on one hotspot connect directly (WebRTC, the connection data goes through two QR codes, no server). The game does not run on it yet. Only this page may use the camera.
+- Tests: `node test/player-card.js fa|en`, `node test/no-internet.js [seconds the guest waits]`.

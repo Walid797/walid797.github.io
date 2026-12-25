@@ -9,7 +9,7 @@ const all=[p,q,r];await Promise.all(all.map(x=>x.waitForSelector('body.play',{ti
 await Promise.all(all.map(x=>x.waitForSelector('#trays.on',{state:'attached',timeout:24000})));console.log('arranging after',Date.now()-t0);
 const mineOf=x=>x.evaluate(()=>[...document.querySelectorAll('.c')].map((e,i)=>e.classList.contains('mine')?i:-1).filter(i=>i>=0));const hs=await Promise.all(all.map(mineOf));ok(new Set(hs.flat()).size===52&&hs.flat().length===52,'52 different cards over 3 phones '+hs.map(h=>h.length));
 bytes=0;const tb=Date.now();
-await q.click('#chat');await q.fill('#text','سلام <b>x</b>');await q.press('#text','Enter');await q.click('#talk .x');await p.waitForSelector('#b1:not([hidden]),#b2:not([hidden])');ok(/سلام bx\/b/.test(await p.textContent('#stage')),'chat arrives');
+await q.click('#chat');await q.fill('#text','سلام <b>x</b>');await q.press('#text','Enter');await p.waitForSelector('#b1:not([hidden]),#b2:not([hidden])');ok(/سلام bx\/b/.test(await p.textContent('#stage')),'chat arrives');
 await p.click('#face');await p.click('#who button[data-i="0"]');await p.click('#faces button');await r.waitForSelector('.fly');ok(1,'emoji arrives');
 await arrange(p);await p.waitForTimeout(300);await p.reload();await p.waitForSelector('#trays.on',{state:'attached',timeout:8000});await p.waitForTimeout(600);ok(await p.isEnabled('#go'),'after reload the arrangement is still there: '+await p.textContent('#go'));await p.screenshot({path:'/tmp/o2.png'});
 await Promise.all([arrange(q),arrange(r)]);await p.click('#go');await q.waitForFunction(()=>/closed/.test(document.getElementById('neg').textContent));ok(1,'minus closed for others');await q.waitForTimeout(500);await q.screenshot({path:'/tmp/o3.png'});

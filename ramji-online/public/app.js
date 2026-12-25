@@ -58,7 +58,7 @@ Object.assign(T.en,{aId:'Your ID',aCopyId:'Copy your ID',aIdOk:'ID copied.',aFin
  aCall:'Invite online friends',aInvite:'Invite',aSent2:'Invited',aInv:'Invites you to a table',aJoin:'Join',aInvT:n=>`${n} invites you to a table.`,aReqT:n=>`${n} wants to be your friend.`,aNow:n=>`You and ${n} are now friends.`,aNow1:'You are now friends.',aAlready:'You are already friends.',aNone:'This friend link does not work.',aSent:'Friend request sent',aAdd:n=>`Add ${n} as a friend`,aAcc:n=>`Accept ${n} as a friend`,aIs:n=>`${n} is your friend`});
 Object.assign(T.fa,{aId:'شناسه شما',aCopyId:'کاپی شناسه',aIdOk:'شناسه کاپی شد.',aFind:'یافتن دوست با شناسه',aFindP:'شناسه ۸ رقمی',aFindB:'جستجو',aBadId:'شناسه ۸ رقم دارد.',aNoOne:'کسی با این شناسه یافت نشد. رقم‌ها را بررسی کنید.',aSelf:'این شناسه خود شماست',aFr:'دوست شماست',aSent2b:'فرستاده شد',aAddB:'افزودن دوست',aG:'ادامه با گوگل',aF:'ادامه با فیسبوک',aWhy:'اختیاری: دوستان شما را نگه می‌دارد و عکس شما را نشان می‌دهد.',aPriv:'حریم خصوصی',aTitle:'حساب',aWith:p=>`وارد شده با ${p==='Google'?'گوگل':'فیسبوک'}`,aOwn:()=>'عکس انتخابی شما',aAuto:p=>`عکس از ${p==='Google'?'گوگل':'فیسبوک'}`,aDrawn:()=>'آواتار',aLooks:'یا یک آواتار انتخاب کنید',aLook:n=>`آواتار ${fa(n)}`,aPick:'تغییر عکس',aBack:'استفاده از عکس حساب',aFriends:'دوستان',aLink:'ارسال لینک دوستی من',aLinkX:'در رامجی دوست من شوید:',aCopied:'لینک دوستی کاپی شد.',aOut:'خروج',aDel:'حذف حساب من',aDel2:'برای حذف همه چیز دوباره بزنید',aGone:'حساب شما حذف شد.',aMenu:'بازگشت',aConn:p=>`اتصال ${p==='Google'?'گوگل':'فیسبوک'} هم`,
  aIn:'وارد شدید.',aErr:'ورود انجام نشد. دوباره تلاش کنید.',aNo:'ورود لغو شد.',aNeed:'برای دوست شدن وارد حساب شوید.',aSaved:'ذخیره شد.',aBad:'این عکس قابل استفاده نیست. عکس دیگری انتخاب کنید.',aEmpty:'هنوز دوستی ندارید. لینک دوستی خود را بفرستید.',aReqs:'درخواست‌های دوستی',aReq:'می‌خواهد دوست شما شود',aYes:'پذیرفتن',aNoB:'رد کردن',aUn:'حذف',aOn:'آنلاین',aTable:'سر میز',aOff:'آفلاین',
- aCall:'دعوت دوستان آنلاین',aInvite:'دعوت',aSent2:'دعوت شد',aInv:'شما را به میز دعوت می‌کند',aJoin:'نشستن',aInvT:n=>`${n} شما را به میز دعوت می‌کند.`,aReqT:n=>`${n} می‌خواهد دوست شما شود.`,aNow:n=>`شما و ${n} اکنون دوست هستید.`,aNow1:'اکنون دوست هستید.',aAlready:'از پیش دوست هستید.',aNone:'این لینک دوستی کار نمی‌کند.',aSent:'درخواست دوستی فرستاده شد',aAdd:n=>`دوستی با ${n}`,aAcc:n=>`پذیرفتن دوستی ${n}`,aIs:n=>`${n} دوست شماست`});
+ aCall:'دعوت دوستان آنلاین',aInvite:'دعوت',aSent2:'دعوت شد',aInv:'شما را به میز دعوت می‌کند',aJoin:'نشستن',aInvT:n=>`${n} شما را به میز دعوت می‌کند.`,aReqT:n=>`${n} می‌خواهد دوست شما شود.`,aNow:n=>`شما و ${n} اکنون دوست هستید.`,aNow1:'اکنون دوست هستید.',aAlready:'از پیش دوست هستید.',aNone:'این لینک دوستی کار نمی‌کند.',aSent:'درخواست دوستی فرستاده شد',aAdd:n=>`درخواست دوستی برای ${n}`,aAcc:n=>`پذیرفتن دوستی ${n}`,aIs:n=>`${n} دوست شماست`});
 /* ---------- نوشته‌های منو ---------- */
 Object.assign(T.en,{lG:'Sign in with Google',lM:'Play as a guest',lWhy:'With Google you have friends and your own ID.',guestN:n=>`Guest ${n}`,nGame:'Play',nMe:'Me',onlH:'Who is online?',onlP:'Tap to seat them',fLink:'Friend link',fFindP:'Friend’s ID',fMine:'My ID',mFace:'Change picture',mGifts:'Rewards',mLang:'Language',mGoog:'Google account',mGoogOn:'Connected',mInst:'Install on this phone',mInstB:'Install',gOut:'Leave guest',seatE:'Empty seat',newN:'Open and invite',pcB:'Computer',pcGo:'Continue',
  LVN:['Jori','Flush','Wand','Ramji','Roghan Ramji','Afril'],TIT:['Newcomer','Player','Skilled','Master','Champion','Legend'],lvN:n=>`Level ${n}`,pt:n=>`${n} points`,toGo:(n,x)=>`${n} points to ${x}`,topLv:'Highest level reached',lvFrom:n=>`from ${n} points`,here:'You are here',tLv:'Levels',tFr:'Friends',tPc:'Computer',nG:'Games',nW:'Wins',nP:'Win rate',nH:'Hammers',pcPt:'Computer points',pcWhy:'Only you see these. They do not raise your level.',noFrB:'Your friends’ points appear here.',
@@ -66,6 +66,8 @@ Object.assign(T.en,{lG:'Sign in with Google',lM:'Play as a guest',lWhy:'With Goo
 Object.assign(T.fa,{lG:'ورود با گوگل',lM:'ورود به عنوان مهمان',lWhy:'با گوگل، دوستان و شناسه خود را دارید.',guestN:n=>`مهمان ${fa(n)}`,nGame:'بازی',nMe:'من',onlH:'چه کسی آنلاین است؟',onlP:'بزنید تا بنشیند',fLink:'لینک دوستی',fFindP:'شناسه دوست',fMine:'شناسه من',mFace:'تغییر چهره',mGifts:'جایزه‌ها',mLang:'زبان',mGoog:'حساب گوگل',mGoogOn:'وصل است',mInst:'نصب برنامه در گوشی',mInstB:'نصب',gOut:'خروج از مهمان',seatE:'جای خالی',newN:'باز کردن و دعوت',pcB:'با کامپیوتر',pcGo:'ادامه بازی',
  LVN:['جوری','فلاش','وند','رامجی','روغن رامجی','افریل'],TIT:['تازه‌کار','بازیکن','ماهر','استاد','قهرمان','افسانه'],lvN:n=>`لیول ${fa(n)}`,pt:n=>`${fa(n)} پوینت`,toGo:(n,x)=>`${fa(n)} پوینت تا ${x}`,topLv:'به بالاترین لیول رسیدید',lvFrom:n=>`از ${fa(n)} پوینت`,here:'شما اینجا',tLv:'لیول‌ها',tFr:'دوستان',tPc:'با کامپیوتر',nG:'بازی',nW:'برد',nP:'درصد برد',nH:'چکش',pcPt:'پوینت کامپیوتر',pcWhy:'فقط خود شما می‌بینید. لیول را بالا نمی‌برد.',noFrB:'پوینت دوستان شما اینجا می‌آید.',
  gT:{fr:'قالب',ch:'چوکی',tb:'میز',bk:'کارت',ti:'عنوان'},use:'استفاده از این',used:'در حال استفاده',shopS:'ویژه',shopT:'به زودی در فروشگاه سکه',SPN:['گلاب','مروارید','یاقوت بنفش','زمرد سیاه'],lockT:n=>`در لیول ${fa(n)} باز می‌شود`,inv1:'دعوت به میز',un1:'حذف از دوستان',un2:'برای حذف دوباره بزنید',wins:(n,m)=>m?`${n} بردند!`:`${n} برد!`,winMe:'شما بردید!',score:n=>`امتیاز بازی ${fa(n)}`,plusP:n=>`${fa(n)}+ پوینت`,noP:'بدون پوینت',lnW:'برد بازی',lnS:'مقام دوم',lnH:'چکش',lnF:'چهاروالی',newLv:n=>`لیول نو: ${fa(n)}`,gotG:'جایزه‌های نو',wMenu:'منو',wGuest:'برای گرفتن پوینت و لیول، با گوگل وارد شوید.',wAlone:'برای پوینت، دست‌کم دو آدم باید سر میز باشند.',wPc:'پوینت کامپیوتر',offH:'آفلاین',onH:'آنلاین'});
+Object.assign(T.en,{prof1:'Player',nL:'Losses',pcCard:'Computer player',gCard:'Playing as a guest. No statistics.',nowTb:'Active table',nowCh:'Active chair',opCh:'Opened chairs',shwT:'Show my opened chairs to others',emoTo:n=>`Send an emoji to ${n}`,cardL:'Loading…',cardE:'The statistics did not load. Check the internet and tap the player again.'});
+Object.assign(T.fa,{prof1:'بازیکن',nL:'باخت',pcCard:'بازیکن کامپیوتری',gCard:'مهمان است و آمار ندارد.',nowTb:'میز فعال',nowCh:'چوکی فعال',opCh:'چوکی‌های باز',shwT:'چوکی‌های بازم را به دیگران نشان بده',emoTo:n=>`ایموجی برای ${n}`,cardL:'در حال آوردن…',cardE:'آمار نیامد. انترنت را ببینید و دوباره روی بازیکن بزنید.'});
 Object.assign(T.en,{dvT:'Backup in Google Drive',dvP:'Once a day a copy of the game database goes to the folder “Ramji backup” in your own Drive. The game sees only the files it made there. Copies older than 30 days are deleted.',dvC:'Connect my Google Drive',dvOn:'Connected',dvLast:(d,h,kb)=>`Last copy: ${d}, ${h} (${kb} KB)`,dvWait:'The first copy is on its way…',dvNow:'Send a copy now',dvOff:'Disconnect',dvSure:'Tap again to disconnect',dvOffP:'After disconnecting, the copies already in your Drive stay there.',dOk:'Google Drive is connected.',dNo:'Google Drive was not connected. On the Google page, allow access to the files Ramji makes.',dWho:'Choose the same Google account you use to sign in to Ramji.',
  dvE:{auth:'Google no longer accepts the connection. Connect again.',api:'The Google Drive API is off in your Google Cloud project. Turn it on, wait a few minutes, then send a copy.',full:'Your Google Drive is full.',net:'The last copy did not arrive. The game tries again every 10 minutes.'}});
 Object.assign(T.fa,{dvT:'پشتیبان در گوگل درایو',dvP:'روزی یک بار، یک کپی از پایگاه داده بازی به پوشه «Ramji backup» در درایو خود شما می‌رود. بازی فقط فایل‌هایی را می‌بیند که خودش آنجا ساخته است. کپی‌های کهنه‌تر از ۳۰ روز پاک می‌شود.',dvC:'وصل کردن گوگل درایو من',dvOn:'وصل است',dvLast:(d,h,kb)=>`آخرین کپی: ${d}، ${h} (${fa(kb)} کیلوبایت)`,dvWait:'اولین کپی در راه است…',dvNow:'همین حالا یک کپی بفرست',dvOff:'قطع کردن',dvSure:'برای قطع کردن دوباره بزنید',dvOffP:'پس از قطع کردن، کپی‌هایی که در درایو شماست همان‌جا می‌ماند.',dOk:'گوگل درایو وصل شد.',dNo:'گوگل درایو وصل نشد. در صفحه گوگل، دسترسی به فایل‌هایی را که رامجی می‌سازد اجازه بدهید.',dWho:'همان حساب گوگلی را انتخاب کنید که با آن وارد رامجی می‌شوید.',
@@ -346,7 +348,7 @@ function people(old){
     }
     const gone=(!!p||!!WATCH)&&!s.on; e.classList.toggle('boss',!src.solo&&S.lead===srv(p)); if(gone&&!e.classList.contains('off')&&S.phase!=='lobby'&&old)toast(t('awayT',NAMES[p])); e.classList.toggle('off',gone); e.classList.toggle('mic',(!!p||!!WATCH)&&!!s.mic); if(p&&!s.mic)hush(p);
   }
-  rings(); const alone=[1,2].every(p=>{const s=S.seats[srv(p)];return s&&s.bot}); const quiet=!WATCH&&alone&&!(S.mix&&S.sp&&S.sp.length); $('chat').hidden=$('mic').hidden=fast2.hidden=quiet; $('face').hidden=!!WATCH; if(quiet&&mic)micOff();
+  rings(); const alone=[1,2].every(p=>{const s=S.seats[srv(p)];return s&&s.bot}); const quiet=!WATCH&&alone&&!(S.mix&&S.sp&&S.sp.length); $('chat').hidden=$('mic').hidden=quiet; $('face').hidden=!!WATCH; if(quiet&&mic)micOff();
 }
 function events(v,first){
   if(M<0){M=0} for(const e of v.ev){if(e.i<=M)continue;M=e.i;const p=e.f>2?e.f:loc(e.f);if(muted(e.f)&&e.k!=='s')continue;
@@ -542,30 +544,30 @@ function throwFace(e,from,dest){
   el.animate(calm?[{transform:at(x,y+10,1)},{transform:at(x,y+10,1)}]:[{transform:at(a,b,.4),offset:0},{transform:at((a+x)/2+30,my,1.35),offset:.22},{transform:at(x,y+10,1.15),offset:.42},{transform:at(x,y+2,1.3),offset:.55},{transform:at(x,y+10,1.1),offset:.7},{transform:at(x,y+10,1.1),opacity:1,offset:.9},{transform:at(x,y-14,.8),opacity:0,offset:1}],{duration:2300,easing:'ease-out'}).onfinish=()=>el.remove();
 }
 const nameP=p=>p>2?((S.sp||[]).find(s=>s.n===p)||{}).name||t('watching'):NAMES[p];
+/* پیام چند ثانیه نزد عکس گوینده دیده می‌شود و در فهرست پیام‌ها می‌ماند */
+function bubble(i,x){const s=$('b'+i);if(!s)return;s.textContent=x;s.dir='auto';s.hidden=true;s.offsetWidth;s.hidden=false;clearTimeout(say1[i]);say1[i]=setTimeout(()=>s.hidden=true,Math.min(9000,4500+x.length*45))}
 function message(i,x,quiet,own){
   const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'); b.textContent=own&&WATCH?t('meN'):nameP(i); s.textContent=x; s.dir='auto'; d.append(b,s); if(own)d.className='me';else if(i>2)d.className='sp';
   $('msgs').append(d); while($('msgs').children.length>100)$('msgs').firstChild.remove(); $('msgs').scrollTop=1e6;
-  if(own||quiet)return; sfx('pop');
-  if($('talk').hidden){$('new').hidden=false;$('new').textContent=fa(++unread);
-    const s=$('b'+i); if(!s)return toast(nameP(i)+': '+x); s.textContent=x; s.hidden=false; clearTimeout(say1[i]); say1[i]=setTimeout(()=>s.hidden=true,4500)}
+  if(quiet)return; bubble(i,x); if(own)return; sfx('pop');
+  if($('talk').hidden){$('new').hidden=false;$('new').textContent=fa(++unread)} if(i>2)toast(nameP(i)+': '+x);
 }
-const targets=()=>{$('who').innerHTML=[t('all'),NAMES[1],NAMES[2]].map((n,i)=>`<button data-i="${i}" aria-pressed="${i===to}">${n}</button>`).join('');befriend()};
-const panel=(id,on)=>{for(const p of ['emo','talk','room','rep'])$(p).hidden=!(on&&p===id); if(on&&id==='room')table2(); if(on&&id==='talk'){unread=0;$('new').hidden=true;$('b1').hidden=$('b2').hidden=true;$('msgs').scrollTop=1e6}};
+const targets=()=>{$('who').innerHTML=[t('all'),NAMES[1],NAMES[2]].map((n,i)=>`<button data-i="${i}" aria-pressed="${i===to}">${n}</button>`).join('')};
+const panel=(id,on)=>{for(const p of ['emo','talk','room','rep','card'])$(p).hidden=!(on&&p===id); if(on&&id==='room')table2(); if(on&&id==='talk'){unread=0;$('new').hidden=true;$('msgs').scrollTop=1e6}};
 const faceTo=i=>{to=i;targets();panel('emo',true)};
 $('faces').innerHTML=FACES.map(e=>`<button>${e}</button>`).join('');
 $('face').addEventListener('click',()=>$('emo').hidden?faceTo(to):panel());
 $('chat').addEventListener('click',()=>panel('talk',$('talk').hidden));
 let subAt=0; [1,2].forEach(i=>$('s'+i).addEventListener('click',async()=>{
-  if(WATCH)return panel('room',true); if(!$('s'+i).classList.contains('off'))return faceTo(i);
+  if(WATCH||!$('s'+i).classList.contains('off'))return openCard(i);
   if(Date.now()-subAt>6000){subAt=Date.now();return toast(t('subAsk',NAMES[i]))} subAt=0; const e=await src.act('sub',{i:srv(i)},2); if(e==='net')toast(t('netE'));
 }));
 document.querySelectorAll('.x').forEach(b=>b.addEventListener('click',()=>panel()));
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){to=+b.dataset.i;targets()}});
 $('faces').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;panel();const x=await src.act('emo',{x:b.textContent,to:to?srv(to):-1});if(x)toast(t(x==='slow'?'slow':'netE'))});
 const send=async(x,q)=>{x=x.trim();if(!x)return true;const e=await src.act('msg',{x,q},2);if(e)toast(t(e==='slow'?'slow':'netE'));return !e};
-$('form').addEventListener('submit',async e=>{e.preventDefault();const x=$('text').value;$('text').value='';if(!await send(x))$('text').value=x});
-const fast2=document.createElement('div'); fast2.id='fast2'; $('faces').after(fast2);
-for(const f of [$('fast'),fast2])f.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(f===fast2)panel();send(b.textContent,[...f.children].indexOf(b))});
+$('form').addEventListener('submit',async e=>{e.preventDefault();const x=$('text').value;$('text').value='';if(!x.trim())return;$('text').blur();panel();if(!await send(x)){$('text').value=x;panel('talk',true)}});
+$('fast').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;panel();send(b.textContent,[...$('fast').children].indexOf(b))});
 $('text').addEventListener('blur',()=>setTimeout(fit,250));
 addEventListener('keydown',e=>{if(e.key==='Escape')panel()});
 /* صدا: مستقیم بین گوشی‌ها می‌رود، از سرور ما نمی‌گذرد. فقط کسی که میکروفون را روشن کند صدایش می‌رود؛ دیگران می‌شنوند */
@@ -686,7 +688,7 @@ function circle(old){
     const was=m&&old.sp.find(s=>s.n===WATCH);
     if(old.lead!==S.lead&&S.lead>=0)toast(boss()?t('leadMe'):t('leadIs',R.cleanName(S.seats[S.lead].name))); else if(was&&was.mic!==m.mic)toast(t(m.mic?'micOk':'micOffd')); else if(m&&m.to!==undefined&&was&&was.to===undefined)toast(t('sitSoon')); else if(a)toast(t('come',R.cleanName(a.name))); else if(g)toast(t('goneW',R.cleanName(g.name)));
   }else if(!old&&m&&m.to!==undefined)setTimeout(()=>toast(t('sitSoon')),1500);
-  table2(); cardUi(); if(!$('emo').hidden)befriend();
+  table2(); cardUi(); if(!$('card').hidden)befriend();
 }
 
 /* ---------- حساب، عکس، دوستان، دعوت ---------- */
@@ -706,7 +708,7 @@ const screen=id=>{page=id;for(const x of PAGES)$(x).hidden=x!==id;$('nav').hidde
   if(!deep&&['friends','acct','level','gifts','quest','hist','blk','reps','cloud','learn','prof'].includes(id)){deep=true;history.pushState(1,'')}};
 addEventListener('popstate',()=>{deep=false;if(TABS.includes(page)||UP[page])go(UP[page]||'menu')});
 let from='menu';
-const IC={cloud:'<path d="M7 18.500a4.500 4.500 0 0 1-.500-8.970A6 6 0 0 1 18 10.500a4 4 0 0 1-.500 8zM12 16v-5M9.800 12.800L12 10.600l2.200 2.200"/>',bell:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500a2.200 2.200 0 0 0 4 0"/>',clock:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',book:'<path d="M12 6.500C9.500 4.500 6.500 4.500 4 5v13.500c2.500-.5 5.500-.5 8 1.500 2.500-2 5.500-2 8-1.500V5c-2.500-.5-5.500-.5-8 1.500zM12 6.500V20"/>',stop:'<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',flag:'<path d="M6 21V4M6 5c4-2.500 7 2 12 0v9c-5 2-8-2.500-12 0"/>',cards:'<rect x="4" y="5" width="10" height="15" rx="2" transform="rotate(-8 9 12)"/><path d="M14 5l4.500 1a2 2 0 0 1 1.500 2.400l-2.300 9.800a2 2 0 0 1-2.400 1.500l-1.300-.3"/>',two:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.200a6.500 6.500 0 0 1 3.500 5.800"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>',link:'<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',find:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',pen:'<path d="M4 20l1-4L16.500 4.500a2 2 0 0 1 3 3L8 19z"/>',copy:'<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H6.500A2.500 2.500 0 0 0 4 6v6.500A2.500 2.500 0 0 0 6.500 15h2"/>',gift:'<rect x="4" y="10.500" width="16" height="10" rx="1.500"/><path d="M3 7.500h18v3H3zM12 7.500v13M12 7.500C9 7.500 7 6 7.500 4.300S11 3 12 7.500c1-4.500 4-4.900 4.500-3.200S15 7.500 12 7.500z"/>',down:'<path d="M6 9.500l6 6 6-6"/>',fwd:'<path d="M9.500 5.500l6.500 6.500-6.500 6.500"/>',globe:'<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>',snd:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',down2:'<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M4.500 20h15"/>',plus:'<path d="M12 5v14M5 12h14"/>',lock:'<rect x="5" y="10.500" width="14" height="9.500" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>',ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',x:'<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'};
+const IC={cloud:'<path d="M7 18.500a4.500 4.500 0 0 1-.500-8.970A6 6 0 0 1 18 10.500a4 4 0 0 1-.500 8zM12 16v-5M9.800 12.800L12 10.600l2.200 2.200"/>',chair:'<path d="M7 11V6.500A2.500 2.500 0 0 1 9.500 4h5A2.500 2.500 0 0 1 17 6.500V11M5 11.500a1.800 1.800 0 0 1 1.800 1.800V15h10.400v-1.700a1.800 1.800 0 1 1 1.800 1.700V18H5v-3a1.800 1.800 0 0 1 0-3.500zM7 18v2.500M17 18v2.500"/>',bell:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500a2.200 2.200 0 0 0 4 0"/>',clock:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',book:'<path d="M12 6.500C9.500 4.500 6.500 4.500 4 5v13.500c2.500-.5 5.500-.5 8 1.500 2.500-2 5.500-2 8-1.500V5c-2.500-.5-5.500-.5-8 1.500zM12 6.500V20"/>',stop:'<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',flag:'<path d="M6 21V4M6 5c4-2.500 7 2 12 0v9c-5 2-8-2.500-12 0"/>',cards:'<rect x="4" y="5" width="10" height="15" rx="2" transform="rotate(-8 9 12)"/><path d="M14 5l4.500 1a2 2 0 0 1 1.500 2.400l-2.300 9.800a2 2 0 0 1-2.400 1.500l-1.300-.3"/>',two:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.200a6.500 6.500 0 0 1 3.500 5.800"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>',link:'<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',find:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',pen:'<path d="M4 20l1-4L16.500 4.500a2 2 0 0 1 3 3L8 19z"/>',copy:'<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H6.500A2.500 2.500 0 0 0 4 6v6.500A2.500 2.500 0 0 0 6.500 15h2"/>',gift:'<rect x="4" y="10.500" width="16" height="10" rx="1.500"/><path d="M3 7.500h18v3H3zM12 7.500v13M12 7.500C9 7.500 7 6 7.500 4.300S11 3 12 7.500c1-4.500 4-4.900 4.500-3.200S15 7.500 12 7.500z"/>',down:'<path d="M6 9.500l6 6 6-6"/>',fwd:'<path d="M9.500 5.500l6.500 6.500-6.500 6.500"/>',globe:'<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>',snd:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',down2:'<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M4.500 20h15"/>',plus:'<path d="M12 5v14M5 12h14"/>',lock:'<rect x="5" y="10.500" width="14" height="9.500" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>',ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',x:'<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=e.dataset.i==='goog'?LOGO.google:ico(e.dataset.i));
 document.querySelectorAll('.lang2').forEach(e=>e.innerHTML='<button type="button" data-l="en" lang="en">English</button><button type="button" data-l="fa" lang="fa">فارسی</button>');
@@ -736,7 +738,7 @@ function got(v){
   }
   else if(me&&(me.g||was)){me=null;LS.del('ramji-me');if(!src)screen('login')} /* حساب بسته شده: باز صفحه ورود */
   if(u&&u.raw)letter(u.raw);
-  paint(); if(!$('lobby').hidden&&S)lobbyFriends(); if(!$('emo').hidden)befriend();
+  paint(); if(!$('lobby').hidden&&S)lobbyFriends(); if(!$('card').hidden)befriend();
 }
 /* گوگل برای کسی که عکس ندارد دایره یک‌رنگ با حرف سفید می‌فرستد: همان بار اول شناخته و آواتار به جایش گذاشته می‌شود */
 async function letter(id){
@@ -786,7 +788,7 @@ function paint(){
   html($('aface'),myFace()); $('aname').textContent=who; $('atitle').textContent=u?t('TIT')[my('ti')-1]:''; html($('pickf'),myFace(0)); looks();
   $('ggo').hidden=!!u||!ACC.p.includes('google'); $('aid').hidden=!u||!u.pid; if(u&&u.pid)$('aid').querySelector('bdi').textContent=nice(u.pid);
   for(const k of ['lvl','toG','apick','adel'])$(k).hidden=!u; $('grow').hidden=!u||!u.nets.includes('google'); $('aback').hidden=!u||!u.acc||!(u.own||!u.pic);
-  $('aout').textContent=t(u?'aOut':'gOut'); $('msnd').setAttribute('aria-checked',String(!quiet0));
+  $('aout').textContent=t(u?'aOut':'gOut'); $('msnd').setAttribute('aria-checked',String(!quiet0)); $('srow').hidden=!u; $('shw').setAttribute('aria-checked',String(!!(u&&u.shw)));
   document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===lang)));
   document.querySelectorAll('.cn').forEach(e=>{e.hidden=!u;if(u)html(e,COINP+`<b>${money(u.coin||0)}</b>`)}); $('purse').hidden=!u; if(u)$('pcoin').textContent=t('coins',u.coin||0);
   $('lhist').hidden=$('lblk').hidden=!u; $('lreps').hidden=!(u&&u.all); $('lcloud').hidden=!(u&&u.dv); if(u&&u.dv)$('lcloud').querySelector('em').textContent=u.dv.on?u.dv.err?'!':'✓':''; if(u){$('lblk').querySelector('em').textContent=(u.blk||[]).length?fa(u.blk.length):'';$('lreps').querySelector('em').textContent=u.rn?fa(u.rn):''} $('prow').hidden=!u||!u.vk; $('psw').setAttribute('aria-checked',String(pushed())); $('pstrip').hidden=!u||!u.vk||!canPush||pushed()||Notification.permission!=='default'||!u.friends.length;
@@ -928,12 +930,28 @@ function lobbyFriends(){
   if($('lf')._h!==h){$('lf')._h=h;$('lf').innerHTML=h}
 }
 /* در پنجره ایموجی: دوست شدن با همان کسی که انتخاب شده */
-const addB=document.createElement('button'); addB.id='addf'; addB.hidden=true; $('who').after(addB);
-const acts2=document.createElement('div'); acts2.id='acts2'; addB.after(acts2);
+const addB=document.createElement('button'); addB.id='addf'; addB.hidden=true; $('cact').before(addB);
+const acts2=document.createElement('div'); acts2.id='acts2'; $('cact').append(acts2);
 acts2.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const i=srv(to);if(b.dataset.m){mute(i);return befriend()} if(b.dataset.rp)return openRep(S.seats[i].uid,S.seats[i].name,src.id);const n=NAMES[to];panel();const x=await src.act('give',{i},2);toast(x?t('netE'):t('giveS',n))});
+/* ---------- کارت بازیکن: با زدن روی عکس ---------- */
+let cd1=0, facts=null;
+function cardBody(){
+  const s=S&&S.seats[srv(to)]; if(!s)return panel(); const n=to||WATCH?NAMES[to]:R.cleanName(s.name)||t('meN'), f=facts, lv=f&&f.lv||s.lv;
+  html($('cbody'),`<div class="cfa">${s.bot?`<span class="av"><img src="/i/ava${s.bot===2?14:13}.webp" alt=""></span>`:face(s.look,s.pic,s.fr)}<div><h2>${n}</h2>${lv?`<b>${t('TIT')[(f&&f.ti||s.ti||1)-1]}</b><small>${t('lvN',lv)}، ${t('LVN')[lv-1]}</small>`:`<small>${t(s.bot?'pcCard':'gCard')}</small>`}</div>${lv?`<img class="chd" src="/i/hand${lv}.webp" alt="">`:''}</div>`.replace('،',lang==='fa'?'،':',')+
+    (f===undefined?`<p>${t('cardL')}</p>`:f===0?`<p>${t('cardE')}</p>`:f?`<div class="cnums">${nums([[fa(f.gm),'nG'],[fa(f.wn),'nW'],[fa(Math.max(0,f.gm-f.wn)),'nL'],[pct(f.wn,f.gm),'nP'],[fa(f.hm),'nH']])}</div><p class="cpt">${t('pt',f.pts)}</p><div class="cact2"><figure><img alt="" src="/i/table${f.tb}.webp"><figcaption>${t('nowTb')}</figcaption></figure><figure><img alt="" src="/i/chair${f.ch}.webp"><figcaption>${t('nowCh')}</figcaption></figure></div>${f.chs?`<h3>${t('opCh')}</h3><div class="strip">${f.chs.map(x=>`<img alt="" src="/i/chair${x}.webp">`).join('')}</div>`:''}`:''));
+  $('cemo').hidden=!to&&!WATCH||!!WATCH; $('cemt').textContent=t('emoTo',n); befriend();
+}
+async function openCard(i){
+  to=i; const s=S&&S.seats[srv(i)]; if(!s)return; const seq=++cd1; facts=s.bot||!s.uid?null:undefined; panel('card',true); $('card').scrollTop=0; cardBody(); if(facts===null)return;
+  if(src.solo){const u=ACC.u;facts=u?{lv:myLv(),ti:my('ti'),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,ch:my('ch'),tb:my('tb')}:null;return cardBody()}
+  let f=0; try{const r=await api('/g/card',{method:'POST',headers:{authorization:'Bearer '+src.tok,'content-type':'application/json'},body:JSON.stringify({c:src.id,i:srv(i)})});f=r.ok?await r.json():r.status===404?null:0}catch(e){} if(seq!==cd1||$('card').hidden)return; facts=f; cardBody();
+}
+$('s0').addEventListener('click',()=>openCard(0));
+$('cfaces').innerHTML=FACES.map(e=>`<button>${e}</button>`).join('');
+$('cfaces').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const i=srv(to);panel();const x=await src.act('emo',{x:b.textContent,to:i});if(x)toast(t(x==='slow'?'slow':'netE'))});
 function befriend(){
-  {const s=S&&to&&!src.solo&&S.seats[srv(to)];html(acts2,s&&!s.bot?`<button data-m="1">${t(muted(srv(to))?'unmuteB':'muteB',NAMES[to])}</button>${boss()&&s.on?`<button data-g="1">${t('giveB',NAMES[to])}</button>`:''}${ACC.u&&s.uid&&s.uid!==ACC.u.id?`<button data-rp="1">${t('repB')}</button>`:''}`:'')}
-  const s=S&&to&&S.seats[srv(to)], u=ACC.u; addB.hidden=!(u&&s&&!s.bot&&s.uid&&s.uid!==u.id); if(addB.hidden)return;
+  {const s=S&&(to||WATCH)&&!src.solo&&S.seats[srv(to)];html(acts2,s&&!s.bot?`<button data-m="1">${t(muted(srv(to))?'unmuteB':'muteB',NAMES[to])}</button>${boss()&&s.on?`<button data-g="1">${t('giveB',NAMES[to])}</button>`:''}${ACC.u&&s.uid&&s.uid!==ACC.u.id?`<button data-rp="1">${t('repB')}</button>`:''}`:'')}
+  const s=S&&(to||WATCH)&&S.seats[srv(to)], u=ACC.u; addB.hidden=!(u&&s&&!s.bot&&s.uid&&s.uid!==u.id); if(addB.hidden)return;
   const f=u.friends.some(x=>x.id===s.uid), o=u.out.includes(s.uid); addB.disabled=f||o; addB.textContent=t(f?'aIs':o?'aSent':u.reqs.some(x=>x.id===s.uid)?'aAcc':'aAdd',NAMES[to]);
 }
 addB.addEventListener('click',async()=>{const i=srv(to);addB.disabled=true;asked(await acc('seat',{c:src.id,i}));befriend()});
@@ -956,7 +974,7 @@ document.addEventListener('click',async e=>{
   if(d.un&&b.closest('#prof')){if(!un){b.textContent=t('un2');un=setTimeout(()=>{un=0;b.textContent=t('un1')},4000);return}clearTimeout(un);un=0;if(await acc('unfriend',{id:d.un})==='')go('friends');return}
 });
 $('pick').addEventListener('click',()=>{const o=$('faceb').hidden;$('faceb').hidden=!o;$('pick').setAttribute('aria-expanded',String(o))}); $('lvl').addEventListener('click',()=>{lvt='tLv';go('level')}); $('toG').addEventListener('click',()=>go('gifts'));
-$('nameb').addEventListener('click',()=>{const f=$('aform');f.hidden=!f.hidden;if(!f.hidden){$('ainp').value=me.name;$('ainp').focus()}}); $('msnd').addEventListener('click',()=>{$('snd').click();paint()});
+$('nameb').addEventListener('click',()=>{const f=$('aform');f.hidden=!f.hidden;if(!f.hidden){$('ainp').value=me.name;$('ainp').focus()}}); $('shw').addEventListener('click',async()=>{const b=$('shw');if(b.disabled)return;b.disabled=true;await acc('show',{x:ACC.u&&ACC.u.shw?0:1});b.disabled=false;paint()}); $('msnd').addEventListener('click',()=>{$('snd').click();paint()});
 $('aform').addEventListener('submit',async e=>{e.preventDefault();const x=R.cleanName($('ainp').value);if(!x)return note(t('needName'));$('ainp').blur();if(ACC.u){if(await acc('name',{x}))return}else{me={...me,name:x};LS.set('ramji-me',me);LS.set('ramji-gn',x)}$('aform').hidden=true;paint();note(t('aSaved'))});
 $('apick').addEventListener('click',()=>$('afile').click());
 $('afile').addEventListener('change',async()=>{
@@ -1028,7 +1046,7 @@ function speak(l){
   lang=l; const fl=l==='fa', h=document.documentElement; h.lang=l; h.dir=fl?'rtl':'ltr';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t)); document.querySelectorAll('[data-p]').forEach(e=>e.placeholder=t(e.dataset.p)); document.querySelectorAll('[data-a]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.a)));
   TP=[[102,306],[206,306],[310,306],[154,402],[258,402]].map(([x,y])=>[fl?412-x:x,y]); TP.forEach(([x,y],i)=>{const e=$('t'+i);e.style.left=x+'px';e.style.top=y+'px';e.textContent=t('hand',i)});
-  $('fast').innerHTML=fast2.innerHTML=t('fast').map(x=>`<button type="button">${x}</button>`).join(''); $('lead').textContent=inv&&!me?t('invitedBy'):''; document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===l)));
+  $('fast').innerHTML=t('fast').map(x=>`<button type="button">${x}</button>`).join(''); $('lead').textContent=inv&&!me?t('invitedBy'):''; document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===l)));
   vers(); if(S){people(null);if(!$('lobby').hidden)lobby()}else paint(); if(page==='gifts')gifts(true); if(page==='quest')quest(); if(page==='learn')learn(); if(page==='hist')hist(); if(page==='reps')reps(); if(page==='cloud')cloud(); if(winOn)winPage();
 }
 /* شروع: نام یک بار پرسیده می‌شود؛ میز باز و بازی نیمه‌کاره خودش برمی‌گردد */
@@ -1075,7 +1093,7 @@ else{menu();if(inv){const c=inv;inv='';enter('/g/join',{c})}}
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.4.2', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.5', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator){
