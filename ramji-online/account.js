@@ -21,7 +21,12 @@ CREATE TABLE IF NOT EXISTS friends(a TEXT NOT NULL,b TEXT NOT NULL,PRIMARY KEY(a
 CREATE INDEX IF NOT EXISTS friends_b ON friends(b);
 CREATE TABLE IF NOT EXISTS freq(f TEXT NOT NULL,t TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(f,t)) STRICT;
 CREATE INDEX IF NOT EXISTS freq_t ON freq(t);
-CREATE TABLE IF NOT EXISTS inv(f TEXT NOT NULL,t TEXT NOT NULL,c TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(f,t)) STRICT;`);
+CREATE TABLE IF NOT EXISTS inv(f TEXT NOT NULL,t TEXT NOT NULL,c TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(f,t)) STRICT;
+CREATE TABLE IF NOT EXISTS own(uid TEXT NOT NULL,k TEXT NOT NULL,x INTEGER NOT NULL,till INTEGER NOT NULL,PRIMARY KEY(uid,k,x)) STRICT;
+CREATE TABLE IF NOT EXISTS tally(uid TEXT NOT NULL,p TEXT NOT NULL,at INTEGER NOT NULL,gm INTEGER NOT NULL DEFAULT 0,wn INTEGER NOT NULL DEFAULT 0,hm INTEGER NOT NULL DEFAULT 0,pts INTEGER NOT NULL DEFAULT 0,coin INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(uid,p)) STRICT;
+CREATE INDEX IF NOT EXISTS tally_at ON tally(at);
+CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,at INTEGER NOT NULL,n INTEGER NOT NULL,why TEXT NOT NULL) STRICT;
+CREATE INDEX IF NOT EXISTS ledger_uid ON ledger(uid);`);
 const st=new Map(), sql=s=>{let x=st.get(s);if(!x)st.set(s,x=db.prepare(s));return x}, one=(s,...a)=>sql(s).get(...a), all=(s,...a)=>sql(s).all(...a), run=(s,...a)=>sql(s).run(...a);
 const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x}catch(e){try{db.exec('ROLLBACK')}catch(_){}throw e}};
 /* شماره ۸ رقمی هر حساب، برای پیدا کردن دوستان */
@@ -31,7 +36,7 @@ tx(()=>{
   if(!all('PRAGMA table_info(users)').some(c=>c.name==='look'))db.exec("ALTER TABLE users ADD COLUMN look INTEGER NOT NULL DEFAULT -1;ALTER TABLE users ADD COLUMN ava INTEGER NOT NULL DEFAULT 0;ALTER TABLE users ADD COLUMN flat TEXT NOT NULL DEFAULT ''");
   const cols=all('PRAGMA table_info(users)').map(c=>c.name);
   /* پوینت آنلاین، شمار بازی و برد و چکش، و چیزهایی که پوشیده (۰ = بهترین لیول خودش) */
-  for(const c of ['pts','gm','wn','hm','fr','ch','tb','bk','ti'])if(!cols.includes(c))db.exec(`ALTER TABLE users ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
+  for(const c of ['pts','gm','wn','hm','fr','ch','tb','bk','ti','coin','stk','sday'])if(!cols.includes(c))db.exec(`ALTER TABLE users ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
   if(!cols.includes('tabl'))db.exec("ALTER TABLE users ADD COLUMN tabl TEXT NOT NULL DEFAULT ''");
   for(const u of all('SELECT id FROM users WHERE look<0'))run('UPDATE users SET look=? WHERE id=?',crypto.randomInt(R.LOOKS),u.id);
   for(const u of all("SELECT id FROM users WHERE pid=''"))run('UPDATE users SET pid=? WHERE id=?',newPid(),u.id);
@@ -111,19 +116,53 @@ const pair=(a,b)=>a<b?[a,b]:[b,a], areF=(a,b)=>!!one('SELECT 1 FROM friends WHER
 const WEAR=['fr','ch','tb','bk','ti'];
 /* حساب‌های آزمایش: همه طرح‌ها برایشان باز است. فهرست فقط روی سرور است، نه در مخزن */
 let ALL=[]; try{ALL=JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'vip.json'),'utf8')).map(x=>String(x).replace(/\D/g,''))}catch(e){}
-const all1=u=>ALL.includes(u.pid), can=(u,k,x)=>x<=R.level(u.pts)||all1(u)&&x<=(k==='ti'?6:10);
+const all1=u=>ALL.includes(u.pid);
+/* مالکیت: till صفر یعنی همیشه، وگرنه زمان پایان. طرح کرایی که تمام شد خودبه‌خود به طرح لیول برمی‌گردد */
+const held=(u,k,x)=>{const o=x>=R.FIRST&&one('SELECT till FROM own WHERE uid=? AND k=? AND x=?',u.id,k,x);return !!o&&(!o.till||o.till>Date.now())};
+const can=(u,k,x)=>x<=R.level(u.pts)||(all1(u)?x<=(k==='ti'?6:R.SETS):held(u,k,x));
+const grant=(id,k,x,days,now)=>run('INSERT INTO own VALUES(?,?,?,?) ON CONFLICT(uid,k,x) DO UPDATE SET till=CASE WHEN own.till=0 OR excluded.till=0 THEN 0 ELSE max(own.till,?)+? END',id,k,x,days?now+days*R.DAY:0,now,days*R.DAY);
+const purse=(id,n,why,now)=>{run('UPDATE users SET coin=coin+? WHERE id=?',n,id);run('INSERT INTO ledger(uid,at,n,why) VALUES(?,?,?,?)',id,now,n,why)};
+/* جایزه چالش هر دوره یک طرح دیگر است؛ طرحی که برای همیشه خریده شده رد می‌شود */
+const prize=(id,k,n)=>{const N=R.SETS-R.FIRST+1;for(let i=0;i<N;i++){const x=R.FIRST+(n+i)%N;if(!one('SELECT 1 FROM own WHERE uid=? AND k=? AND x=? AND till=0',id,k,x))return x}return R.FIRST+n%N};
+const periods=now=>{const d=R.dayOf(now);return {d,w:R.weekOf(d),m:R.monthOf(d)}};
+const NIL={gm:0,wn:0,hm:0,pts:0,coin:0}, tally=(id,p)=>one('SELECT gm,wn,hm,pts,coin FROM tally WHERE uid=? AND p=?',id,p)||NIL;
+/* یک بازی تمام‌شده: سکه بازی، ماموریت روز، چالش‌ها و روزهای پشت سر هم. همه سکه روز زیر یک سقف است */
+function earn(u,x,now){
+  const P=periods(now), won=x.pl===0?1:0, before={}, got=[]; let left=R.CAP-tally(u.id,'d'+P.d).coin;
+  for(const k of ['d','w','m']){const p=k+P[k];before[k]=tally(u.id,p);run('INSERT INTO tally(uid,p,at,gm,wn,hm,pts) VALUES(?,?,?,1,?,?,?) ON CONFLICT(uid,p) DO UPDATE SET at=excluded.at,gm=gm+1,wn=wn+excluded.wn,hm=hm+excluded.hm,pts=pts+excluded.pts',u.id,p,now,won,x.hm,x.n)}
+  const add={gm:1,wn:won,hm:x.hm}, done=(b,q)=>b[q.k]<q.of&&b[q.k]+add[q.k]>=q.of, give=(n,why)=>{const y=Math.max(0,Math.min(n,left));left-=y;if(y)purse(u.id,y,why,now);return y};
+  const c=give(x.c|0,'game'); let q=0,want=x.c|0; for(const m of R.daily(P.d))if(done(before.d,m)){want+=m.c;q+=give(m.c,'daily')}
+  if(c+q)run('UPDATE tally SET coin=coin+? WHERE uid=? AND p=?',c+q,u.id,'d'+P.d);
+  const gift=(g,n)=>{const y=prize(u.id,g.w,n);grant(u.id,g.w,y,g.d,now);got.push({w:g.w,x:y,d:g.d})};
+  R.WEEK.forEach(g=>{if(done(before.w,g))gift(g,P.w)}); R.MONTH.forEach(g=>{if(done(before.m,g))gift(g,P.m)});
+  if(u.sday!==P.d){const s=u.sday===P.d-1?u.stk+1:1;run('UPDATE users SET stk=?,sday=? WHERE id=?',s,P.d,u.id);if(s%R.STREAK.of===0)gift(R.STREAK,s/R.STREAK.of-1)}
+  Object.assign(x,{c,q,full:c+q<want?1:0,got}); run('DELETE FROM tally WHERE at<?',now-70*R.DAY);
+}
+/* آنچه صفحه ماموریت و کیف سکه نشان می‌دهد */
+function wallet(u,now){
+  const P=periods(now), T={d:tally(u.id,'d'+P.d),w:tally(u.id,'w'+P.w),m:tally(u.id,'m'+P.m)}, end=d=>d*R.DAY-162e5-now, n=(b,q)=>Math.min(q.of,b[q.k]);
+  const s=u.sday>=P.d-1?u.stk:0, on=s%R.STREAK.of||(s&&u.sday===P.d?R.STREAK.of:0);
+  return {coin:u.coin,day:T.d.coin,has:all('SELECT k,x,till FROM own WHERE uid=? AND (till=0 OR till>?)',u.id,now).map(o=>({k:o.k,x:o.x,t:o.till?o.till-now:0})),
+    q:{d:R.daily(P.d).map(q=>({...q,n:n(T.d,q)})),w:R.WEEK.map(q=>({...q,n:n(T.w,q),x:prize(u.id,q.w,P.w)})),m:R.MONTH.map(q=>({...q,n:n(T.m,q),x:prize(u.id,q.w,P.m)})),s:{...R.STREAK,n:on,now:u.sday===P.d?1:0,x:prize(u.id,R.STREAK.w,Math.ceil((s+(u.sday===P.d?0:1))/R.STREAK.of)-1)},ed:end(P.d+1),ew:end(P.w*7+9),em:end(P.m*30+30)}};
+}
+/* خرید: c همان سکه‌ای است که گوشی می‌بیند؛ اگر درخواست پس از قطع شبکه دوباره برسد، دو بار کم نمی‌شود */
+const buy=(u,d)=>tx(()=>{
+  const now=Date.now(), p=Object.hasOwn(R.PRICE,d.w)?R.PRICE[d.w]:0; if(!p||!Number.isInteger(d.x)||d.x<R.FIRST||d.x>R.SETS||![0,R.RENT].includes(d.d))return 'bad';
+  const cur=one('SELECT coin FROM users WHERE id=?',u.id), o=one('SELECT till FROM own WHERE uid=? AND k=? AND x=?',u.id,d.w,d.x), n=d.d?R.rent(d.w):p;
+  if(o&&!o.till)return 'have'; if(cur.coin!==d.c)return 'stale'; if(cur.coin<n)return 'poor';
+  purse(u.id,-n,`${d.d?'rent':'buy'} ${d.w}${d.x}`,now); grant(u.id,d.w,d.x,d.d,now); run(`UPDATE users SET ${d.w}=? WHERE id=?`,d.x,u.id); return 'bought'});
 const wear=u=>{const lv=R.level(u.pts),o={lv};for(const k of WEAR)o[k]=u[k]&&can(u,k,u[k])?u[k]:lv;return o};
 const seat=u=>{const w=wear(u);return {uid:u.id,pic:picOf(u),...w}};
 /* پایان بازی آنلاین: پوینت‌ها در همان تراکنش میز نوشته می‌شود، پس نه دو بار داده می‌شود و نه گم */
 function paid(r){
   for(const p of r.owe)for(const [i,x] of p.l.entries()){
     if(!x||!x.uid)continue; const u=one('SELECT * FROM users WHERE id=?',x.uid); if(!u)continue;
-    run('UPDATE users SET pts=pts+?,gm=gm+1,wn=wn+?,hm=hm+? WHERE id=?',x.n,x.pl===0?1:0,x.hm,u.id); x.a=u.pts; x.b=u.pts+x.n;
+    run('UPDATE users SET pts=pts+?,gm=gm+1,wn=wn+?,hm=hm+? WHERE id=?',x.n,x.pl===0?1:0,x.hm,u.id); x.a=u.pts; x.b=u.pts+x.n; earn(u,x,Date.now());
     const s=r.seats[i]; if(s&&s.uid===u.id)Object.assign(s,wear({...u,pts:x.b}));
   }
   r.owe=[];
 }
-const card=(u,now)=>{const w=wear(u);return {id:u.id,look:u.look,name:u.name,pic:picOf(u),lv:w.lv,fr:w.fr,ti:w.ti,pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,on:now-u.room<45000?2:now-u.at<50000?1:0}};
+const card=(u,now)=>{const w=wear(u);return {id:u.id,look:u.look,name:u.name,pic:picOf(u),lv:w.lv,fr:w.fr,ti:w.ti,pts:u.pts,wp:tally(u.id,'w'+periods(now).w).pts,gm:u.gm,wn:u.wn,hm:u.hm,on:now-u.room<45000?2:now-u.at<50000?1:0}};
 /* تماشای میز دوست: باز باشد، جا داشته باشد، بازی آغاز شده باشد و لیدر او را بیرون نکرده باشد */
 const mayWatch=(u,r)=>{if(!r||!r.open||r.phase==='lobby'||(r.ban||[]).includes(u.id)||r.seats.some(s=>s&&s.uid===u.id))return -1;return r.seats.findIndex(s=>s&&!s.bot&&s.uid&&areF(u.id,s.uid))};
 const tableOf=(u,id)=>{if(typeof id!=='string'||!areF(u.id,id))return '';const x=one('SELECT tabl,room FROM users WHERE id=?',id);return x&&x.tabl&&Date.now()-x.room<45000?x.tabl:''};
@@ -132,7 +171,7 @@ function info(rq){
   const u=user(rq); if(!u)return {p:open,h:more,u:null}; const now=Date.now(); if(now-u.at>15000)run('UPDATE users SET at=? WHERE id=?',now,u.id);
   if(now-u.chk>6*3600e3)refresh(u).catch(e=>console.error('refresh',e.message));
   const F=all('SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? UNION ALL SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=?',u.id,u.id).map(x=>canSee(u,card(x,now))).sort((a,b)=>(b.on>0)-(a.on>0)||a.name.localeCompare(b.name));
-  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,look:u.look,pic:picOf(u),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,...wear(u),all:all1(u)?1:0,own:u.ownpic&&!u.ava?1:0,acc:real(u)?1:0,raw:real(u),prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
+  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,look:u.look,pic:picOf(u),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,wp:tally(u.id,'w'+periods(now).w).pts,...wear(u),...wallet(u,now),all:all1(u)?1:0,own:u.ownpic&&!u.ava?1:0,acc:real(u)?1:0,raw:real(u),prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
     reqs:all('SELECT u.* FROM freq q JOIN users u ON u.id=q.f WHERE q.t=? ORDER BY q.at DESC LIMIT 30',u.id).map(x=>card(x,now)),inv:all('SELECT u.*,i.c c FROM inv i JOIN users u ON u.id=i.f WHERE i.t=? AND i.at>? ORDER BY i.at DESC',u.id,now-600000).map(x=>({...card(x,now),c:x.c}))}};
 }
 function ask(u,id){ /* درخواست دوستی؛ اگر او هم خواسته باشد، همان لحظه دوست می‌شوند */
@@ -141,7 +180,7 @@ function ask(u,id){ /* درخواست دوستی؛ اگر او هم خواسته
   if(one('SELECT count(*) n FROM freq WHERE f=?',u.id).n>=100)return 'slow'; run('INSERT OR IGNORE INTO freq VALUES(?,?,?)',u.id,id,Date.now()); return 'asked';
 }
 function erase(id){
-  tx(()=>{for(const s of ['DELETE FROM idents WHERE uid=?','DELETE FROM sess WHERE uid=?','DELETE FROM pics WHERE uid=?','DELETE FROM users WHERE id=?'])run(s,id);
+  tx(()=>{for(const s of ['DELETE FROM idents WHERE uid=?','DELETE FROM sess WHERE uid=?','DELETE FROM pics WHERE uid=?','DELETE FROM own WHERE uid=?','DELETE FROM tally WHERE uid=?','DELETE FROM ledger WHERE uid=?','DELETE FROM users WHERE id=?'])run(s,id);
   run('DELETE FROM friends WHERE a=? OR b=?',id,id);run('DELETE FROM freq WHERE f=? OR t=?',id,id);run('DELETE FROM inv WHERE f=? OR t=?',id,id)});
 }
 function act(rq,s,d){
@@ -150,6 +189,7 @@ function act(rq,s,d){
   else if(d.k==='photo'){const m=/^data:image\/jpeg;base64,([\w+/=]+)$/.exec(typeof d.x==='string'?d.x:''),b=m&&Buffer.from(m[1],'base64');if(!b||b.length>40000||!keep(u.id,b,'ownpic'))return json(rq,s,400,{e:'pic'});run('UPDATE users SET ava=0 WHERE id=?',u.id)}
   else if(d.k==='look'){if(!Number.isInteger(d.x)||d.x<0||d.x>=R.LOOKS)return json(rq,s,400,{e:'bad'});if(u.ownpic)run('DELETE FROM pics WHERE id=?',u.ownpic);run("UPDATE users SET look=?,ava=1,ownpic='' WHERE id=?",d.x,u.id)}
   else if(d.k==='wear'){if(!WEAR.includes(d.w)||!Number.isInteger(d.x)||d.x<1||!can(u,d.w,d.x))return json(rq,s,400,{e:'bad'});run(`UPDATE users SET ${d.w}=? WHERE id=?`,d.x,u.id)}
+  else if(d.k==='buy'){r=buy(u,d);if(r==='bad')return json(rq,s,400,{e:'bad'})}
   else if(d.k==='flat'){if(d.x===u.accpic)run('UPDATE users SET flat=accpic WHERE id=?',u.id)}
   else if(d.k==='unphoto'){run('UPDATE users SET ava=0 WHERE id=?',u.id);if(u.ownpic){run('DELETE FROM pics WHERE id=?',u.ownpic);run("UPDATE users SET ownpic='' WHERE id=?",u.id)}}
   else if(d.k==='link'){const t=typeof d.x==='string'&&one('SELECT id FROM users WHERE link=?',d.x);r=t?ask(u,t.id):'none'}

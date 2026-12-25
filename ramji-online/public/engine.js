@@ -54,10 +54,17 @@ function score(hands,dealer){
 /* ---------- پوینت و لیول ---------- */
 const LV=[0,300,1200,4000,12000,30000], level=p=>{let n=1;while(n<6&&p>=LV[n])n++;return n};
 const place=tot=>tot.map(x=>tot.filter(y=>y>x).length);
+/* سکه: فقط از بازی آنلاین، جدا از پوینت. هیچ‌وقت با پول خریده نمی‌شود. قیمت‌ها و سقف روزانه همین‌جاست */
+const COIN=[50,20,10], CAP=300, PRICE={bk:3000,fr:5000,ch:8000,tb:12000}, SETS=12, FIRST=7 /* طرح‌های ویژه از شماره ۷ */, RENT=7, rent=k=>PRICE[k]/10;
+/* روز از نیمه‌شب کابل و هفته از شنبه آغاز می‌شود */
+const DAY=864e5, dayOf=now=>Math.floor((now+162e5)/DAY), weekOf=d=>Math.floor((d-2)/7), monthOf=d=>Math.floor(d/30);
+/* ماموریت روز: سکه؛ چالش هفته و ۳۰ روز: طرح ویژه برای مدت کوتاه */
+const daily=d=>[{k:'gm',of:2,c:20},{k:'wn',of:1,c:20},[{k:'wn',of:3,c:40},{k:'gm',of:5,c:40},{k:'hm',of:1,c:40}][d%3]];
+const WEEK=[{k:'wn',of:5,w:'ch',d:7},{k:'gm',of:12,w:'bk',d:7}], MONTH=[{k:'wn',of:20,w:'tb',d:30}], STREAK={of:7,w:'fr',d:7};
 /* پایان بازی: اول ۳۰، دوم ۱۰، سوم ۰؛ هر چکش ۱۰ و هر چهاروالی ۵. فقط وقتی دست‌کم دو آدم سر میزند؛ جای خالی‌شده و کامپیوتر چیزی نمی‌گیرد */
 function pay(r){
   if(humans(r)<2)return null; const pl=place(r.tot);
-  return {l:r.seats.map((s,i)=>{if(s.bot)return null;const n=r.log.length,w=(n-(s.in||0))*2<n?0:[30,10,0][pl[i]]/* نیمه‌راه آمده: کمتر از نیم بازی، پوینت مقام ندارد */,h=r.ham[i]*10,f=r.fo[i]*5;return {uid:s.uid||'',pl:pl[i],w,h,f,n:w+h+f,hm:r.ham[i]}})};
+  return {l:r.seats.map((s,i)=>{if(s.bot)return null;const n=r.log.length,late=(n-(s.in||0))*2<n,w=late?0:[30,10,0][pl[i]]/* نیمه‌راه آمده: کمتر از نیم بازی، پوینت مقام ندارد */,h=r.ham[i]*10,f=r.fo[i]*5;return {uid:s.uid||'',pl:pl[i],w,h,f,n:w+h+f,hm:r.ham[i],c:late?0:COIN[pl[i]]}})};
 }
 
 /* ---------- میز ---------- */
@@ -237,5 +244,5 @@ function view(r,i0,now,o={}){
   return v;
 }
 const FACES=['😂','👏','😍','😎','🔥','👍','😢','😡','🤔','😴','🎉','🌹'];
-return {SPMAX,ASK,AGAIN,leadOf,crowd,spec,freeSeat,order,watchIn,fading,dismiss,actS,hears,LV,level,place,LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
+return {COIN,CAP,PRICE,SETS,FIRST,RENT,rent,DAY,dayOf,weekOf,monthOf,daily,WEEK,MONTH,STREAK,SPMAX,ASK,AGAIN,leadOf,crowd,spec,freeSeat,order,watchIn,fading,dismiss,actS,hears,LV,level,place,LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
 });

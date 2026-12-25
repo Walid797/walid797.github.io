@@ -40,3 +40,12 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - Text and voice have two groups (players, spectators) until the leader mixes them. Spectator voice goes through the relay only, and needs the leader's permission.
 - A free seat changes hands at the start of a round (`enterNext`). Whoever joined for less than half of a game's rounds gets no place points.
 - Tests: `node test/leader.js`, `node test/watch-pages.js fa|en`.
+
+## Coins, shop, missions (2.3)
+
+- All amounts are in `public/engine.js`: `COIN` (50/20/10), `CAP` (300 a day, missions included), `PRICE`, `rent` (one tenth for 7 days), `daily`, `WEEK`, `MONTH`, `STREAK`.
+- Coins come only from finished online games with at least two people. They are never sold and are separate from points.
+- `account.js`: `earn` runs in the same transaction as the end of the game; every change of coins is a row in `ledger`; owned and rented designs are in `own` (`till` 0 = forever); day, week and 30-day counters are in `tally`.
+- A purchase carries the balance the phone saw, so a repeated request cannot charge twice.
+- The day starts at midnight in Kabul (UTC+4:30), the week on Saturday.
+- Tests: `node test/coins.js`, `node test/shop-pages.js fa|en`, `node test/win-coins.js`.
