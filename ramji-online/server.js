@@ -71,7 +71,7 @@ async function post(rq,s,p){
   if(p==='/g/create'||p==='/g/join'){
     if(over('n'+ip,200))return json(rq,s,429,{e:'slow'});
     const acc=A.user(rq), name=acc?acc.name:R.cleanName(d.name); if(!name)return json(rq,s,400,{e:'name'});
-    const tok=crypto.randomBytes(32).toString('base64url'), who={name,tok:hash(tok),want:d.look,...(acc?{uid:acc.id,pic:A.picOf(acc)}:{})};
+    const tok=crypto.randomBytes(32).toString('base64url'), who={name,tok:hash(tok),want:d.look,...(acc?{uid:acc.id,pic:A.picOf(acc),want:acc.look,fix:1}:{})};
     if(p==='/g/create'){
       const now=Date.now(); q.old.run(now-2*864e5); q.oldSeen.run(now-2*864e5); if(q.n.get().n>5000)return json(rq,s,503,{e:'busy'});
       const r=R.room(); R.sit(r,0,who); const code=newCode(); q.ins.run(code,0,now,JSON.stringify(r)); q.seen.run(code,0,now); return json(rq,s,200,{c:code,t:tok});
@@ -79,7 +79,7 @@ async function post(rq,s,p){
     if(!isCode(d.c))return json(rq,s,404,{e:'gone'});
     const o=edit(d.c,(r,now)=>{
       /* همان نام با مرورگر یا گوشی دیگر، وقتی جای قبلی‌اش قطع است: به جای خودش برمی‌گردد */
-      const on=present(d.c,now), same=r.seats.findIndex((s,j)=>s&&s.tok&&(s.uid?acc&&s.uid===acc.id:!on[j]&&s.name.toLowerCase()===name.toLowerCase())); if(same>=0){r.seats[same].tok=who.tok;delete r.seats[same].bot;if(acc)Object.assign(r.seats[same],{uid:acc.id,pic:A.picOf(acc),name});return{ch:1,i:same}}
+      const on=present(d.c,now), same=r.seats.findIndex((s,j)=>s&&s.tok&&(s.uid?acc&&s.uid===acc.id:!on[j]&&s.name.toLowerCase()===name.toLowerCase())); if(same>=0){r.seats[same].tok=who.tok;delete r.seats[same].bot;if(acc)Object.assign(r.seats[same],{uid:acc.id,pic:A.picOf(acc),look:acc.look,name});return{ch:1,i:same}}
       const i=r.phase==='lobby'?r.seats.indexOf(null):-1;if(i<0)return{e:'full'};R.sit(r,i,who);R.seated(r,now);return{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e)return json(rq,s,409,{e:o.e});
     if(acc)A.drop(acc.id,d.c); q.seen.run(d.c,o.i,Date.now()); return json(rq,s,200,{c:d.c,t:tok});
@@ -87,7 +87,7 @@ async function post(rq,s,p){
   if(p==='/g/act'){
     const tok=(rq.headers.authorization||'').slice(7); if(!isCode(d.c)||!isTok(tok))return json(rq,s,400,{e:'bad'});
     if(over('a'+hash(tok),1500)||((d.k==='msg'||d.k==='emo')&&over('m'+hash(tok),150)))return json(rq,s,429,{e:'slow'});
-    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat'};R.back(r,i);if(d.k==='acc'){const a=A.user(rq);if(!a||r.seats.some((s,j)=>s&&j!==i&&s.uid===a.id))return{e:'no',i};Object.assign(r.seats[i],{uid:a.id,name:a.name,pic:A.picOf(a)});return{ch:1,i}}const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
+    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat'};R.back(r,i);if(d.k==='acc'){const a=A.user(rq);if(!a||r.seats.some((s,j)=>s&&j!==i&&s.uid===a.id))return{e:'no',i};Object.assign(r.seats[i],{uid:a.id,name:a.name,look:a.look,pic:A.picOf(a)});return{ch:1,i}}const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e==='seat')return json(rq,s,403,{e:'seat'}); if(d.k==='leave'&&!o.e)return json(rq,s,200,{ok:1});
     const [c,v]=state(d.c,o.i,tok,d.u||{},''); return json(rq,s,c,o.e?{...v,e:o.e}:{...v,ok:1});
   }

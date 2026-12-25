@@ -54,9 +54,10 @@ function score(hands,dealer){
 function room(opt={}){return {g:1,rid:0,phase:'lobby',seats:[null,null,null],tot:[0,0,0],negs:[0,0,0],dealer:opt.dealer===undefined?rand(3):opt.dealer,log:[],ev:[],evn:0,startAt:0,D:null,ready:[null,null,null],lock:-1,next:[0,0,0],res:null,roundAt:0,buildEnd:0,showAt:0,restEnd:0,bot:[0,0,0]}}
 const clean=x=>String(x==null?'':x).normalize('NFC').replace(/[\u0000-\u001f\u007f<>&"'`\\\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();
 const cleanName=x=>[...clean(x)].slice(0,14).join('').trim();
+const LOOKS=12; /* شمار آواتارهای کشیده‌شده */
 function sit(r,i,who){
-  const used=r.seats.filter(Boolean).map(s=>s.look), free=[0,1,2,3,4,5].filter(l=>!used.includes(l));
-  const {want,...w}=who; r.seats[i]={look:free.includes(want)?want:free[rand(free.length)],...w};
+  const used=r.seats.filter(Boolean).map(s=>s.look), free=[...Array(LOOKS).keys()].filter(l=>!used.includes(l));
+  const {want,fix,...w}=who; r.seats[i]={look:fix||free.includes(want)?want:free[rand(free.length)],...w};
 }
 const full=r=>r.seats.every(Boolean);
 function seated(r,now){if(r.phase==='lobby')r.startAt=full(r)?now+2200:0}
@@ -157,5 +158,5 @@ function view(r,i,now,o={}){
   return v;
 }
 const FACES=['😂','👏','😍','😎','🔥','👍','😢','😡','🤔','😴','🎉','🌹'];
-return {back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
+return {LOOKS,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
 });

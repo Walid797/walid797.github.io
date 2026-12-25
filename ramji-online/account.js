@@ -28,6 +28,8 @@ const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');retu
 const newPid=()=>{for(;;){const p=String(crypto.randomInt(10000000,100000000));if(!one('SELECT 1 FROM users WHERE pid=?',p))return p}};
 tx(()=>{
   if(!all('PRAGMA table_info(users)').some(c=>c.name==='pid'))db.exec("ALTER TABLE users ADD COLUMN pid TEXT NOT NULL DEFAULT ''");
+  if(!all('PRAGMA table_info(users)').some(c=>c.name==='look'))db.exec("ALTER TABLE users ADD COLUMN look INTEGER NOT NULL DEFAULT -1;ALTER TABLE users ADD COLUMN ava INTEGER NOT NULL DEFAULT 0;ALTER TABLE users ADD COLUMN flat TEXT NOT NULL DEFAULT ''");
+  for(const u of all('SELECT id FROM users WHERE look<0'))run('UPDATE users SET look=? WHERE id=?',crypto.randomInt(R.LOOKS),u.id);
   for(const u of all("SELECT id FROM users WHERE pid=''"))run('UPDATE users SET pid=? WHERE id=?',newPid(),u.id);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_pid ON users(pid)');
 });
@@ -43,7 +45,8 @@ const setc=(n,v,age)=>`${N(n)}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${a
 const go=(s,to,cookies)=>{s.writeHead(302,{...HEAD,Location:to,'Cache-Control':'no-store',...(cookies?{'Set-Cookie':cookies}:{})});s.end()};
 const YEAR=400*86400;
 function user(rq){const c=cookie(rq,'rs');if(!/^[\w-]{43}$/.test(c))return null;const h=hash(c),s=one('SELECT uid,at FROM sess WHERE h=?',h);if(!s)return null;if(Date.now()-s.at>86400e3)run('UPDATE sess SET at=? WHERE h=?',Date.now(),h);return one('SELECT * FROM users WHERE id=?',s.uid)||null}
-const picOf=u=>u.ownpic||u.accpic;
+/* ava: خودش آواتار خواسته. flat: عکس حساب فقط دایره رنگی با حرف نام است، پس آواتار نشان داده می‌شود */
+const real=u=>u.accpic!==u.flat?u.accpic:'', picOf=u=>u.ava?'':u.ownpic||real(u);
 const net=async(u,o={})=>{const r=await fetch(u,{redirect:'error',...o,signal:AbortSignal.timeout(9000)});if(!r.ok)throw new Error('http '+r.status+' '+new URL(u).hostname);return r};
 const form=o=>({method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(o)});
 /* عکس: فقط از سرور خود گوگل/فیسبوک، با سقف حجم و بررسی نوع واقعی فایل */
@@ -92,7 +95,7 @@ async function back(rq,s,prov,u){
   const uid=tx(()=>{
     const i=one('SELECT uid FROM idents WHERE prov=? AND sub=?',prov,w.sub); let id=i&&i.uid;
     if(!id){id=cur&&!one('SELECT 1 FROM idents WHERE uid=? AND prov=?',cur.id,prov)?cur.id:'';
-      if(!id){id=rnd(9);run('INSERT INTO users(pid,id,name,prov,link,made,at,chk) VALUES(?,?,?,?,?,?,?,?)',newPid(),id,R.cleanName(w.name)||'Player',prov,rnd(9),now,now,now)}
+      if(!id){id=rnd(9);run('INSERT INTO users(look,pid,id,name,prov,link,made,at,chk) VALUES(?,?,?,?,?,?,?,?,?)',crypto.randomInt(R.LOOKS),newPid(),id,R.cleanName(w.name)||'Player',prov,rnd(9),now,now,now)}
       run('INSERT INTO idents VALUES(?,?,?,?)',prov,w.sub,id,rt)}
     else if(rt)run('UPDATE idents SET rt=? WHERE prov=? AND sub=?',rt,prov,w.sub);
     run('UPDATE users SET prov=?,at=?,chk=? WHERE id=?',prov,now,now,id); const nm=R.cleanName(w.name); if(nm)run('UPDATE users SET name=? WHERE id=? AND named=0',nm,id);
@@ -101,12 +104,12 @@ async function back(rq,s,prov,u){
   go(s,'/?e=in',[clear,setc('rs',tok,YEAR)]);
 }
 const pair=(a,b)=>a<b?[a,b]:[b,a], areF=(a,b)=>!!one('SELECT 1 FROM friends WHERE a=? AND b=?',...pair(a,b));
-const card=(u,now)=>({id:u.id,name:u.name,pic:picOf(u),on:now-u.room<45000?2:now-u.at<50000?1:0});
+const card=(u,now)=>({id:u.id,look:u.look,name:u.name,pic:picOf(u),on:now-u.room<45000?2:now-u.at<50000?1:0});
 function info(rq){
   const u=user(rq); if(!u)return {p:open,h:more,u:null}; const now=Date.now(); if(now-u.at>15000)run('UPDATE users SET at=? WHERE id=?',now,u.id);
   if(now-u.chk>6*3600e3)refresh(u).catch(e=>console.error('refresh',e.message));
   const F=all('SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? UNION ALL SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=?',u.id,u.id).map(x=>card(x,now)).sort((a,b)=>(b.on>0)-(a.on>0)||a.name.localeCompare(b.name));
-  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,pic:picOf(u),own:u.ownpic?1:0,prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
+  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,look:u.look,pic:picOf(u),own:u.ownpic&&!u.ava?1:0,acc:real(u)?1:0,raw:real(u),prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
     reqs:all('SELECT u.* FROM freq q JOIN users u ON u.id=q.f WHERE q.t=? ORDER BY q.at DESC LIMIT 30',u.id).map(x=>card(x,now)),inv:all('SELECT u.*,i.c c FROM inv i JOIN users u ON u.id=i.f WHERE i.t=? AND i.at>? ORDER BY i.at DESC',u.id,now-600000).map(x=>({...card(x,now),c:x.c}))}};
 }
 function ask(u,id){ /* درخواست دوستی؛ اگر او هم خواسته باشد، همان لحظه دوست می‌شوند */
@@ -121,15 +124,17 @@ function erase(id){
 function act(rq,s,d){
   const u=user(rq); if(!u)return json(rq,s,401,{e:'login'}); if(over('u'+u.id,300))return json(rq,s,429,{e:'slow'}); const id=typeof d.id==='string'?d.id:''; let r='';
   if(d.k==='name'){const n=R.cleanName(d.x);if(!n)return json(rq,s,400,{e:'name'});run('UPDATE users SET name=?,named=1 WHERE id=?',n,u.id)}
-  else if(d.k==='photo'){const m=/^data:image\/jpeg;base64,([\w+/=]+)$/.exec(typeof d.x==='string'?d.x:''),b=m&&Buffer.from(m[1],'base64');if(!b||b.length>40000||!keep(u.id,b,'ownpic'))return json(rq,s,400,{e:'pic'})}
-  else if(d.k==='unphoto'){if(u.ownpic){run('DELETE FROM pics WHERE id=?',u.ownpic);run("UPDATE users SET ownpic='' WHERE id=?",u.id)}}
+  else if(d.k==='photo'){const m=/^data:image\/jpeg;base64,([\w+/=]+)$/.exec(typeof d.x==='string'?d.x:''),b=m&&Buffer.from(m[1],'base64');if(!b||b.length>40000||!keep(u.id,b,'ownpic'))return json(rq,s,400,{e:'pic'});run('UPDATE users SET ava=0 WHERE id=?',u.id)}
+  else if(d.k==='look'){if(!Number.isInteger(d.x)||d.x<0||d.x>=R.LOOKS)return json(rq,s,400,{e:'bad'});if(u.ownpic)run('DELETE FROM pics WHERE id=?',u.ownpic);run("UPDATE users SET look=?,ava=1,ownpic='' WHERE id=?",d.x,u.id)}
+  else if(d.k==='flat'){if(d.x===u.accpic)run('UPDATE users SET flat=accpic WHERE id=?',u.id)}
+  else if(d.k==='unphoto'){run('UPDATE users SET ava=0 WHERE id=?',u.id);if(u.ownpic){run('DELETE FROM pics WHERE id=?',u.ownpic);run("UPDATE users SET ownpic='' WHERE id=?",u.id)}}
   else if(d.k==='link'){const t=typeof d.x==='string'&&one('SELECT id FROM users WHERE link=?',d.x);r=t?ask(u,t.id):'none'}
   else if(d.k==='seat'){const l=isCode(d.c)?seats(d.c):[],t=l[d.i|0];r=l.some(x=>x===u.id)&&t?ask(u,t):'none'}
   else if(d.k==='find'||d.k==='add'){
     if(over('f'+u.id,60))return json(rq,s,429,{e:'slow'});
     const t=/^\d{8}$/.test(d.x)?one('SELECT * FROM users WHERE pid=?',String(d.x)):null;
     if(d.k==='add')r=t?ask(u,t.id):'none';
-    else r=t?{name:t.name,pic:picOf(t),pid:t.pid,rel:t.id===u.id?'self':areF(u.id,t.id)?'friend':one('SELECT 1 FROM freq WHERE f=? AND t=?',u.id,t.id)?'sent':one('SELECT 1 FROM freq WHERE f=? AND t=?',t.id,u.id)?'asked':'new'}:'none';
+    else r=t?{look:t.look,name:t.name,pic:picOf(t),pid:t.pid,rel:t.id===u.id?'self':areF(u.id,t.id)?'friend':one('SELECT 1 FROM freq WHERE f=? AND t=?',u.id,t.id)?'sent':one('SELECT 1 FROM freq WHERE f=? AND t=?',t.id,u.id)?'asked':'new'}:'none';
   }
   else if(d.k==='yes'){if(one('SELECT 1 FROM freq WHERE f=? AND t=?',id,u.id))r=ask(u,id)}
   else if(d.k==='no')run('DELETE FROM freq WHERE f=? AND t=?',id,u.id);
