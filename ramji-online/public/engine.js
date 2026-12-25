@@ -235,7 +235,7 @@ const hears=(r,to,from)=>(from<3||!!(spec(r,from)||{}).mic)&&(!!r.mix||(to<3)===
 function view(r,i0,now,o={}){
   const w=i0>2?spec(r,i0):null, i=w?w.v:i0, L=leadOf(r), boss1=L>=0&&r.seats[L]||{};
   const D=r.D, n=o.g===r.g?Math.min(o.n|0,r.log.length):0, on=o.on||[1,1,1];
-  const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,fr:s.fr||0,ch:s.ch||0,ti:s.ti||0,mic:s.mic||0,on:s.bot||on[k]?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||!w&&e.to===i)&&(e.k!=='m'||!e.w&&!w||e.w===2||e.w===1&&!!w)),evn:r.evn,
+  const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,fr:s.fr||0,ch:s.ch||0,ti:s.ti||0,tb:s.tb||0,bk:s.bk||0,mic:s.mic||0,on:s.bot||on[k]?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||!w&&e.to===i)&&(e.k!=='m'||!e.w&&!w||e.w===2||e.w===1&&!!w)),evn:r.evn,
     lead:L,tb:boss1.tb||1,bk:boss1.bk||1,open:r.open?1:0,mix:r.mix?1:0,sp:crowd(r).map(s=>({n:s.n,name:s.name,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,mic:s.mic,on:s.on,to:s.to,q:s.q&&(!w&&i===L||w===s)?s.q:undefined}))};
   if(w)v.me=w.n; else if(r.give&&(r.give.to===i||i===L))v.give=r.give;
   if(D&&r.phase!=='lobby'){

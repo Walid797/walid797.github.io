@@ -55,7 +55,7 @@ const present=(code,now)=>{const o=[0,0,0];for(const x of q.on.all(code))if(x.se
 const touched=new Map(); setInterval(()=>touched.clear(),3600000).unref();
 
 /* هیچ درخواستی نگه داشته نمی‌شود: هاست اشتراکی با چند اتصالِ منتظر گیر می‌کند (آزمایش شد). گوشی هر w میلی‌ثانیه می‌پرسد */
-const pace=(r,now)=>r.phase==='lobby'?(r.startAt?700:1500):r.ev.length&&now-r.ev[r.ev.length-1].at<15000?1000:r.phase==='build'&&r.ready.some(Boolean)?1400:2000;
+const pace=(r,now)=>r.phase==='lobby'?(r.startAt?700:1500):r.ev.length&&now-r.ev[r.ev.length-1].at<15000?800:r.phase==='build'?r.ready.some(Boolean)?800:1800:r.seats.some((s,i)=>s&&!s.bot&&r.next[i])?700:1200;
 function state(code,seat,tok,u,known){
   const now=Date.now(); let h=q.head.get(code); if(!h)return [404,{e:'gone'}];
   const empty=!present(code,now).some(Boolean), last=touched.get(code+seat)||0; if(now-last>8000){touched.set(code+seat,now);q.seen.run(code,seat,now)}
@@ -84,11 +84,23 @@ async function voice(rq,s,u){
   const code=u.get('c'),tok=(rq.headers.authorization||'').slice(7); if(!isCode(code)||!isTok(tok))return json(rq,s,400,{e:'bad'});
   const row=q.get.get(code), rm=row&&JSON.parse(row.data), seat=row?whoOf(rm,tok):-1; if(seat<0)return json(rq,s,row?403:404,{e:row?'seat':'gone'}); const now=Date.now();
   if(rq.method==='POST'){
-    if(seat>2&&!R.spec(rm,seat).mic)return json(rq,s,403,{e:'no'}); if(over('v'+hash(tok),1600))return json(rq,s,429,{e:'slow'}); const b=await raw(rq,4000); if(b.length<8)return json(rq,s,400,{e:'bad'});
+    if(seat>2&&!R.spec(rm,seat).mic)return json(rq,s,403,{e:'no'}); if(over('v'+hash(tok),3500))return json(rq,s,429,{e:'slow'}); const b=await raw(rq,4000); if(b.length<8)return json(rq,s,400,{e:'bad'});
     q.vput.run(code,seat,now,b); if(now-swept>5000){swept=now;q.vold.run(now-12000)} s.writeHead(204,{'Cache-Control':'no-store'}); return s.end();
   }
-  const l=q.vget.all(code,Math.max(0,+u.get('a')||0),now-3500,seat).filter(x=>R.hears(rm,seat,x.seat)).slice(0,12), h={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}; if(!l.length){s.writeHead(204,h);return s.end()}
+  const l=q.vget.all(code,Math.max(0,+u.get('a')||0),now-1800,seat).filter(x=>R.hears(rm,seat,x.seat)).slice(0,12), h={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}; if(!l.length){s.writeHead(204,h);return s.end()}
   const out=Buffer.concat(l.flatMap(x=>{const k=Buffer.alloc(7);k.writeUInt32LE(x.id,0);k[4]=x.seat;k.writeUInt16LE(x.data.length,5);return [k,Buffer.from(x.data)]})); s.writeHead(200,{...h,'Content-Type':'application/octet-stream','Content-Length':out.length}); s.end(out);
+}
+/* راه پشتیبان صدا (TURN) برای شبکه‌هایی که اتصال مستقیم را می‌بندند. کلید فقط در سرور است؛ گوشی رمز کوتاه‌مدت می‌گیرد */
+const STUN={urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}, TID=process.env.TURN_KEY_ID, TKEY=process.env.TURN_KEY_TOKEN, TURL=process.env.TURN_API||'https://rtc.live.cloudflare.com'; let turn=null, turnBad=0;
+async function relays(){
+  const n=Date.now(); if(!TID||!TKEY)return []; if(turn&&n-turn.at<7200000)return turn.l; if(n-turnBad<60000)return [];
+  try{const r=await fetch(`${TURL}/v1/turn/keys/${encodeURIComponent(TID)}/credentials/generate-ice-servers`,{method:'POST',headers:{authorization:'Bearer '+TKEY,'content-type':'application/json'},body:'{"ttl":21600}',signal:AbortSignal.timeout(5000)}); if(!r.ok)throw new Error('HTTP '+r.status);
+    const l=[].concat((await r.json()).iceServers||[]).filter(x=>x&&x.username&&x.credential).map(x=>({urls:[].concat(x.urls).filter(u=>/^turns?:/.test(u)&&!/:53(\?|$)/.test(u)),username:x.username,credential:x.credential})).filter(x=>x.urls.length); if(!l.length)throw new Error('empty'); turn={at:n,l}; return l;
+  }catch(e){turnBad=n;console.error('turn',e.message);return []}
+}
+async function iceOf(rq,s,u){
+  const code=u.get('c'),tok=(rq.headers.authorization||'').slice(7); if(!isCode(code)||!isTok(tok))return json(rq,s,400,{e:'bad'}); const row=q.get.get(code); if(!row||whoOf(JSON.parse(row.data),tok)<0)return json(rq,s,403,{e:'seat'});
+  if(over('t'+hash(tok),40))return json(rq,s,429,{e:'slow'}); const l=await relays(); return json(rq,s,200,{l:[STUN,...l],t:l.length?1:0});
 }
 async function post(rq,s,p){
   if(p==='/g/auth/facebook/delete')return A.fbDelete(rq,s,await text(rq,8000));
@@ -151,6 +163,7 @@ const server=http.createServer(async(rq,s)=>{rq.out=s;
     if(p==='/g/v'&&(rq.method==='POST'||rq.method==='GET'))return await voice(rq,s,u.searchParams);
     if(rq.method==='POST')return await post(rq,s,p);
     if(rq.method!=='GET'&&rq.method!=='HEAD'){s.writeHead(405,HEAD);return s.end()}
+    if(p==='/g/ice'&&rq.method==='GET')return await iceOf(rq,s,u.searchParams);
     if(p==='/g/s')return await poll(rq,s,u.searchParams);
     if(p==='/g/me'){if(over('i'+ipOf(rq),3000))return json(rq,s,429,{e:'slow'});return json(rq,s,200,A.info(rq))}
     if(p.startsWith('/g/p/'))return A.pic(rq,s,p.slice(5));

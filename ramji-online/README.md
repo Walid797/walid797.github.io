@@ -77,3 +77,11 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - On phones with several cameras the scanner shows a button for each one (back, wide, zoom, front) and remembers the choice.
 - `public/qr.js` holds jsQR 1.4.0 (Apache-2.0) and qrcode-generator 2.0.4 (MIT), minified.
 - Tests: `node test/player-card.js fa|en`, `node test/no-internet.js fa|en`, `node test/no-internet-2.js fa|en`, `node test/camera-choice.js fa|en`.
+
+## 2.7: all phones together
+
+- Moves follow one timeline on the server's clock (`mark`, `beat` in `app.js`): every step has a fixed time, so a slow phone catches up instead of falling behind. `tell` keeps the clock difference from the answer with the least delay.
+- The phones at a table connect to each other when it opens (WebRTC, one connection per pair). Voice starts at once and every move wakes the other phones; `/g/s` polling stays as the safe way.
+- If a network blocks direct connections, voice goes through Cloudflare TURN when `TURN_KEY_ID` and `TURN_KEY_TOKEN` are set (`/g/ice` gives short-lived credentials), otherwise through `/g/v` in 0.3 s pieces.
+- A new table, chair or frame is shown only after its picture is ready. All designs are downloaded once in the background.
+- Tests: `node test/together.js fa|en`, `node test/voice-delay.js direct|relay`, `node test/table-change.js`.
