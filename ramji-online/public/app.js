@@ -44,13 +44,13 @@ Object.assign(T.en,{awayT:n=>`${n} lost the connection. Tap their picture to let
  tableT:'Your table',lobbyP:'The game starts when three players are seated.',share:'Send table link',shareP:'Anyone with this link can take a seat',shareX:'Join my Ramji table:',copied:'Table link copied. Send it to your friends.',seated:n=>`${n} of 3 seated`,unpc:'Remove',
  gone:'This table is no longer open.',seat:'You are no longer at this table.',full:'This table already has three players.',netE:'No internet connection. Please try again.',slow:'Too many tries. Please wait a few minutes.',lost:'Reconnecting…',away:'Offline',left:n=>`${n} left. The computer plays on.`,
  minusT:(p,n)=>p?`Minus ${n} for ${NAMES[p]}`:`Minus ${n} for you`,minusP:p=>p?`${NAMES[p]} ended the round. Nobody else scores.`:'The others score 0 this round',lockedE:'Someone was faster, so minus is closed',
- micOn:'Your voice is on',micOff:'Your voice is off',micNo:'The microphone is blocked. Allow it in your browser settings.',micBad:n=>`Voice could not reach ${n} on this network.`});
+ micOn:'Your voice is on',micOff:'Your voice is off',micNo:'The microphone is blocked. Allow it in your browser settings.',tapHear:n=>`Tap the screen to hear ${n}.`});
 Object.assign(T.fa,{awayT:n=>`اتصال ${n} قطع شد. برای بازی کردن کامپیوتر به جای او، روی عکسش بزنید.`,subAsk:n=>`دوباره بزنید: تا برگشت ${n} کامپیوتر بازی می‌کند.`,subbed:n=>`تا برگشت ${n}، کامپیوتر به جای او بازی می‌کند.`,cameBack:n=>`${n} برگشت.`,hello:'شروع بازی',helloP:'به حساب نیاز نیست. در این گوشی فقط یک بار پرسیده می‌شود.',invitedBy:'شما به یک میز رامجی دعوت شده‌اید.',joinT:'نشستن سر میز',needName:'نخست نام خود را بنویسید',meN:'شما',bot:n=>`کامپیوتر ${fa(n)}`,guestL:'مهمان',rename:'ویرایش',save:'ذخیره',
  newT:'بازی با دوستان',newP:'میز باز کنید و لینک آن را بفرستید',solo:'بازی با کامپیوتر',soloP:'بدون اینترنت هم کار می‌کند',soloGo:'ادامه بازی شما',soloNew:'شروع بازی تازه با کامپیوتر',install:'نصب رامجی در این گوشی',iosP:'در سافاری دکمه اشتراک‌گذاری و سپس «Add to Home Screen» را بزنید.',
  tableT:'میز شما',lobbyP:'با حضور سه بازیکن، بازی آغاز می‌شود.',share:'ارسال لینک میز',shareP:'هر کس این لینک را داشته باشد می‌تواند سر میز بنشیند',shareX:'به میز رامجی من بیایید:',copied:'لینک میز کاپی شد. آن را برای دوستان خود بفرستید.',seated:n=>`${fa(n)} از ۳ بازیکن`,unpc:'برداشتن',
  gone:'این میز دیگر باز نیست.',seat:'شما دیگر سر این میز نیستید.',full:'این میز سه بازیکن دارد و پر است.',netE:'اینترنت وصل نیست. دوباره تلاش کنید.',slow:'تلاش‌ها زیاد شد. چند دقیقه صبر کنید.',lost:'در حال اتصال دوباره…',away:'آفلاین',left:n=>`${n} رفت؛ کامپیوتر به جای او بازی می‌کند.`,
  minusT:(p,n)=>p?`منفی ${fa(n)} برای ${NAMES[p]}`:`منفی ${fa(n)} برای شما`,minusP:p=>p?`${NAMES[p]} دور را پایان داد؛ دیگران امتیازی نگرفتند`:'دیگران در این دور امتیازی نگرفتند',lockedE:'دیگری زودتر آماده شد؛ منفی بسته شد',
- micOn:'صدای شما روشن است',micOff:'صدای شما خاموش است',micNo:'میکروفون اجازه ندارد. در تنظیمات مرورگر اجازه دهید.',micBad:n=>`صدا در این شبکه به ${n} وصل نشد.`});
+ micOn:'صدای شما روشن است',micOff:'صدای شما خاموش است',micNo:'میکروفون اجازه ندارد. در تنظیمات مرورگر اجازه دهید.',tapHear:n=>`برای شنیدن ${n} صفحه را لمس کنید.`});
 Object.assign(T.en,{aId:'Your ID',aCopyId:'Copy your ID',aIdOk:'ID copied.',aFind:'Find a friend by ID',aFindP:'8-digit ID',aFindB:'Search',aBadId:'An ID has 8 digits.',aNoOne:'Nobody has this ID. Check the digits.',aSelf:'This is your own ID',aFr:'Friend',aSent2b:'Sent',aAddB:'Add friend',aG:'Continue with Google',aF:'Continue with Facebook',aWhy:'Optional: keeps your friends and shows your photo.',aPriv:'Privacy',aTitle:'Account',aWith:p=>`Signed in with ${p}`,aOwn:()=>'Your own photo',aAuto:p=>`Photo from ${p}`,aDrawn:()=>'Avatar',aLooks:'Or choose an avatar',aLook:n=>`Avatar ${n}`,aPick:'Change photo',aBack:'Use account photo',aFriends:'Friends',aLink:'Send my friend link',aLinkX:'Be my friend on Ramji:',aCopied:'Friend link copied.',aOut:'Sign out',aDel:'Delete my account',aDel2:'Tap again to delete everything',aGone:'Your account has been deleted.',aMenu:'Back',aConn:p=>`Also connect ${p}`,
  aIn:'You are signed in.',aErr:'Sign-in did not work. Please try again.',aNo:'Sign-in was cancelled.',aNeed:'Sign in to become friends.',aSaved:'Saved.',aBad:'This photo could not be used. Choose another one.',aEmpty:'No friends yet. Send your friend link.',aReqs:'Friend requests',aReq:'Wants to be your friend',aYes:'Accept',aNoB:'Decline',aUn:'Remove',aOn:'Online',aTable:'At a table',aOff:'Offline',
  aCall:'Invite online friends',aInvite:'Invite',aSent2:'Invited',aInv:'Invites you to a table',aJoin:'Join',aInvT:n=>`${n} invites you to a table.`,aReqT:n=>`${n} wants to be your friend.`,aNow:n=>`You and ${n} are now friends.`,aNow1:'You are now friends.',aAlready:'You are already friends.',aNone:'This friend link does not work.',aSent:'Friend request sent',aAdd:n=>`Add ${n} as a friend`,aAcc:n=>`Accept ${n} as a friend`,aIs:n=>`${n} is your friend`});
@@ -345,7 +345,7 @@ function online(c,tok){
     finally{busy=false;if(!stop)timer=setTimeout(poll,document.hidden?Math.max(w,5000):w)}
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){clearTimeout(timer);poll()}}); addEventListener('online',()=>{clearTimeout(timer);poll()});
-  return {id:c,start:poll,stop(){stop=true;clearTimeout(timer)},
+  return {id:c,tok,start:poll,stop(){stop=true;clearTimeout(timer)},
     async act(a,d,tries=1){
       for(let i=0;i<tries;i++){
         try{
@@ -530,12 +530,52 @@ addEventListener('keydown',e=>{if(e.key==='Escape')panel()});
 const RTC={iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}]};
 let mic=null; const out=[null,null,null], inn=[null,null,null], aud=[null,null,null];
 const human=p=>{const s=S&&S.seats[srv(p)];return s&&!s.bot};
-const gathered=pc=>pc.iceGatheringState==='complete'?0:new Promise(r=>{const f=()=>{if(pc.iceGatheringState==='complete')r()};pc.addEventListener('icegatheringstatechange',f);setTimeout(r,2500)});
+const gathered=pc=>pc.iceGatheringState==='complete'?0:new Promise(r=>{const f=()=>{if(pc.iceGatheringState==='complete')r()};pc.addEventListener('icegatheringstatechange',f);pc.addEventListener('icecandidate',e=>{if(e.candidate&&/ srflx /.test(e.candidate.candidate))setTimeout(r,300)});setTimeout(r,5000)});
 const drop=(l,p)=>{if(l[p]){l[p].onconnectionstatechange=null;l[p].close();l[p]=null}};
 function hush(p){drop(inn,p);if(aud[p])aud[p].srcObject=null}
+/* گوشی‌ها پخش صدا را فقط پس از لمس اجازه می‌دهند: با هر لمس، پخش‌های بندمانده باز می‌شود */
+let AC=null; const wake=()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){} for(const a of aud)if(a&&a.srcObject&&a.paused)a.play().catch(()=>{})};
+for(const e of ['touchend','click'])addEventListener(e,()=>{if(!src||!src.solo)wake()},{capture:true,passive:true});
+/* ---- راه دوم صدا، از سرور: ۸ کیلوهرتز، ۴ بیت (حدود ۴ کیلوبایت در ثانیه، فقط هنگام حرف زدن) ---- */
+const IDX=[-1,-1,-1,-1,2,4,6,8], STEP=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+const RATE=8000, PART=4800, lim=(x,a,b)=>x<a?a:x>b?b:x;
+function step(st,c){const s=STEP[st.i];let d=s>>3;if(c&4)d+=s;if(c&2)d+=s>>1;if(c&1)d+=s>>2;st.p=lim(st.p+(c&8?-d:d),-32768,32767);st.i=lim(st.i+IDX[c&7],0,88);return st.p}
+let packI=30;
+function pack(f){const st={p:Math.round(f[0]*32767)|0,i:packI},o=new Uint8Array(4+(f.length>>1));o[0]=st.p&255;o[1]=st.p>>8&255;o[2]=st.i;
+  for(let k=0;k<f.length;k++){const x=lim(Math.round(f[k]*32767),-32768,32767),s=STEP[st.i];let d=x-st.p,c=0;if(d<0){c=8;d=-d}if(d>=s){c|=4;d-=s}if(d>=s>>1){c|=2;d-=s>>1}if(d>=s>>2)c|=1;step(st,c);o[4+(k>>1)]|=k&1?c<<4:c}
+  packI=st.i;return o}
+function unpack(b){const st={p:(b[0]|b[1]<<8)<<16>>16,i:Math.min(b[2],88)},f=new Float32Array((b.length-4)*2);for(let k=0;k<f.length;k++){const y=b[4+(k>>1)];f[k]=step(st,k&1?y>>4:y&15)/32768}return f}
+const direct=(l,p)=>!!l[p]&&l[p].connectionState==='connected';
+const needRelay=()=>[1,2].some(p=>human(p)&&S.seats[srv(p)].on&&!direct(out,p));
+let tap=null, sending=0;
+function relayOn(){ /* میکروفون -> تکه‌های ۰٫۶ ثانیه‌ای */
+  relayOff(); if(!AC||!mic)return; const from=AC.createMediaStreamSource(mic),low=AC.createBiquadFilter(),sp=AC.createScriptProcessor(4096,1,1); low.type='lowpass';low.frequency.value=3400;low.Q.value=.7;
+  let buf=new Float32Array(PART),n=0,pos=0,sum=0,cnt=0,quiet=9; const ratio=AC.sampleRate/RATE;
+  sp.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0); if(!needRelay()){n=0;pos=0;sum=cnt=0;return}
+    for(let i=0;i<x.length;i++){sum+=x[i];cnt++;if(++pos>=ratio){pos-=ratio;buf[n++]=sum/cnt;sum=cnt=0;
+      if(n===PART){n=0;let r=0;for(const v of buf)r+=v*v;quiet=Math.sqrt(r/PART)>.006?0:quiet+1;if(quiet<2&&sending<3)push(pack(buf))}}}};
+  from.connect(low);low.connect(sp);sp.connect(AC.destination);tap=[from,low,sp];
+}
+function relayOff(){if(tap){tap[2].onaudioprocess=null;tap.forEach(x=>x.disconnect());tap=null}}
+async function push(b){sending++;const ac=new AbortController(),z=setTimeout(()=>ac.abort(),4000);try{await fetch('/g/v?c='+src.id,{method:'POST',headers:{authorization:'Bearer '+src.tok,'content-type':'application/octet-stream'},body:b,signal:ac.signal})}catch(e){}finally{clearTimeout(z);sending--}}
+const at=[0,0,0]; let heard=0, last=0, hint=0;
+function play1(p,f){ /* به ۲۴ کیلوهرتز، چون بعضی گوشی‌ها ۸ را نمی‌پذیرند */
+  if(!AC||AC.state!=='running'){if(Date.now()-hint>15000){hint=Date.now();toast(t('tapHear',NAMES[p]))}return} const o=AC.createBuffer(1,f.length*3,RATE*3),d=o.getChannelData(0);for(let i=0;i<f.length;i++){const a=f[i],b=i+1<f.length?f[i+1]:a;d[i*3]=a;d[i*3+1]=a+(b-a)/3;d[i*3+2]=a+(b-a)*2/3}
+  const n=AC.currentTime; if(at[p]<n+.02)at[p]=n+.3; if(at[p]>n+2.6)return; const s=AC.createBufferSource();s.buffer=o;s.connect(AC.destination);s.start(at[p]);at[p]+=o.duration;
+}
+(async function listen(){for(;;){
+  let gap=700; try{
+    if(src&&!src.solo&&S&&[1,2].some(p=>{const s=S.seats[srv(p)];return s&&!s.bot&&s.mic&&!direct(inn,p)})){
+      if(!mic&&navigator.audioSession)try{navigator.audioSession.type='playback'}catch(e){}
+      const ac=new AbortController(),z=setTimeout(()=>ac.abort(),5000); let r; try{r=await fetch('/g/v?c='+src.id+'&a='+last,{cache:'no-store',headers:{authorization:'Bearer '+src.tok},signal:ac.signal});
+      if(r.status===200&&/octet/.test(r.headers.get('content-type')||'')){const b=new Uint8Array(await r.arrayBuffer());heard=Date.now();for(let i=0;i+7<=b.length;){const v=new DataView(b.buffer,i,7),len=v.getUint16(5,true),p=loc(b[i+4]);last=v.getUint32(0,true);if(!direct(inn,p))play1(p,unpack(b.subarray(i+7,i+7+len)));i+=7+len}}}finally{clearTimeout(z)}
+      gap=Date.now()-heard<8000?450:1000;
+    }
+  }catch(e){gap=1500} await new Promise(r=>setTimeout(r,gap));
+}})();
 async function call(p,again){
   drop(out,p); if(!mic||!human(p))return; const pc=out[p]=new RTCPeerConnection(RTC), tr=pc.addTransceiver(mic.getAudioTracks()[0],{direction:'sendonly'});
-  pc.onconnectionstatechange=()=>{if(pc.connectionState!=='failed'||out[p]!==pc)return;if(!again)call(p,true);else{drop(out,p);toast(t('micBad',NAMES[p]))}};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState!=='failed'||out[p]!==pc)return;if(!again)call(p,true);else drop(out,p)}; /* از این پس صدا از راه سرور می‌رود */
   await pc.setLocalDescription(); await gathered(pc); if(out[p]!==pc)return; src.act('sig',{to:srv(p),x:JSON.stringify({o:pc.localDescription.sdp}),d:0},3);
   try{const q=tr.sender.getParameters();if(q.encodings&&q.encodings[0]){q.encodings[0].maxBitrate=20000;await tr.sender.setParameters(q)}}catch(e){}
 }
@@ -544,17 +584,17 @@ async function signal(p,x){
     const m=JSON.parse(x); if(m.r)return call(p);
     if(m.a){if(out[p]&&out[p].signalingState==='have-local-offer')await out[p].setRemoteDescription({type:'answer',sdp:m.a});return}
     if(!m.o)return; hush(p); const pc=inn[p]=new RTCPeerConnection(RTC); const a=aud[p]||(aud[p]=new Audio()); a.autoplay=true;
-    pc.ontrack=e=>{a.srcObject=new MediaStream([e.track]);a.play().catch(()=>addEventListener('pointerdown',()=>a.play().catch(()=>{}),{once:true}))};
+    pc.ontrack=e=>{a.srcObject=new MediaStream([e.track]);a.play().catch(()=>{})};
     await pc.setRemoteDescription({type:'offer',sdp:m.o}); await pc.setLocalDescription(); await gathered(pc); if(inn[p]!==pc)return;
     src.act('sig',{to:srv(p),x:JSON.stringify({a:pc.localDescription.sdp.replace('useinbandfec=1','useinbandfec=1;usedtx=1')}),d:1},3); /* هنگام سکوت تقریباً هیچ نمی‌فرستد */
   }catch(e){console.warn('voice',e&&e.name)}
 }
-function micOff(quiet){if(!mic)return;mic.getTracks().forEach(x=>x.stop());mic=null;[1,2].forEach(p=>drop(out,p));$('mic').classList.remove('on');$('mic').setAttribute('aria-pressed','false');if(!quiet){src.act('mic',{on:0},3);toast(t('micOff'))}}
+function micOff(quiet){if(!mic)return;mic.getTracks().forEach(x=>x.stop());mic=null;[1,2].forEach(p=>drop(out,p));relayOff();$('mic').classList.remove('on');$('mic').setAttribute('aria-pressed','false');if(!quiet){src.act('mic',{on:0},3);toast(t('micOff'))}}
 let asking=false;
 $('mic').addEventListener('click',async()=>{
-  if(asking)return; if(mic)return micOff(); asking=true;
+  if(asking)return; if(mic)return micOff(); asking=true; wake(); if(navigator.audioSession)try{navigator.audioSession.type='play-and-record'}catch(e){}
   try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){toast(t('micNo'));return}finally{asking=false}
-  mic.getAudioTracks()[0].onended=()=>micOff(); $('mic').classList.add('on'); $('mic').setAttribute('aria-pressed','true'); toast(t('micOn')); await src.act('mic',{on:1},3); [1,2].forEach(p=>human(p)&&call(p));
+  mic.getAudioTracks()[0].onended=()=>micOff(); $('mic').classList.add('on'); $('mic').setAttribute('aria-pressed','true'); toast(t('micOn')); relayOn(); await src.act('mic',{on:1},3); [1,2].forEach(p=>human(p)&&call(p));
 });
 
 /* ---------- ورود، منو، میز انتظار ---------- */

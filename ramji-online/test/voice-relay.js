@@ -1,0 +1,15 @@
+// voice when the network blocks phone to phone: it must pass through the server; and one listener direct, one blocked
+const {B,open,phone,hello}=require('./browser.js');let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL relay',m)};
+(async()=>{const b=await open(),[p,q,r]=await Promise.all(['A','B','C'].map(n=>phone(b,n)));
+const spy=()=>{window.H=[];const s=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(t){const d=this.buffer.getChannelData(0);let e=0;for(const v of d)e+=v*v;H.push({rms:Math.sqrt(e/d.length),late:t-this.context.currentTime,at:Date.now(),dur:this.buffer.duration,t});return s.call(this,t)}};
+const block=()=>{const O=RTCPeerConnection;window.RTCPeerConnection=function(c){return new O({iceServers:[],iceTransportPolicy:'relay'})}};
+for(const x of [p,q,r])await x.addInitScript(spy);await p.addInitScript(()=>{window.PCS=[]});await q.addInitScript(block);
+let up=0,upB=0;p.on('request',x=>{if(x.method()==='POST'&&x.url().includes('/g/v?')){up++;upB+=(x.postDataBuffer()||'').length}});
+await p.goto(B);await hello(p,'A');await p.click('#create');await p.waitForFunction(()=>document.getElementById('link').textContent);const l=B+'/t/'+(await p.textContent('#link')).split('/t/')[1];await q.goto(l);await hello(q,'B');await r.goto(l);await hello(r,'C');await Promise.all([p,q,r].map(x=>x.waitForSelector('body.play')));await p.waitForTimeout(500);
+await p.click('#mic');const t0=Date.now();await q.waitForFunction(()=>H.length>0,null,{timeout:9000});ok(1,'blocked B hears A after '+(Date.now()-t0)+' ms');await q.waitForTimeout(9000);
+const h=await q.evaluate(()=>H);const loud=h.filter(x=>x.rms>.01).length;let gaps=0;for(let i=1;i<h.length;i++)if(h[i].t-h[i-1].t>h[i-1].dur+.05)gaps++;ok(loud>=5,`sound is real: ${h.length} pieces, ${loud} loud, ${gaps} gaps, level ${Math.max(...h.map(x=>x.rms)).toFixed(3)}`);console.log('sent',up,'pieces',Math.round(upB/up),'bytes each');
+const c=await r.evaluate(()=>H.length);await r.waitForTimeout(2500);ok(await r.evaluate(()=>H.length)-c===0,'C, reached directly, does not hear twice');
+await q.click('#mic');await p.waitForFunction(()=>H.length>0,null,{timeout:9000});ok(1,'A hears blocked B');await p.click('#mic');await p.waitForTimeout(1500);const u=up;await p.waitForTimeout(2000);ok(up===u,'mic off stops sending');
+await q.reload();await q.waitForSelector('body.play');await p.click('#mic');await q.waitForFunction(()=>{const e=document.getElementById('toast');return e&&/Tap the screen to hear/.test(e.textContent)||H.length>0},null,{timeout:12000});await q.touchscreen.tap(195,300);await q.waitForFunction(()=>H.length>0,null,{timeout:6000});ok(1,'after a reload, one touch brings the sound back');
+const tok=await p.evaluate(()=>JSON.parse(localStorage.getItem('ramji-table')));ok((await p.request.get(B+'/g/v?c='+tok.c+'&a=0',{headers:{authorization:'Bearer '+'x'.repeat(43)}})).status()===403,'strangers cannot listen');
+console.log('relay errors',p.errs,q.errs,r.errs,'bad',bad);await b.close();process.exit(bad?1:0)})().catch(e=>{console.log('STOP relay',e.message.slice(0,300));process.exit(1)});

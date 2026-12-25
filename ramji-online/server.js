@@ -8,10 +8,13 @@ const dir=process.env.DATA_DIR||path.join(os.homedir(),'ramji-data'); fs.mkdirSy
 const db=new DatabaseSync(path.join(dir,'ramji.db'));
 db.exec(`PRAGMA busy_timeout=4000;PRAGMA journal_mode=WAL;PRAGMA synchronous=NORMAL;
 CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,v INTEGER NOT NULL,due INTEGER NOT NULL,upd INTEGER NOT NULL,data TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS voice(id INTEGER PRIMARY KEY AUTOINCREMENT,code TEXT NOT NULL,seat INTEGER NOT NULL,at INTEGER NOT NULL,data BLOB NOT NULL) STRICT;
+CREATE INDEX IF NOT EXISTS voice_code ON voice(code,id);
 CREATE TABLE IF NOT EXISTS seen(code TEXT NOT NULL,seat INTEGER NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(code,seat)) STRICT;`);
 const q={get:db.prepare('SELECT v,due,data FROM rooms WHERE code=?'),head:db.prepare('SELECT v,due FROM rooms WHERE code=?'),
   ins:db.prepare('INSERT INTO rooms VALUES(?,1,?,?,?)'),put:db.prepare('UPDATE rooms SET v=v+1,due=?,upd=?,data=? WHERE code=?'),
   seen:db.prepare('INSERT INTO seen VALUES(?,?,?) ON CONFLICT(code,seat) DO UPDATE SET at=excluded.at'),on:db.prepare('SELECT seat,at FROM seen WHERE code=?'),
+  vput:db.prepare('INSERT INTO voice(code,seat,at,data) VALUES(?,?,?,?)'),vget:db.prepare('SELECT id,seat,data FROM voice WHERE code=? AND id>? AND at>? AND seat<>? ORDER BY id LIMIT 12'),vold:db.prepare('DELETE FROM voice WHERE at<?'),
   old:db.prepare('DELETE FROM rooms WHERE upd<?'),oldSeen:db.prepare('DELETE FROM seen WHERE at<?'),n:db.prepare('SELECT count(*) n FROM rooms')};
 /* هر تغییر در یک تراکنش: حتی اگر هاست چند پروسه اجرا کند، دو حرکت روی هم نمی‌افتد */
 function edit(code,fn){
@@ -64,6 +67,19 @@ function poll(rq,s,u){
   const seat=seatOf(JSON.parse(row.data),tok); if(seat<0)return json(rq,s,403,{e:'seat'});
   json(rq,s,...state(code,seat,tok,{g:u.get('g'),n:u.get('n'),m:u.get('m')},u.get('k')||''));
 }
+/* صدای پشتیبان: وقتی شبکه موبایل راه مستقیم گوشی به گوشی را می‌بندد، تکه‌های کوتاه صدا از این‌جا می‌گذرد. چند ثانیه بعد پاک می‌شود و هیچ‌جا ضبط نمی‌ماند */
+const raw=(q,max)=>new Promise((ok,no)=>{let n=0;const l=[];q.on('data',c=>{n+=c.length;if(n>max){no(Object.assign(new Error('big'),{code:413}));q.destroy()}else l.push(c)});q.on('end',()=>ok(Buffer.concat(l)));q.on('error',no)});
+let swept=0;
+async function voice(rq,s,u){
+  const code=u.get('c'),tok=(rq.headers.authorization||'').slice(7); if(!isCode(code)||!isTok(tok))return json(rq,s,400,{e:'bad'});
+  const row=q.get.get(code), seat=row?seatOf(JSON.parse(row.data),tok):-1; if(seat<0)return json(rq,s,row?403:404,{e:row?'seat':'gone'}); const now=Date.now();
+  if(rq.method==='POST'){
+    if(over('v'+hash(tok),1600))return json(rq,s,429,{e:'slow'}); const b=await raw(rq,4000); if(b.length<8)return json(rq,s,400,{e:'bad'});
+    q.vput.run(code,seat,now,b); if(now-swept>5000){swept=now;q.vold.run(now-12000)} s.writeHead(204,{'Cache-Control':'no-store'}); return s.end();
+  }
+  const l=q.vget.all(code,Math.max(0,+u.get('a')||0),now-3500,seat), h={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}; if(!l.length){s.writeHead(204,h);return s.end()}
+  const out=Buffer.concat(l.flatMap(x=>{const k=Buffer.alloc(7);k.writeUInt32LE(x.id,0);k[4]=x.seat;k.writeUInt16LE(x.data.length,5);return [k,Buffer.from(x.data)]})); s.writeHead(200,{...h,'Content-Type':'application/octet-stream','Content-Length':out.length}); s.end(out);
+}
 async function post(rq,s,p){
   if(p==='/g/auth/facebook/delete')return A.fbDelete(rq,s,await text(rq,8000));
   if(!/^application\/json/.test(rq.headers['content-type']||''))return json(rq,s,415,{e:'type'});
@@ -108,6 +124,7 @@ function file(rq,s,p){
 const server=http.createServer(async(rq,s)=>{
   try{
     const u=new URL(rq.url,'http://x'),p=u.pathname;
+    if(p==='/g/v'&&(rq.method==='POST'||rq.method==='GET'))return await voice(rq,s,u.searchParams);
     if(rq.method==='POST')return await post(rq,s,p);
     if(rq.method!=='GET'&&rq.method!=='HEAD'){s.writeHead(405,HEAD);return s.end()}
     if(p==='/g/s')return await poll(rq,s,u.searchParams);
