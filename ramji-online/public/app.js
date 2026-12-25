@@ -382,19 +382,21 @@ function online(c,tok){
     }};
 }
 /* بازی با کامپیوتر: همان موتور، داخل گوشی و بدون انترنت. با بستن برنامه ذخیره می‌شود و ساعتش می‌ایستد */
+/* بازی با کامپیوتر: تا ۵ دقیقه پس از بستن ادامه می‌یابد؛ پس از آن، یا با ترک میز، از سر شروع می‌شود */
+const KEEPS=300000, kept=()=>{const x=LS.get('ramji-solo');if(x&&x.r&&Math.abs(Date.now()-x.at)<KEEPS)return x;LS.del('ramji-solo');return null};
 function solo(again){
-  let x=again?null:LS.get('ramji-solo'), ver=1, timer=0, hid=0;
+  let x=again?null:kept(), ver=1, timer=0, hid=0, dead=false;
   const shift=(r,d)=>{for(const k of ['startAt','roundAt','buildEnd','showAt','restEnd'])if(r[k])r[k]+=d;r.bot=r.bot.map(b=>b&&b+d)};
   let r=x&&x.r; if(r){shift(r,Math.max(0,Date.now()-x.at));r.seats[0].name=me.name}
   else{r=R.room();R.sit(r,0,{name:me.name,want:me.look});R.addBot(r,1,Date.now());R.addBot(r,2,Date.now());r.startAt=Date.now()+200}
-  const save=()=>LS.set('ramji-solo',{at:Date.now(),r}), push=()=>{ver++;save();take({k:ver+'.111',...R.view(r,0,Date.now(),{g:G,n:L.length,m:Math.max(0,M)})})};
+  const save=()=>{if(!dead)LS.set('ramji-solo',{at:hid||Date.now(),r})}, push=()=>{ver++;save();take({k:ver+'.111',...R.view(r,0,Date.now(),{g:G,n:L.length,m:Math.max(0,M)})})};
   const run=()=>{clearTimeout(timer);if(hid)return;if(R.advance(r,Date.now()))push();const d=R.due(r);timer=setTimeout(run,Math.max(60,Math.min(5000,d-Date.now())));};
   setInterval(()=>{if(!hid)save()},5000);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();save()}else if(hid){shift(r,Date.now()-hid);hid=0;push();run()}});
-  return {id:'solo',solo:true,start(){push();run()},stop(){clearTimeout(timer)},async act(a,d){const e=R.act(r,0,a,d,Date.now());if(!e){push();run()}return e}};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();save()}else if(hid){if(Date.now()-hid>=KEEPS&&!dead){dead=true;LS.del('ramji-solo');if(canOpen()){LS.set('ramji-alone',1);return location.replace('/')}dead=false}shift(r,Date.now()-hid);hid=0;push();run()}});
+  return {id:'solo',solo:true,start(){push();run()},stop(){clearTimeout(timer)},quit(){dead=true;clearTimeout(timer);LS.del('ramji-solo')},async act(a,d){const e=R.act(r,0,a,d,Date.now());if(!e){push();run()}return e}};
 }
 function quitTable(x){if(x)LS.set('ramji-left',[...(LS.get('ramji-left')||[]).slice(-4),x]);LS.del('ramji-table')}
-async function leave(){micOff(true);if(!src.solo){const x=LS.get('ramji-table');if(await src.act('leave',{},2)==='net')quitTable(x);LS.del('ramji-table')}src.stop();location.replace('/')}
+async function leave(){micOff(true);if(!src.solo){const x=LS.get('ramji-table');if(await src.act('leave',{},2)==='net')quitTable(x);LS.del('ramji-table')}else src.quit();src.stop();location.replace('/')}
 
 /* ---------- یک دور ---------- */
 let D;
@@ -631,7 +633,7 @@ cards.forEach((c,i)=>put(c,CX,CY,{ms:0,z:20+i}));
 let noteT=0; const note=x=>{$('note').textContent=x;$('note').hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>$('note').hidden=true,5500)};
 const screen=id=>{for(const x of ['login','menu','lobby','acct'])$(x).hidden=x!==id;$('home').scrollTop=0};
 function menu(){$('backs').hidden=!src;
-  screen('menu'); $('myname').textContent=me.name; $('myface').innerHTML=face(me.look,ACC.u&&ACC.u.pic); const s=LS.get('ramji-solo'), on=!!(s&&s.r&&s.r.phase!=='lobby');
+  screen('menu'); $('myname').textContent=me.name; $('myface').innerHTML=face(me.look,ACC.u&&ACC.u.pic); const s=kept(), on=!!(s&&s.r.phase!=='lobby');
   $('solo').querySelector('span').textContent=t(on?'soloGo':'soloP'); $('fresh').hidden=!on; paint();
 }
 /* ---------- حساب، عکس، دوستان، دعوت ---------- */
