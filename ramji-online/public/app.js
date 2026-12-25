@@ -66,6 +66,12 @@ Object.assign(T.en,{lG:'Sign in with Google',lM:'Play as a guest',lWhy:'With Goo
 Object.assign(T.fa,{lG:'ورود با گوگل',lM:'ورود به عنوان مهمان',lWhy:'با گوگل، دوستان و شناسه خود را دارید.',guestN:n=>`مهمان ${fa(n)}`,nGame:'بازی',nMe:'من',onlH:'چه کسی آنلاین است؟',onlP:'بزنید تا بنشیند',fLink:'لینک دوستی',fFindP:'شناسه دوست',fMine:'شناسه من',mFace:'تغییر چهره',mGifts:'جایزه‌ها',mLang:'زبان',mGoog:'حساب گوگل',mGoogOn:'وصل است',mInst:'نصب برنامه در گوشی',mInstB:'نصب',gOut:'خروج از مهمان',seatE:'جای خالی',newN:'باز کردن و دعوت',pcB:'با کامپیوتر',pcGo:'ادامه بازی',
  LVN:['جوری','فلاش','وند','رامجی','روغن رامجی','افریل'],TIT:['تازه‌کار','بازیکن','ماهر','استاد','قهرمان','افسانه'],lvN:n=>`لیول ${fa(n)}`,pt:n=>`${fa(n)} پوینت`,toGo:(n,x)=>`${fa(n)} پوینت تا ${x}`,topLv:'به بالاترین لیول رسیدید',lvFrom:n=>`از ${fa(n)} پوینت`,here:'شما اینجا',tLv:'لیول‌ها',tFr:'دوستان',tPc:'با کامپیوتر',nG:'بازی',nW:'برد',nP:'درصد برد',nH:'چکش',pcPt:'پوینت کامپیوتر',pcWhy:'فقط خود شما می‌بینید. لیول را بالا نمی‌برد.',noFrB:'پوینت دوستان شما اینجا می‌آید.',
  gT:{fr:'قالب',ch:'چوکی',tb:'میز',bk:'کارت',ti:'عنوان'},use:'استفاده از این',used:'در حال استفاده',shopS:'ویژه',shopT:'به زودی در فروشگاه سکه',SPN:['گلاب','مروارید','یاقوت بنفش','زمرد سیاه'],lockT:n=>`در لیول ${fa(n)} باز می‌شود`,inv1:'دعوت به میز',un1:'حذف از دوستان',un2:'برای حذف دوباره بزنید',wins:(n,m)=>m?`${n} بردند!`:`${n} برد!`,winMe:'شما بردید!',score:n=>`امتیاز بازی ${fa(n)}`,plusP:n=>`${fa(n)}+ پوینت`,noP:'بدون پوینت',lnW:'برد بازی',lnS:'مقام دوم',lnH:'چکش',lnF:'چهاروالی',newLv:n=>`لیول نو: ${fa(n)}`,gotG:'جایزه‌های نو',wMenu:'منو',wGuest:'برای گرفتن پوینت و لیول، با گوگل وارد شوید.',wAlone:'برای پوینت، دست‌کم دو آدم باید سر میز باشند.',wPc:'پوینت کامپیوتر',offH:'آفلاین',onH:'آنلاین'});
+Object.assign(T.en,{nrB:'Friends, no internet',nrP:'On one hotspot, each with their own phone',nrSteps:['One phone turns on its hotspot. The others join its Wi-Fi. If you are all on the same Wi-Fi already, that works too.','The hotspot phone taps “I am the host”. The others tap “I am a guest”.','The guest scans the host’s code, then the host scans the guest’s code.'],nrHost:'I am the host',nrGuest:'I am a guest',nrNo:'No points or coins in this game. The cards stay private: each phone gets only its own hand.',nrNeed:'Open the game once with internet first, then it works without it.',nrGo:n=>`Continue the table with ${n}`,nrGo0:'Continue the last table',
+nrH1:'1. Your friend scans this code',nrH1p:'When your friend’s phone shows its own code, tap below.',nrScan:'Scan the friend’s code',nrH2:'2. Scan the friend’s code',nrG1:'1. Scan the host’s code',nrG2:'2. Show this code to the host',nrG2p:'Keep this page open until it connects.',nrPrep:'Making the code…',nrAim:'Point the camera at the code.',nrWrong:'This code is not for this step.',nrCon:'Connecting…',nrCamH:'The camera did not open',nrCam:'Allow the camera for this game and try again. It only reads the code; no picture is kept.',nrAgain:'Try again',nrFail:'Did not connect',nrFailP:'All phones must be on the same hotspot. Check that and try again.',nrOld:'One phone has an older version. Open the game with internet once on every phone.',nrFull:'This table is full.',nrOther:'That was another table. Please join again.',
+nrIn:n=>`${n} is connected`,nrWait:'Connected. The host starts the game.',nrAdd:'Connect a friend',nrOff:n=>`${n} is not connected`,nrOffH:n=>`The host ${n} is not connected`,nrRe:'Connect again',nrQuit:'If the host leaves, the game ends for everyone.',nrEnd:'The host closed the table.',nrWin:'A game without internet has no points or coins.'});
+Object.assign(T.fa,{nrB:'با دوستان، بدون انترنت',nrP:'روی یک هات‌سپات، هر کس با گوشی خودش',nrSteps:['یک گوشی هات‌سپات را روشن کند و دیگران به وای‌فای آن وصل شوند. اگر همه از قبل روی یک وای‌فای هستید، همان هم کار می‌کند.','گوشی هات‌سپات‌دار «من میزبان هستم» را بزند و دیگران «من مهمان هستم» را.','مهمان کد میزبان را بخواند، بعد میزبان کد مهمان را.'],nrHost:'من میزبان هستم',nrGuest:'من مهمان هستم',nrNo:'این بازی پوینت و سکه ندارد. کارت‌ها پنهان می‌ماند: به هر گوشی فقط دست خودش می‌رسد.',nrNeed:'اول یک بار با انترنت بازی را باز کنید، بعد بدون انترنت کار می‌کند.',nrGo:n=>`ادامه میز با ${n}`,nrGo0:'ادامه میز قبلی',
+nrH1:'۱. دوست شما این کد را بخواند',nrH1p:'وقتی گوشی دوست شما کد خودش را نشان داد، دکمه پایین را بزنید.',nrScan:'خواندن کد دوست',nrH2:'۲. کد دوست را بخوانید',nrG1:'۱. کد میزبان را بخوانید',nrG2:'۲. این کد را به میزبان نشان دهید',nrG2p:'همین صفحه را باز نگه دارید تا وصل شود.',nrPrep:'کد ساخته می‌شود…',nrAim:'دوربین را برابر کد بگیرید.',nrWrong:'این کد برای این قدم نیست.',nrCon:'در حال وصل شدن…',nrCamH:'دوربین باز نشد',nrCam:'اجازه دوربین را به بازی بدهید و دوباره بزنید. دوربین فقط کد را می‌خواند و تصویری نگه داشته نمی‌شود.',nrAgain:'دوباره',nrFail:'وصل نشد',nrFailP:'همه گوشی‌ها باید روی همان هات‌سپات باشند. این را ببینید و دوباره امتحان کنید.',nrOld:'یکی از گوشی‌ها نسخه قدیمی دارد. بازی را در هر گوشی یک بار با انترنت باز کنید.',nrFull:'این میز پر است.',nrOther:'آن میز دیگری بود. لطفاً دوباره وصل شوید.',
+nrIn:n=>`${n} وصل شد`,nrWait:'وصل شدید. میزبان بازی را آغاز می‌کند.',nrAdd:'وصل کردن یک دوست',nrOff:n=>`${n} وصل نیست`,nrOffH:n=>`میزبان، ${n}، وصل نیست`,nrRe:'وصل دوباره',nrQuit:'اگر میزبان برود، بازی برای همه تمام می‌شود.',nrEnd:'میزبان میز را بست.',nrWin:'بازی بدون انترنت پوینت و سکه ندارد.'});
 Object.assign(T.en,{prof1:'Player',nL:'Losses',pcCard:'Computer player',gCard:'Playing as a guest. No statistics.',nowTb:'Active table',nowCh:'Active chair',opCh:'Opened chairs',shwT:'Show my opened chairs to others',emoTo:n=>`Send an emoji to ${n}`,cardL:'Loading…',cardE:'The statistics did not load. Check the internet and tap the player again.'});
 Object.assign(T.fa,{prof1:'بازیکن',nL:'باخت',pcCard:'بازیکن کامپیوتری',gCard:'مهمان است و آمار ندارد.',nowTb:'میز فعال',nowCh:'چوکی فعال',opCh:'چوکی‌های باز',shwT:'چوکی‌های بازم را به دیگران نشان بده',emoTo:n=>`ایموجی برای ${n}`,cardL:'در حال آوردن…',cardE:'آمار نیامد. انترنت را ببینید و دوباره روی بازیکن بزنید.'});
 Object.assign(T.en,{dvT:'Backup in Google Drive',dvP:'Once a day a copy of the game database goes to the folder “Ramji backup” in your own Drive. The game sees only the files it made there. Copies older than 30 days are deleted.',dvC:'Connect my Google Drive',dvOn:'Connected',dvLast:(d,h,kb)=>`Last copy: ${d}, ${h} (${kb} KB)`,dvWait:'The first copy is on its way…',dvNow:'Send a copy now',dvOff:'Disconnect',dvSure:'Tap again to disconnect',dvOffP:'After disconnecting, the copies already in your Drive stay there.',dOk:'Google Drive is connected.',dNo:'Google Drive was not connected. On the Google page, allow access to the files Ramji makes.',dWho:'Choose the same Google account you use to sign in to Ramji.',
@@ -124,7 +130,7 @@ function put(c,x,y,o={}){
 
 cards.forEach((c,i)=>c.id=i);
 /* چهره‌ها: تصویر آماده؛ عکس خود بازیکن روی آن، و قالب لیول روی همه */
-const pic1=(n,p,f)=>`<span class="av${p?' ph':''}${f?' fr1 f'+f:''}"><img src="/i/ava${n}.webp" alt="">${p?`<img src="/g/p/${p}" alt="">`:''}${f?`<img class="fm" src="/i/frame${f}.webp" alt="">`:''}</span>`;
+const pic1=(n,p,f)=>`<span class="av${p?' ph':''}${f?' fr1 f'+f:''}"><img src="/i/ava${n}.webp" alt="">${p?`<img src="${p.startsWith('data:')?p:'/g/p/'+p}" alt="">`:''}${f?`<img class="fm" src="/i/frame${f}.webp" alt="">`:''}</span>`;
 const face=(look,pic,f)=>pic1((look>=0&&look<R.LOOKS?look:0)+1,pic,f), avatar=s=>s.bot?pic1(s.bot===2?14:13):face(s.look,s.pic,s.fr), framed=s=>s.bot?pic1(s.bot===2?14:13,'',s.bot):face(s.look,s.pic,s.fr||1), nameOf=s=>s.bot?t('bot',s.bot):s.name;
 const mood=(i,m)=>{const e=$('s'+i);e.classList.remove('joy','sad','act');void e.offsetWidth;e.classList.add(m)};
 function burst(x,y,n=16,pow=1,cols=['#ecd8b4','#ff6a55','#fff']){
@@ -182,7 +188,7 @@ b.addEventListener('click',()=>{quiet0=!quiet0;LS.set('ramji-mute',quiet0?1:0);s
 let toastT=0; const toast=x=>{let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');$('shaker').append(e)}e.textContent=x;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,4200)};
 function fit(){if(document.activeElement&&document.activeElement.id==='text')return;const k=Math.min(innerWidth/412,innerHeight/800,1.35);$('stage').style.transform=`scale(${k}) translate(-50%,-50%)`}
 /* بخش میز بالای صفحه به اندازه گوشی کوچک می‌شود تا دکمه‌ها بی‌اسکرول دیده شوند */
-function fitTop(){const H=innerHeight,k=(id,b,below)=>{const e=$(id);if(e)e.style.setProperty('--h',Math.max(.56,Math.min(1,(H-below)/b)).toFixed(3))};k('login',492,310);k('menu',492,$('home').classList.contains('guest')?($('mis').hidden?322:384):($('onl').hidden?296:424)+($('invs').offsetHeight?$('invs').offsetHeight+12:0));k('win',412,330)}
+function fitTop(){const H=innerHeight,k=(id,b,below)=>{const e=$(id);if(e)e.style.setProperty('--h',Math.max(.56,Math.min(1,(H-below)/b)).toFixed(3))};k('login',492,310);k('menu',492,$('home').classList.contains('guest')?($('mis').hidden?300:364):($('onl').hidden?362:490)+($('invs').offsetHeight?$('invs').offsetHeight+12:0));k('win',412,330)}
 addEventListener('resize',()=>{fit();fitTop()}); fit();
 async function mix(deck){
   say('',''); const ribbon=(l,up,o)=>l.forEach((c,i)=>{const t=i/51-.5;put(c,CX+t*318,CY+Math.sin(t*6.28)*34,{z:20+i,a:Math.cos(t*6.28)*9+3,k:.82,up,...o(i)})});
@@ -235,7 +241,7 @@ function drawList(){
   $('sum').innerHTML=`<span>${t('sum')}</span>${total.map((x,i)=>`<span>${sign(x+(cur?cur.s[i]:0))}</span>`).join('')}`;
 }
 let sureQuit=0;
-$('quit').addEventListener('click',()=>{if(sureQuit||src.solo)return leave();$('quit').textContent=t('sure');sureQuit=setTimeout(()=>{sureQuit=0;$('quit').textContent=t('quit')},4000)});
+$('quit').addEventListener('click',()=>{if(sureQuit||src.solo)return leave();$('quit').textContent=t('sure');if(src.near&&src.host)toast(t('nrQuit'));sureQuit=setTimeout(()=>{sureQuit=0;$('quit').textContent=t('quit')},4000)});
 const shut=()=>{$('list').hidden=true;$('open').focus()};
 $('open').addEventListener('click',()=>{$('list').hidden=false;shown=table().length-1;drawList();$('rows').scrollTop=1e6;$('shut').focus()});
 $('shut').addEventListener('click',shut);
@@ -348,14 +354,14 @@ function people(old){
     }
     const gone=(!!p||!!WATCH)&&!s.on; e.classList.toggle('boss',!src.solo&&S.lead===srv(p)); if(gone&&!e.classList.contains('off')&&S.phase!=='lobby'&&old)toast(t('awayT',NAMES[p])); e.classList.toggle('off',gone); e.classList.toggle('mic',(!!p||!!WATCH)&&!!s.mic); if(p&&!s.mic)hush(p);
   }
-  rings(); const alone=[1,2].every(p=>{const s=S.seats[srv(p)];return s&&s.bot}); const quiet=!WATCH&&alone&&!(S.mix&&S.sp&&S.sp.length); $('chat').hidden=$('mic').hidden=quiet; $('face').hidden=!!WATCH; if(quiet&&mic)micOff();
+  rings(); const alone=[1,2].every(p=>{const s=S.seats[srv(p)];return s&&s.bot}); const quiet=!WATCH&&alone&&!(S.mix&&S.sp&&S.sp.length); $('chat').hidden=quiet; $('mic').hidden=quiet||!!src.near; $('face').hidden=!!WATCH; if(quiet&&mic)micOff();
 }
 function events(v,first){
   if(M<0){M=0} for(const e of v.ev){if(e.i<=M)continue;M=e.i;const p=e.f>2?e.f:loc(e.f);if(muted(e.f)&&e.k!=='s')continue;
     if(e.k==='m')message(p,e.q>=0&&t('fast')[e.q]||e.x,first,WATCH?e.f===WATCH:!p); else if(first)continue;
     else if(e.k==='e'){const to=e.to<0?[0,1,2].filter(q=>q!==p):[loc(e.to)];setTimeout(()=>to.forEach(q=>throwFace(e.x,p,q)),e.d||0)}
     else if(e.k==='s')signal(p,e.x)}
-  if(first&&!src.solo&&!WATCH){[1,2].forEach(p=>{const s=v.seats[srv(p)];if(s&&s.mic&&!s.bot)src.act('sig',{to:srv(p),x:'{"r":1}',d:1})});if(v.seats[v.you].mic)src.act('mic',{on:0})}
+  if(first&&!src.solo&&!src.near&&!WATCH){[1,2].forEach(p=>{const s=v.seats[srv(p)];if(s&&s.mic&&!s.bot)src.act('sig',{to:srv(p),x:'{"r":1}',d:1})});if(v.seats[v.you].mic)src.act('mic',{on:0})}
 }
 let lostAt=0; const net=ok=>{if(ok)lostAt=0;else lostAt=lostAt||Date.now();$('net').hidden=ok||!S}; /* پیش از رسیدن میز، منو خودش می‌گوید */
 /* محافظ هاست گاهی پیش از جواب، صفحه «ربات نیستید» می‌دهد: همان صفحه باز می‌شود و بعد بازی از همان‌جا ادامه دارد */
@@ -406,7 +412,7 @@ function solo(again){
   return {id:'solo',solo:true,start(){push();run()},stop(){clearTimeout(timer)},quit(){dead=true;clearTimeout(timer);LS.del('ramji-solo')},async act(a,d){const e=R.act(r,0,a,d,Date.now());if(!e){push();run()}return e}};
 }
 function quitTable(x){if(x)LS.set('ramji-left',[...(LS.get('ramji-left')||[]).slice(-4),x]);LS.del('ramji-table')}
-async function leave(){micOff(true);if(!src.solo){const x=LS.get('ramji-table');if(S&&!WATCH&&S.phase!=='lobby'&&S.seats.some((s,i)=>i!==S.you&&s&&!s.bot))LS.set('ramji-back',{c:src.id,at:Date.now()});if(await src.act('leave',{},2)==='net')quitTable(x);LS.del('ramji-table')}else src.quit();src.stop();location.replace('/')}
+async function leave(){micOff(true);if(src.near){src.quit();await wait(350);return location.replace('/')}if(!src.solo){const x=LS.get('ramji-table');if(S&&!WATCH&&S.phase!=='lobby'&&S.seats.some((s,i)=>i!==S.you&&s&&!s.bot))LS.set('ramji-back',{c:src.id,at:Date.now()});if(await src.act('leave',{},2)==='net')quitTable(x);LS.del('ramji-table')}else src.quit();src.stop();location.replace('/')}
 
 /* ---------- یک دور ---------- */
 const THEM=()=>WATCH?[0,1,2]:[1,2]; /* کسانی که کارت‌شان را نمی‌بینم */
@@ -609,7 +615,7 @@ function play1(p,f){ /* به ۲۴ کیلوهرتز، چون بعضی گوشی‌
 }
 (async function listen(){for(;;){
   let gap=700; try{
-    if(src&&!src.solo&&S&&(((!WATCH||S.mix)&&THEM().some(p=>{const s=S.seats[srv(p)];return s&&!s.bot&&s.mic&&!direct(inn,p)}))||((WATCH||S.mix)&&(S.sp||[]).some(s=>s.on&&s.n!==WATCH)))){
+    if(src&&!src.solo&&!src.near&&S&&(((!WATCH||S.mix)&&THEM().some(p=>{const s=S.seats[srv(p)];return s&&!s.bot&&s.mic&&!direct(inn,p)}))||((WATCH||S.mix)&&(S.sp||[]).some(s=>s.on&&s.n!==WATCH)))){
       if(!mic&&navigator.audioSession)try{navigator.audioSession.type='playback'}catch(e){}
       const ac=new AbortController(),z=setTimeout(()=>ac.abort(),5000); let r; try{r=await fetch('/g/v?c='+src.id+'&a='+last,{cache:'no-store',headers:{authorization:'Bearer '+src.tok},signal:ac.signal});
       if(r.status===200&&/octet/.test(r.headers.get('content-type')||'')){const b=new Uint8Array(await r.arrayBuffer());heard=Date.now();for(let i=0;i+7<=b.length;){const v=new DataView(b.buffer,i,7),len=v.getUint16(5,true),p=b[i+4]>2?b[i+4]:loc(b[i+4]);last=v.getUint32(0,true);if(!direct(inn,p)&&!muted(b[i+4]))play1(p,unpack(b.subarray(i+7,i+7+len)));i+=7+len}}}finally{clearTimeout(z)}
@@ -643,7 +649,7 @@ $('mic').addEventListener('click',async()=>{
 });
 
 /* ---------- لیدر و تماشاچی ---------- */
-const boss=()=>S&&!src.solo&&!WATCH&&S.lead===S.you, mySp=()=>S&&WATCH?(S.sp||[]).find(s=>s.n===WATCH):null;
+const boss=()=>S&&!src.solo&&!src.near&&!WATCH&&S.lead===S.you, mySp=()=>S&&WATCH?(S.sp||[]).find(s=>s.n===WATCH):null;
 const MUTES=new Set(Array.isArray(LS.get('ramji-mutes'))?LS.get('ramji-mutes'):[]), whoAt=i=>S&&(i>2?(S.sp||[]).find(s=>s.n===i):S.seats[i]), muteKey=s=>s.uid||'g:'+s.name;
 const muted=i=>{const s=whoAt(i);return !!s&&!s.bot&&(MUTES.has(muteKey(s))||!!s.uid&&!!ACC.u&&(ACC.u.blk||[]).some(b=>b.id===s.uid))};
 /* بی‌صدا کردن فقط در همین گوشی است و کسی از آن خبر نمی‌شود */
@@ -670,7 +676,7 @@ $('roomb').addEventListener('click',async e=>{
 });
 /* کارت پرسش: درخواست تماشاچی برای لیدر، یا پیشنهاد لیدری */
 let card1=''; const cardUi=()=>{
-  let q=null; if(S&&!src.solo){const live=a=>now()-a<R.ASK, g=S.give; if(g&&g.to===S.you&&!WATCH&&live(g.at))q={k:'g'+g.at,s:S.seats[S.lead],x:'giveQ',yes:()=>src.act('take',{y:1},2),no:()=>src.act('take',{y:0},2)};
+  let q=null; if(S&&!src.solo&&!src.near){const live=a=>now()-a<R.ASK, g=S.give; if(g&&g.to===S.you&&!WATCH&&live(g.at))q={k:'g'+g.at,s:S.seats[S.lead],x:'giveQ',yes:()=>src.act('take',{y:1},2),no:()=>src.act('take',{y:0},2)};
     else if(boss()){const s=(S.sp||[]).find(s=>s.q&&live(s.q.at)&&!DONE.has(s.n+'.'+s.q.at));if(s)q={k:s.n+'.'+s.q.at,s,x:s.q.x==='mic'?'qMic':'qSeat',yes:()=>src.act('ans',{n:s.n,y:1},2),no:()=>src.act('ans',{n:s.n,y:0},2)}}
     if(q&&DONE.has(q.k))q=null}
   const k=q?q.k+lang:''; if(k===card1)return; card1=k; $('reqc').hidden=!q; if(!q)return; sfx('pop');
@@ -679,7 +685,7 @@ let card1=''; const cardUi=()=>{
 }; const DONE=new Set(); setInterval(()=>{if(S&&!document.hidden)cardUi()},1000);
 /* خبر آمدن و رفتن تماشاچی، لیدر نو، اجازه صدا */
 function circle(old){
-  if(src.solo||!S.sp)return; const l=S.sp, e=$('eye'), m=mySp();
+  if(src.solo||src.near||!S.sp)return; const l=S.sp, e=$('eye'), m=mySp();
   e.hidden=!(boss()||WATCH||l.length)||S.phase==='lobby'; e.classList.toggle('shut',!S.open&&!l.length); e.querySelector('b').textContent=l.length?fa(l.length):'';
   $('mic').classList.toggle('lk',!!WATCH&&!(m&&m.mic)); document.body.classList.toggle('watch',!!WATCH);
   if(m&&!m.mic&&mic)micOff(true);
@@ -737,7 +743,7 @@ function got(v){
     }
   }
   else if(me&&(me.g||was)){me=null;LS.del('ramji-me');if(!src)screen('login')} /* حساب بسته شده: باز صفحه ورود */
-  if(u&&u.raw)letter(u.raw);
+  if(u&&u.raw)letter(u.raw); NEAR.thumb();
   paint(); if(!$('lobby').hidden&&S)lobbyFriends(); if(!$('card').hidden)befriend();
 }
 /* گوگل برای کسی که عکس ندارد دایره یک‌رنگ با حرف سفید می‌فرستد: همان بار اول شناخته و آواتار به جایش گذاشته می‌شود */
@@ -774,7 +780,7 @@ function paint(){
   const u=ACC.u, lv=myLv(), who=me?R.cleanName(me.name):''; if(!me)return;
   $('home').classList.toggle('guest',!u); document.querySelectorAll('.mytb').forEach(e=>{const s=`/i/table${u?my('tb'):1}.webp`;if(e.getAttribute('src')!==s)e.src=s});
   /* بازی */
-  const s=kept(), on=!!(s&&s.r.phase!=='lobby'); $('solo').querySelector('b').textContent=t(u?on?'pcGo':'pcB':'solo'); $('solo').querySelector('span').textContent=t(on?'soloGo':'soloP');
+  const s=kept(), on=!!(s&&s.r.phase!=='lobby'); $('solo').querySelector('b').textContent=t(u?on?'pcGo':'pcB':'solo'); $('solo').querySelector('span').textContent=t(on?'soloGo':'soloP'); $('near').querySelector('b').textContent=t('nrB'); $('near').querySelector('span').textContent=t('nrP');
   html($('myface'),(u?badge(myFace(),lv):myFace())+'<b></b>'); $('myface').lastChild.textContent=who;
   const near=u?u.friends.filter(x=>x.on):[]; picks=picks.filter(id=>near.some(x=>x.id===id));
   [0,1].forEach(k=>{const x=near.find(f=>f.id===picks[k]);html($('p'+(k+1)),x?`<button data-pickf="${x.id}">${face(x.look,x.pic,x.fr)}</button><span></span>`:`<button class="plus" data-seat="1" aria-label="${t('seatE')}">${ico('plus')}</button><span></span>`);$('p'+(k+1)).lastChild.textContent=x?R.cleanName(x.name):t('seatE')});
@@ -907,19 +913,20 @@ if('serviceWorker'in navigator)navigator.serviceWorker.addEventListener('message
 /* ---------- پایان بازی ---------- */
 let winOn=false;
 function winPage(){
-  const pay=S.pay?mapped(S.pay):null, ord=[0,1,2].sort((a,b)=>total[b]-total[a]), pl=R.place(total), m=Math.max(...total), top=[0,1,2].filter(i=>total[i]===m), alone=[1,2].every(p=>CAM(p).bot);
+  const pay=S.pay&&!src.near?mapped(S.pay):null, ord=[0,1,2].sort((a,b)=>total[b]-total[a]), pl=R.place(total), m=Math.max(...total), top=[0,1,2].filter(i=>total[i]===m), alone=[1,2].every(p=>CAM(p).bot);
   let mine0=pay&&pay[0], pcn=0;
   if(src.solo){pcn=[5,2,0][pl[0]];const p=pcs();if(p.at!==S.r.at)LS.set('ramji-pc',{n:p.n+pcn,gm:p.gm+1,wn:p.wn+(pl[0]?0:1),at:S.r.at})}
   const nm=p=>p||WATCH?NAMES[p]:R.cleanName(me.name); $('wtb').src=`/i/table${!src.solo&&S.tb||(ACC.u?my('tb'):1)}.webp`; $('wh').textContent=top.length===1&&!top[0]&&!WATCH?t('winMe'):t('wins',top.map(nm).join(t('and')),top.length>1);
-  $('wp').innerHTML=[ord[1],ord[0],ord[2]].map(p=>{const s=CAM(p),n=pay&&pay[p]?pay[p].n:0;return `<div>${badge(framed(s),pl[p]+1)}<b>${nm(p)}</b><span>${t('score',total[p])}</span>${src.solo?'':`<em>${pay&&pay[p]&&pay[p].uid&&n?t('plusP',n):t('noP')}</em>`}</div>`}).join('');
+  $('wp').innerHTML=[ord[1],ord[0],ord[2]].map(p=>{const s=CAM(p),n=pay&&pay[p]?pay[p].n:0;return `<div>${badge(framed(s),pl[p]+1)}<b>${nm(p)}</b><span>${t('score',total[p])}</span>${src.solo||src.near?'':`<em>${pay&&pay[p]&&pay[p].uid&&n?t('plusP',n):t('noP')}</em>`}</div>`}).join('');
   const w=$('wcard'); w.innerHTML=''; const ln=(k,n)=>n?`<div class="ln"><span>${t(k)}</span><b>+${fa(n)}</b></div>`:'';
   if(src.solo)w.innerHTML=ACC.u?`<div><div class="ln"><span>${t('wPc')}</span><b>+${fa(pcn)}</b></div></div>`:'';
+  else if(src.near)w.innerHTML=`<div>${t('nrWin')}</div>`;
   else if(WATCH)w.innerHTML='';
   else if(!ACC.u)w.innerHTML=`<div>${t('wGuest')}</div>`;
   else if(!pay)w.innerHTML=`<div>${t('wAlone')}</div>`;
   else if(mine0&&mine0.b>=0){const a=R.level(mine0.a),b=R.level(mine0.b),x=mine0; ACC.u.pts=Math.max(ACC.u.pts,x.b);
     w.innerHTML=`<div>${b>a?`<div class="wl">${face(me.look,ACC.u.pic,b)}<div><span>${t('newLv',b)}</span><b>${t('LVN')[b-1]}</b></div></div>`:''}${ln(x.pl?'lnS':'lnW',x.w)}${ln('lnH',x.h)}${ln('lnF',x.f)}${x.c||x.q||x.full?`<div class="cw">${x.c||x.q?`${COINP}<b>+${fa((x.c||0)+(x.q||0))}</b>`:''}<span>${[x.q?`${t('lnQ')} +${fa(x.q)}`:'',x.full?t('capF'):''].filter(Boolean).join(' · ')}</span></div>`:''}${(x.got||[]).map(g=>`<div class="gw"><span>${picD(g.w,g.x)}</span><em>${t('wonG',t('gT')[g.w],nameD(g.x),g.d)}</em></div>`).join('')}<span class="bar"><u style="width:${barOf(x.b)}%"></u></span><div class="ln"><span>${t('pt',x.b)}</span><span>${b<6?t('toGo',R.LV[b]-x.b,t('LVN')[b]):t('topLv')}</span></div>${b>a?`<div class="gw"><span><img src="/i/table${b}.webp" alt=""><img src="/i/back${b}.webp" alt="">${t('gotG')}</span><em>${t('TIT')[b-1]}</em></div>`:''}</div>`}
-  $('win').hidden=false; winOn=true; $('win').scrollTop=0; wsync(); if(ACC.u&&!src.solo)look();
+  $('win').hidden=false; winOn=true; $('win').scrollTop=0; wsync(); if(ACC.u&&!src.solo&&!src.near)look();
 }
 function wsync(){if(!winOn)return;const g=$('go'),b=$('wgo');if(b.textContent!==g.textContent)b.textContent=g.textContent;b.disabled=g.disabled;$('wclk').textContent=$('clock').hidden?'':$('clock').textContent}
 const winOff=()=>{winOn=false;$('win').hidden=true};
@@ -942,7 +949,7 @@ function cardBody(){
   $('cemo').hidden=!to&&!WATCH||!!WATCH; $('cemt').textContent=t('emoTo',n); befriend();
 }
 async function openCard(i){
-  to=i; const s=S&&S.seats[srv(i)]; if(!s)return; const seq=++cd1; facts=s.bot||!s.uid?null:undefined; panel('card',true); $('card').scrollTop=0; cardBody(); if(facts===null)return;
+  to=i; const s=S&&S.seats[srv(i)]; if(!s)return; const seq=++cd1; facts=s.bot||!s.uid?null:undefined; /* در بازی بی‌انترنت آمار از گوشی خودشان آمده */ panel('card',true); $('card').scrollTop=0; if(src.near)facts=src.facts()[srv(i)]||null; cardBody(); if(facts===null||src.near)return;
   if(src.solo){const u=ACC.u;facts=u?{lv:myLv(),ti:my('ti'),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,ch:my('ch'),tb:my('tb')}:null;return cardBody()}
   let f=0; try{const r=await api('/g/card',{method:'POST',headers:{authorization:'Bearer '+src.tok,'content-type':'application/json'},body:JSON.stringify({c:src.id,i:srv(i)})});f=r.ok?await r.json():r.status===404?null:0}catch(e){} if(seq!==cd1||$('card').hidden)return; facts=f; cardBody();
 }
@@ -995,20 +1002,20 @@ async function first(){
   }
   if(!u){if(fl&&ACC.p.length)note(t('aNeed'));return}
   if(toCloud&&ACC.u&&ACC.u.dv&&!src){toCloud=0;go('cloud')} pushSync(); if(fl){const x=fl;fl='';asked(await acc('link',{x}))}
-  if(src&&!src.solo){await until(()=>S);if(src.solo)return;const s=S.seats[S.you];if(s&&s.uid!==u.id)src.act('acc',{})}
+  if(src&&!src.solo&&!src.near){await until(()=>S);if(src.solo)return;const s=S.seats[S.you];if(s&&s.uid!==u.id)src.act('acc',{})}
   else if(!src&&!$('login').hidden){if(inv){const c=inv;inv='';enter('/g/join',{c})}else menu()}
 }
-let seenAt=Date.now(); setInterval(()=>{if(!ACC.u||document.hidden||Date.now()-seenAt<(src&&$('lobby').hidden?60000:20000)-500)return;seenAt=Date.now();if(!(src&&src.solo))look()},5000);
+let seenAt=Date.now(); setInterval(()=>{if(!ACC.u||document.hidden||Date.now()-seenAt<(src&&$('lobby').hidden?60000:20000)-500)return;seenAt=Date.now();if(!(src&&(src.solo||src.near)))look()},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ACC.u&&Date.now()-seenAt>8000){seenAt=Date.now();look()}});
 const CAM=p=>S.seats[srv(p)];
 function lobby(){
   $('seats').innerHTML=[1,0,2].map(p=>{const s=CAM(p);return s?`<div class="${S.lead===srv(p)?'boss':''}">${framed(s)}<span class="crn">${CROWN}</span><b></b>${s.bot||p&&!s.on?`<button class="pc" data-un="${srv(p)}">${t('unpc')}</button>`:''}</div>`:`<div><i class="plus">${ico('plus')}</i><b>${t('empty')}</b><button class="pc" data-pc="${srv(p)}">${t('pc')}</button></div>`}).join('');
   [1,0,2].forEach((p,k)=>{const s=CAM(p);if(s)$('seats').children[k].querySelector('b').textContent=p?nameOf(s):t('you',s.name)});
-  html($('lopt'),S.lead===S.you?swRow('open','openW','openP'):''); const n=S.seats.filter(Boolean).length; $('count').textContent=n<3?t('seated',n):t('fullT'); $('share').hidden=$('link').hidden=n>2; $('lf').hidden=n>2; lobbyFriends();
+  html($('lopt'),S.lead===S.you&&!src.near?swRow('open','openW','openP'):''); const n=S.seats.filter(Boolean).length; $('nadd').hidden=!(src.near&&src.host&&src.room()); if(src.near){$('count').textContent=src.host?n<3?t('seated',n):t('fullT'):t('nrWait');$('share').hidden=$('link').hidden=$('lf').hidden=true;if(!src.host)$('seats').querySelectorAll('.pc').forEach(b=>b.remove());return} $('count').textContent=n<3?t('seated',n):t('fullT'); $('share').hidden=$('link').hidden=n>2; $('lf').hidden=n>2; lobbyFriends();
 }
 async function sit(x){
   if(src)src.stop(); src=x; src.start(); await until(()=>S); if(src!==x)return; /* در این میان بازی دیگری برگزیده شد */
-  if(S.phase==='lobby'&&!src.solo){$('link').textContent=location.host+'/t/'+src.id;screen('lobby');lobby()}
+  if(S.phase==='lobby'&&!src.solo){$('link').textContent=src.near?'':location.host+'/t/'+src.id;screen('lobby');lobby()}
   await until(()=>S.phase!=='lobby');
   document.body.classList.add('play'); $('home').classList.add('bye'); setTimeout(()=>$('home').hidden=true,calm?0:600); [0,1,2].forEach(p=>KEYS[p]=''); people(null);
   for(;;){const id=S.rid;await play();await until(()=>S.rid!==id)}
@@ -1049,6 +1056,213 @@ function speak(l){
   $('fast').innerHTML=t('fast').map(x=>`<button type="button">${x}</button>`).join(''); $('lead').textContent=inv&&!me?t('invitedBy'):''; document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===l)));
   vers(); if(S){people(null);if(!$('lobby').hidden)lobby()}else paint(); if(page==='gifts')gifts(true); if(page==='quest')quest(); if(page==='learn')learn(); if(page==='hist')hist(); if(page==='reps')reps(); if(page==='cloud')cloud(); if(winOn)winPage();
 }
+/* ---------- بازی بدون انترنت با دوستان ----------
+   گوشی میزبان همان موتور بازی را مثل سرور اجرا می‌کند و به هر مهمان فقط آنچه حق دیدنش را دارد می‌فرستد (R.view).
+   اتصال: WebRTC روی همان هات‌سپات یا وای‌فای. مشخصات با دو کد QR رد و بدل می‌شود، پس هیچ سروری در کار نیست */
+const NEAR=(()=>{
+const PROTO=1, DEADT=7000, KEEPN=1800000, SPARES=2, ARTN='ramji-near-1', ALLOW=['emo','msg','next','minus','ready'];
+const el=(tag,x,c)=>{const e=document.createElement(tag);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e}, btn=(x,c,f)=>{const b=el('button',x,'b1 '+c);b.type='button';b.addEventListener('click',f);return b};
+const fill=(...l)=>{$('pairb').replaceChildren(...l.filter(Boolean));$('pair').hidden=false;$('pair').scrollTop=0}, rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>(b%36).toString(36)).join('');
+const myId=()=>{let x=LS.get('ramji-gid');if(typeof x!=='string'||!/^\w{12}$/.test(x)){x=rid(12);LS.set('ramji-gid',x)}return x};
+const saved1=()=>{const x=LS.get('ramji-near');if(x&&x.r&&x.r.phase!=='lobby'&&Math.abs(Date.now()-x.at)<KEEPN)return x;LS.del('ramji-near');return null};
+
+/* ---- کد کوتاه: فقط چیزهای لازم SDP، تا QR درشت و خوانا بماند ---- */
+const b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''), un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const rank=a=>/^\d+\./.test(a)?/^(192\.168|172\.|10\.)/.test(a)?0:1:/\.local~/.test(a)?2:3;
+function code(sdp,k,id){
+  const g=r=>(r.exec(sdp)||[])[1]||'', fp=g(/a=fingerprint:sha-256 ([0-9A-F:]+)/i).split(':').map(h=>parseInt(h,16)), seen=new Set();
+  for(const m of sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gi))seen.add(m[1]+'~'+m[2]);
+  return ['RL1',k,id,g(/a=ice-ufrag:(\S+)/),g(/a=ice-pwd:(\S+)/),b64(fp),[...seen].sort((a,b)=>rank(a)-rank(b)).slice(0,5).join(',')].join('|');
+}
+function parse(s){
+  const p=String(s).split('|'); if(p.length!==7||p[0]!=='RL1'||!/^[oa]$/.test(p[1])||!/^\w{4}$/.test(p[2])||!/^[\w+/=-]{4,256}$/.test(p[3])||!/^[\w+/=-]{22,256}$/.test(p[4])||!/^[\w-]{43}$/.test(p[5]))return null;
+  return {k:p[1],id:p[2],u:p[3],w:p[4],f:p[5],c:p[6].split(',').map(x=>x.split('~')).filter(x=>/^[\w.:-]{3,64}$/.test(x[0])&&+x[1]>0&&+x[1]<65536)};
+}
+const line=([a,p],i)=>`candidate:${i+1} 1 udp ${2122260223-i*1000} ${a} ${p} typ host`;
+const sdpOf=(o,cand)=>['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0','a=ice-ufrag:'+o.u,'a=ice-pwd:'+o.w,'a=fingerprint:sha-256 '+[...un64(o.f)].map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(':'),'a=setup:'+(o.k==='o'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',...(cand?o.c.map((x,i)=>'a='+line(x,i)):[]),''].join('\r\n');
+const draw=s=>{const q=qrcode(0,'L');q.addData(s);q.make();const N=q.getModuleCount(),k=6,c=el('canvas');c.width=c.height=(N+8)*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.width);x.fillStyle='#000';for(let i=0;i<N;i++)for(let j=0;j<N;j++)if(q.isDark(i,j))x.fillRect((j+4)*k,(i+4)*k,k,k);const d=el('div',undefined,'qr');d.append(c);NEAR.code=s;return d};
+let lib=null; const load=()=>lib||(lib=new Promise((ok,no)=>{const s=el('script');s.src='/qr.js';s.onload=ok;s.onerror=()=>{lib=null;no(new Error('qr'))};document.head.append(s)}));
+
+/* ---- دوربین: پیش از ساختن اتصال باز می‌شود؛ با این اجازه مرورگر نشانی واقعی وای‌فای را می‌دهد، نه نام .local ---- */
+let cam=null, reader=0; const shut=()=>{reader++;if(cam)cam.getTracks().forEach(x=>x.stop());cam=null};
+const eye=async()=>{if(cam&&cam.active)return true;try{cam=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});return true}catch(e){return false}};
+function scan(title,want,id,cb){
+  const v=el('video'),s=el('p',t('nrAim')); v.playsInline=true; v.muted=true; v.srcObject=cam; v.play().catch(()=>{}); fill(el('h1',title),v,s);
+  const c=el('canvas'),x=c.getContext('2d',{willReadFrequently:true}),my=++reader;
+  const take1=d=>{const o=parse(d);if(!o||o.k!==want||id&&o.id!==id){s.textContent=t('nrWrong');s.className='bad';return false}reader++;cb(o);return true}; NEAR.read=take1;
+  (function see(){if(my!==reader)return;if(v.videoWidth){const m=Math.min(v.videoWidth,v.videoHeight),k=Math.min(640,m);c.width=c.height=k;x.drawImage(v,(v.videoWidth-m)/2,(v.videoHeight-m)/2,m,m,0,0,k,k);const r=jsQR(x.getImageData(0,0,k,k).data,k,k,{inversionAttempts:'dontInvert'});if(r&&r.data.startsWith('RL1')&&take1(r.data))return}setTimeout(see,120)})();
+}
+
+/* ---- یک اتصال ---- */
+const gathered=pc=>pc.iceGatheringState==='complete'?Promise.resolve():new Promise(r=>{pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&r());setTimeout(r,4000)});
+const newPc=()=>new RTCPeerConnection({iceServers:[]});
+const conn=pc=>({pc,dc:null,at:0,i:-1,gid:'',u:{},ips:[],sp:[],asks:new Map(),in:new Map(),dead:false});
+const put=(p,o)=>{if(!p||!p.dc||p.dc.readyState!=='open')return false;try{p.dc.send(JSON.stringify(o));return true}catch(e){return false}};
+const kill=p=>{if(!p||p.dead)return;p.dead=true;clearTimeout(p.to);p.sp.forEach(s=>s.pc.close());p.pc.close()};
+const live=p=>!!p&&!p.dead&&!!p.dc&&p.dc.readyState==='open'&&Date.now()-p.at<DEADT;
+function wire(p,dc,hear,up){
+  p.dc=dc; const go1=()=>{if(p.dead||p.up)return;p.up=true;p.at=Date.now();clearTimeout(p.to);up(p)}; dc.onopen=go1; if(dc.readyState==='open')go1();
+  dc.onmessage=e=>{if(p.dead||typeof e.data!=='string'||e.data.length>200000)return;let d;try{d=JSON.parse(e.data)}catch(x){return}if(!d||typeof d!=='object')return;p.at=Date.now();try{if(!pics(p,d))hear(p,d)}catch(x){console.error(x)}};
+}
+
+/* ---- تصویرهای ویژه (چوکی، قالب، میز) که گوشی دیگر ندارد: بی‌انترنت، از گوشی به گوشی ---- */
+const ART1=/^\/i\/(chair|frame|tall|back|table)([1-9]|1[0-2])\.webp$/, artOk=l=>Array.isArray(l)?[...new Set(l.filter(u=>typeof u==='string'&&ART1.test(u)))].slice(0,20):[];
+const have=async u=>{try{return await caches.match(u,{ignoreVary:true})}catch(e){return undefined}};
+const artOf=(s,lead)=>s&&!s.bot?artOk([s.ch&&`/i/chair${s.ch}.webp`,s.fr&&`/i/frame${s.fr}.webp`,s.tb&&`/i/table${s.tb}.webp`,...(lead?[`/i/tall${s.tb||1}.webp`,`/i/back${s.bk||1}.webp`]:[])]):[];
+async function ask(p,l){ /* آنچه ندارم می‌خواهم؛ حداکثر ۶ ثانیه */
+  const miss=[]; for(const u of artOk(l))if(!await have(u))miss.push(u); if(!miss.length)return;
+  await Promise.all(miss.map(u=>new Promise(r=>{p.asks.set(u,r);setTimeout(()=>{p.asks.delete(u);r()},6000);if(!put(p,{k:'want',u}))r()})));
+}
+function pics(p,d){
+  if(d.k==='want'){if(ART1.test(d.u))(async()=>{const r=await have(d.u);if(!r)return put(p,{k:'img',u:d.u,of:0});const b=new Uint8Array(await r.arrayBuffer()),N=12000,of=Math.ceil(b.length/N);for(let i=0;i<of;i++){while(p.dc&&p.dc.bufferedAmount>1e6)await wait(20);if(!put(p,{k:'img',u:d.u,n:i,of,b:b64(b.subarray(i*N,i*N+N))}))return}})();return true}
+  if(d.k!=='img')return false; const done=p.asks.get(d.u); if(!done)return true; if(!d.of||d.of>60){p.asks.delete(d.u);done();return true}
+  const l=p.in.get(d.u)||[]; p.in.set(d.u,l); if(typeof d.b==='string'&&Number.isInteger(d.n)&&d.n>=0&&d.n<d.of)l[d.n]=un64(d.b);
+  if(Object.keys(l).length===d.of){p.in.delete(d.u);const b=new Blob(l,{type:'image/webp'});createImageBitmap(b).then(()=>caches.open(ARTN)).then(c=>c.put(d.u,new Response(b,{headers:{'Content-Type':'image/webp'}}))).catch(()=>{}).then(()=>{p.asks.delete(d.u);done()})}
+  return true;
+}
+
+/* ---- خود من و آنچه از گوشی دیگر پذیرفته می‌شود (همه چیز بررسی می‌شود) ---- */
+const PIC=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]{20,24000}$/, int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b?x:0;
+const mine1=()=>{const u=ACC.u,w=u&&LS.get('ramji-thumb');return {name:R.cleanName(me.name),look:me.look,...(u?{pic:u.pic&&w&&w.id===u.pic?w.d:'',fr:my('fr'),ch:my('ch'),tb:my('tb'),bk:my('bk'),ti:my('ti'),lv:myLv(),f:{lv:myLv(),ti:my('ti'),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,ch:my('ch'),tb:my('tb')}}:{})}};
+const cleanF=f=>f&&typeof f==='object'?{lv:int(f.lv,1,6)||1,ti:int(f.ti,1,6)||1,pts:int(f.pts,0,1e9),gm:int(f.gm,0,1e9),wn:int(f.wn,0,1e9),hm:int(f.hm,0,1e9),ch:int(f.ch,1,12)||1,tb:int(f.tb,1,12)||1}:null;
+const cleanS=s=>({name:R.cleanName(s.name),look:int(s.look,0,R.LOOKS-1),pic:PIC.test(s.pic)?s.pic:'',lv:int(s.lv,1,6),fr:int(s.fr,1,12),ch:int(s.ch,1,12),tb:int(s.tb,1,12),bk:int(s.bk,1,12),ti:int(s.ti,1,6)});
+function cleanV(v){
+  if(!v||typeof v!=='object'||!Array.isArray(v.seats)||v.seats.length!==3||!v.log||!Array.isArray(v.log.l)||!Array.isArray(v.ev))return null;
+  v.seats=v.seats.map(s=>s&&{...cleanS(s),bot:int(s.bot,1,3),uid:'',mic:0,on:s.on?1:0}); v.tb=int(v.tb,1,12)||1; v.bk=int(v.bk,1,12)||1; v.sp=[]; delete v.me; delete v.give; delete v.pay;
+  v.ev=v.ev.filter(e=>e&&int(e.f,0,2)===e.f&&(e.k==='m'?typeof e.x==='string':e.k==='e'&&R.FACES.includes(e.x))).map(e=>e.k==='m'?{...e,x:R.clean(e.x).slice(0,240)}:e); return v;
+}
+
+/* ---- میزبان ---- */
+let H=null, pend=null;
+function table(x){
+  const r=x?x.r:R.room(), ps=[null,null,null]; let ver=x?x.ver+1000:1, timer=0, last=Date.now(), over=false;
+  const shift=(d)=>{for(const k of ['startAt','roundAt','buildEnd','showAt','restEnd'])if(r[k])r[k]+=d;r.bot=r.bot.map(b=>b&&b+d);if(r.gone)r.gone=r.gone.map(b=>b&&b+d)};
+  const m0=mine1(), {f,...w}=m0;
+  if(x){shift(Math.max(0,Date.now()-x.at));Object.assign(r.seats[0],{pic:'',fr:0,ch:0},w);R.wake(r,Date.now())} else{r.id=rid(8);r.ids=[myId(),'',''];r.facts=[null,null,null];r.lead=0;R.sit(r,0,{...w,want:w.look,fix:1})}
+  r.facts[0]=cleanF(f);
+  const on=()=>[1,live(ps[1])?1:0,live(ps[2])?1:0], save=()=>{if(!over)LS.set('ramji-near',{at:Date.now(),ver,r})};
+  const push=()=>{ver++;r.firstAt=0;r.owe=[];save();const o=on(),n=Date.now(),k=ver+'.1';ps.forEach((p,i)=>{if(p&&live(p)&&put(p,{k:'v',v:{k,...R.view(r,i,n,{...p.u,on:o})}}))p.u={g:r.g,n:r.log.length,m:r.evn}});take({k,...R.view(r,0,n,{g:G,n:L.length,m:Math.max(0,M),on:o})})};
+  let was='';
+  const run=()=>{
+    clearTimeout(timer); if(over)return; const n=Date.now(); if(n-last>9000)shift(n-last-1000); last=n; /* گوشی میزبان خواب بود: ساعت بازی هم خواب بوده */
+    const o=on(), a=R.watch(r,o,n), b=R.advance(r,n), k=o.join(); if(a||b||k!==was){was=k;push()}
+    timer=setTimeout(run,Math.max(60,Math.min(1000,(R.due(r)||n+1000)-Date.now())));
+  };
+  const sendF=()=>ps.forEach(p=>put(p,{k:'f',l:r.facts}));
+  /* جای کسی که می‌آید: جای خودش، جای خالی، یا جای کامپیوتر */
+  const place=g=>{const i=r.ids.indexOf(g,1);if(i>0)return i;const e=[1,2].find(i=>!r.seats[i]);if(e)return e;return [1,2].find(i=>r.seats[i].bot&&!r.ids[i])||[1,2].find(i=>r.seats[i].bot)||-1};
+  const seat=(i,w,n)=>{const old=r.seats[i];if(old&&!old.bot){Object.assign(old,w);return}r.seats[i]=null;if(r.gone)r.gone[i]=0;r.bot[i]=0;R.sit(r,i,{...w,want:w.look,fix:1});R.seated(r,n)};
+  async function admit(p,d){
+    if(d.p!==PROTO){put(p,{k:'no',e:'nrOld'});return setTimeout(()=>kill(p),800)}
+    if(typeof d.gid!=='string'||!/^\w{12}$/.test(d.gid)||d.gid===r.ids[0]||!d.who||typeof d.who!=='object')return kill(p);
+    const w=cleanS(d.who), i=place(d.gid); if(!w.name||i<0){put(p,{k:'no',e:'nrFull'});return setTimeout(()=>kill(p),800)}
+    p.gid=d.gid; p.who=w; r.ids[i]=d.gid; if(ps[i]&&ps[i]!==p)kill(ps[i]); ps[i]=p; p.i=i; p.ok=false; r.facts[i]=cleanF(d.who.f);
+    const pics1=artOf(w); await ask(p,pics1); await Promise.all(ps.filter(q=>q&&q!==p&&q.ok&&live(q)).map(q=>new Promise(o=>{q.more=o;setTimeout(o,5000);if(!put(q,{k:'more',l:pics1}))o()})));
+    if(p.dead||over)return; const u=d.u||{}; p.u={g:int(u.g,0,1e9),n:int(u.n,0,1e6),m:int(u.m,0,1e9)}; seat(i,w,Date.now());
+    if(!put(p,{k:'ok',id:r.id,f:r.facts,l:r.seats.flatMap((s,j)=>j===i?[]:artOf(s,!j))}))return; p.ok=true; sendF(); if(p===pend||pend&&pend.dead){pend=null} shut(); if(!$('pair').hidden)$('pair').hidden=true; toast1(t('nrIn',w.name)); push(); run(); spares(p);
+  }
+  function hear(p,d){
+    if(d.k==='hi')return void admit(p,d); if(p.i<0||ps[p.i]!==p)return; const i=p.i,n=Date.now();
+    if(d.k==='got'){if(p.more)p.more();return}
+    if(d.k==='sa'){const s=p.sp.find(s=>s.id===d.id);if(s&&typeof d.s==='string')s.a=d.s;return}
+    if(!p.ok)return; if(r.seats[i]&&r.seats[i].bot){seat(i,p.who,n);push()} /* بیشتر از دو دقیقه نبود و کامپیوتر جایش را گرفته بود */
+    if(d.k==='bye'){p.ok=false;ps[i]=null;r.ids[i]='';r.facts[i]=null;R.act(r,i,'leave',{},n);setTimeout(()=>kill(p),500);sendF();push();return run()}
+    if(d.k==='a'){const e=ALLOW.includes(d.a)?R.act(r,i,d.a,d.d,n):'bad';if(!e){push();run()}put(p,{k:'r',n:d.n,e})}
+  }
+  /* یدک: تا اتصال برقرار است، مشخصات دو اتصال دیگر رد و بدل می‌شود. اگر این یکی قطع شد، بی‌کد دوباره وصل می‌شود */
+  async function spares(p){
+    while(p.sp.length<SPARES&&live(p)&&!over){const pc=newPc(),dc=pc.createDataChannel('r'),s={id:rid(4),pc,dc};p.sp.push(s);try{await pc.setLocalDescription(await pc.createOffer());await gathered(pc);put(p,{k:'so',id:s.id,s:pc.localDescription.sdp})}catch(e){pc.close();return}}
+  }
+  function rescue(p){
+    const s=p.sp.find(s=>s.a); if(!s||p.next&&Date.now()-p.next<25000)return; p.next=Date.now(); p.sp=p.sp.filter(x=>x!==s); if(p.try1)kill(p.try1);
+    const n=p.try1=conn(s.pc); n.ips=p.ips; wire(n,s.dc,hear,()=>{});
+    const a=s.a.replace(/(a=candidate:\S+ \d+ udp \d+ )(\S+\.local)( )/gi,(m,x,h,z)=>x+(p.ips[0]||h)+z); s.pc.setRemoteDescription({type:'answer',sdp:a}).catch(()=>{});
+  }
+  const beat=setInterval(()=>{ps.forEach(p=>{if(!p)return;put(p,{k:'h'});if(!live(p)&&!p.dead)rescue(p)})},2000);
+  addEventListener('pagehide',save);
+  return {id:r.id,near:true,host:true,r,hear,facts:()=>r.facts,names:()=>[1,2].filter(i=>r.seats[i]&&!r.seats[i].bot&&!live(ps[i])).map(i=>R.cleanName(r.seats[i].name)),
+    room:()=>[1,2].some(i=>!r.seats[i]||r.seats[i].bot||!live(ps[i])),fix:()=>invite(),start(){push();run()},stop(){clearTimeout(timer)},
+    quit(){over=true;clearInterval(beat);LS.del('ramji-near');ps.forEach(p=>put(p,{k:'end'}))},
+    async act(a,d){const e=R.act(r,0,a,d,Date.now());if(!e){if(a==='unbot'){const p=ps[d.i|0];ps[d.i|0]=null;r.ids[d.i|0]='';r.facts[d.i|0]=null;kill(p)}push();run()}return e}};
+}
+const toast1=x=>(document.body.classList.contains('play')?toast:note)(x);
+async function ready1(){try{await load()}catch(e){stop1();note(t('nrNeed'));return false} if(!await eye()){askCam();return false} return true}
+const askCam=()=>fill(el('h1',t('nrCamH')),el('p',t('nrCam')),btn(t('nrAgain'),'gold',()=>src&&src.near?src.fix():home()));
+async function host(x){
+  if(going)return; if(!await ready1())return; if(going)return shut(); going=true; H=table(x); sit(H); invite();
+}
+async function invite(){
+  if(!H||!await ready1())return; if(pend)kill(pend); const p=pend=conn(newPc()), id=rid(4); wire(p,p.pc.createDataChannel('r'),H.hear,()=>fill(el('h1',t('nrCon'))));
+  await p.pc.setLocalDescription(await p.pc.createOffer()); await gathered(p.pc); if(p!==pend||p.dead||!cam)return;
+  fill(el('h1',t('nrH1')),draw(code(p.pc.localDescription.sdp,'o',id)),el('p',t('nrH1p')),btn(t('nrScan'),'gold',()=>scan(t('nrH2'),'a',id,async o=>{
+    fill(el('h1',t('nrCon'))); p.ips=o.c.map(x=>x[0]).filter(a=>/^\d+\./.test(a)); p.to=setTimeout(()=>{if(!p.up)failed(p)},30000);
+    try{await p.pc.setRemoteDescription({type:'answer',sdp:sdpOf(o,true)})}catch(e){failed(p)}
+  })));
+}
+function failed(p){if(p!==pend)return;kill(p);pend=null;shut();fill(el('h1',t('nrFail')),el('p',t('nrFailP')),btn(t('nrAgain'),'gold',()=>src&&src.near?src.fix():home()))}
+
+/* ---- مهمان ---- */
+let link=null, guest=null, buf=[];
+function guestT(id){
+  let n=0; const wait1=new Map();
+  return {id,near:true,host:false,wait1,F:[null,null,null],facts(){return this.F},names:()=>live(link)?[]:[R.cleanName((S&&S.seats[0]||{}).name||'')],fix:()=>join(),start(){buf.forEach(take);buf=[]},stop(){},quit(){put(link,{k:'bye'})},
+    act(a,d){return new Promise(ok=>{const k=++n;wait1.set(k,ok);setTimeout(()=>{if(wait1.delete(k))ok('net')},5000);if(!put(link,{k:'a',n:k,a,d})){wait1.delete(k);setTimeout(()=>ok('net'),300)}})}};
+}
+const hi=p=>{const w=mine1();put(p,{k:'hi',p:PROTO,gid:myId(),who:w,u:guest&&S?{g:G,n:L.length,m:Math.max(0,M)}:{}})};
+const bye=e=>{LS.set('ramji-say',e);shut();setTimeout(()=>location.replace('/'),100)};
+async function hearG(p,d){
+  if(d.k==='no'){kill(p);if(guest)return;pend=null;shut();fill(el('h1',t('nrFail')),el('p',t(['nrOld','nrFull'].includes(d.e)?d.e:'nrFailP')),btn(t('nrAgain'),'gold',home));return}
+  if(d.k==='ok'){
+    if(typeof d.id!=='string'||!/^\w{8}$/.test(d.id))return kill(p); if(guest&&guest.id!==d.id){kill(p);LS.set('ramji-say','nrOther');return location.replace('/')}
+    if(link&&link!==p)kill(link); link=p; pend=null; spare1=spare1.filter(q=>q!==p); p.wait=[]; await ask(p,d.l); const f=Array.isArray(d.f)?[0,1,2].map(i=>cleanF(d.f[i])):[null,null,null], first=!guest;
+    if(first){if(going)return kill(p);going=true;guest=guestT(d.id)} guest.F=f; const l=p.wait; p.wait=null; if(first){buf=l;sit(guest)}else l.forEach(take);
+    shut(); $('pair').hidden=true; setInterval1(); return;
+  }
+  if(d.k==='so'&&typeof d.s==='string'){ /* یدک: بدون نشانی میزبان می‌ماند تا روزی که او سراغش بیاید */
+    const pc=newPc(), q=conn(pc); pc.ondatachannel=e=>wire(q,e.channel,hearG,hi); 
+    try{await pc.setRemoteDescription({type:'offer',sdp:d.s.replace(/a=candidate:.*\r\n/g,'')});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);put(p,{k:'sa',id:d.id,s:pc.localDescription.sdp})}catch(e){} spare1.push(q); while(spare1.length>4)kill(spare1.shift()); return;
+  }
+  if(p!==link)return;
+  if(d.k==='v'){const v=cleanV(d.v);if(!v)return;if(p.wait)return void p.wait.push(v);if(guest)take(v);return}
+  if(d.k==='r'&&guest){const f=guest.wait1.get(d.n);if(f){guest.wait1.delete(d.n);f(typeof d.e==='string'?d.e:'')}return}
+  if(d.k==='f'&&guest&&Array.isArray(d.l)){guest.F=[0,1,2].map(i=>cleanF(d.l[i]));return}
+  if(d.k==='more'){await ask(p,d.l);put(p,{k:'got'});return}
+  if(d.k==='end')bye('nrEnd');
+}
+let spare1=[], beat1=0; const setInterval1=()=>{if(!beat1)beat1=setInterval(()=>put(link,{k:'h'}),2000)};
+async function join(){
+  if(going&&!guest||!await ready1())return;
+  scan(t('nrG1'),'o','',async o=>{
+    if(pend)kill(pend); const p=pend=conn(newPc()); p.pc.ondatachannel=e=>wire(p,e.channel,hearG,q=>{fill(el('h1',t('nrCon')));hi(q)}); fill(el('h1',t('nrPrep')));
+    try{await p.pc.setRemoteDescription({type:'offer',sdp:sdpOf(o,false)});await p.pc.setLocalDescription(await p.pc.createAnswer());await gathered(p.pc)}catch(e){return failed(p)}
+    if(p!==pend)return; fill(el('h1',t('nrG2')),draw(code(p.pc.localDescription.sdp,'a',o.id)),el('p',t('nrG2p')));
+    /* نشانی میزبان دیرتر داده می‌شود، چون جستجو پیش از خواندن کد دوم تمام می‌شود */
+    p.to=setTimeout(()=>{if(!p.up)o.c.forEach((x,i)=>p.pc.addIceCandidate({candidate:line(x,i),sdpMid:'0'}).catch(()=>{}))},12000);
+  });
+}
+
+/* ---- صفحه آغاز ---- */
+function stop1(){shut();if(pend){kill(pend);pend=null}$('pair').hidden=true}
+function home(){
+  shut(); const x=saved1(), o=el('ol'); t('nrSteps').forEach(s=>o.append(el('li',s)));
+  const names=x?x.r.seats.slice(1).filter(s=>s&&!s.bot).map(s=>R.cleanName(s.name)).join(t('and')):'', ok=navigator.serviceWorker&&navigator.serviceWorker.controller;
+  fill(el('h1',t('nrB')),ok?null:el('p',t('nrNeed'),'bad'),o,x?btn(names?t('nrGo',names):t('nrGo0'),'gold',()=>host(x)):null,btn(t('nrHost'),x?'teal':'gold',()=>{LS.del('ramji-near');host()}),btn(t('nrGuest'),'teal',join),el('p',t('nrNo'),'sm')); load().catch(()=>{});
+}
+$('pairx').addEventListener('click',stop1); $('near').addEventListener('click',()=>{if(!going)home()});
+$('nadd').addEventListener('click',()=>H&&H.fix()); $('nadd2').addEventListener('click',()=>{$('list').hidden=true;if(H)H.fix()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cam&&!src)stop1()});
+/* نوار بالا: چه کسی قطع است، و دکمه وصل دوباره */
+let barAt=0; setInterval(()=>{if(!src||!src.near)return; const l=S?src.names():[], n=$('net'); if(!l.length){barAt=0;n.hidden=true}else{barAt=barAt||Date.now();n.firstChild.textContent=t(src.host?'nrOff':'nrOffH',l.join(t('and')));$('netpc').textContent=t('nrRe');n.hidden=Date.now()-barAt<4000||!$('pair').hidden} $('nadd2').hidden=!(src.host&&src.room())},1000);
+/* عکس خودم برای وقت بی‌انترنتی، کوچک و در گوشی خودم */
+async function thumb(){
+  const u=ACC.u, w=LS.get('ramji-thumb'); if(!u||!u.pic){if(w)LS.del('ramji-thumb');return} if(w&&w.id===u.pic||thumb.on)return; thumb.on=true;
+  try{const m=new Image();m.src='/g/p/'+u.pic;await m.decode();const n=120,c=el('canvas');c.width=c.height=n;const k=Math.min(m.naturalWidth,m.naturalHeight);c.getContext('2d').drawImage(m,(m.naturalWidth-k)/2,(m.naturalHeight-k)/2,k,k,0,0,n,n);const d=c.toDataURL('image/jpeg',.8);if(PIC.test(d))LS.set('ramji-thumb',{id:u.pic,d})}catch(e){} thumb.on=false;
+}
+try{caches.delete(ARTN)}catch(e){}
+window.nearTest={read:x=>NEAR.read(x),drop(){if(link)link.pc.close()}}; /* برای آزمایش‌ها */
+return {home,thumb,code:'',read:null};
+})();
+
 /* شروع: نام یک بار پرسیده می‌شود؛ میز باز و بازی نیمه‌کاره خودش برمی‌گردد */
 if(me&&!(typeof me.name==='string'&&R.cleanName(me.name)))me=null;
 const saved=LS.get('ramji-table'), said=LS.get('ramji-say'); LS.del('ramji-say');
@@ -1073,12 +1287,12 @@ const canOpen=()=>navigator.onLine!==false||!!(navigator.serviceWorker&&navigato
 /* پرسش: قطع شد -> صبر، کامپیوتر، خروج. انترنت برگشت -> میز، کامپیوتر، خروج */
 let asking2='', waits=false, told=false;
 function choose(k){asking2=k;$('ask').hidden=!k;if(!k)return;$('askh').textContent=t(k==='lost'?'lostH':'netBack');$('askp').textContent=t(k==='lost'?'lostP':'backQ');$('ask1').textContent=t(k==='lost'?'askWait':'askBack');$('ask2').textContent=t(k==='lost'?'askPc':'askStay');$('ask1').focus({preventScroll:true})}
-$('netpc').addEventListener('click',()=>choose('lost'));
+$('netpc').addEventListener('click',()=>src&&src.near?src.fix():choose('lost'));
 $('ask1').addEventListener('click',()=>{const k=asking2;choose('');if(k==='lost')waits=true;else location.replace('/')});
 $('ask2').addEventListener('click',()=>{const k=asking2;choose('');if(k!=='lost')return;if(!S){going=true;return sit(solo())}if(!canOpen())return toast(t('netE'));LS.set('ramji-alone',1);location.replace('/')});
 $('ask3').addEventListener('click',()=>{choose('');quitTable(LS.get('ramji-table'));flush();if(src.solo)return;src.stop();if(S&&canOpen())return location.replace('/');src=null;menu()});
 setInterval(async()=>{
-  if(document.hidden||!src)return;
+  if(document.hidden||!src||src.near)return;
   if(!src.solo){if(!lostAt){waits=false;if(asking2==='lost')choose('')}else if(!waits&&!asking2&&!going&&!WATCH&&Date.now()-lostAt>7000)choose('lost');return}
   const x=LS.get('ramji-table'); if(!x||told||navigator.onLine===false||Date.now()-tried<20000)return; tried=Date.now();
   try{const r=await api(`/g/s?c=${x.c}&k=&g=0&n=0&m=0`,{headers:{authorization:'Bearer '+x.t}});if(r.status===404||r.status===403){const v=await r.json();LS.del('ramji-table');toast(t(v.e==='out'?'out':'gone'));return}if(r.ok&&!told){told=true;choose('back')}}catch(e){}
@@ -1089,11 +1303,11 @@ const mineT=me&&saved&&saved.c&&saved.t&&(!inv||inv===saved.c);
 if(me&&(alone||mineT&&navigator.onLine===false)){inv='';going=true;if(!alone)toast(t('offMode'));sit(solo())}
 else if(mineT){inv='';lostAt=Date.now()-3500;resume();setTimeout(()=>{if(!S&&!going&&src)menu()},1500)}
 else if(!me)screen('login');
-else{menu();if(inv){const c=inv;inv='';enter('/g/join',{c})}}
+else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEAR.home()}if(inv){const c=inv;inv='';enter('/g/join',{c})}}
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.5', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.6', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator){

@@ -68,8 +68,11 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - Restore: download the file, `gunzip` it into `~/ramji-data/backup/`, then `node restore.js NAME.db`. Players sign in once more and turn alerts on again.
 - Test: `node test/drive.js`.
 
-## 2.5: player card, messages at the photo, no-internet trial
+## 2.5 and 2.6: player card, messages at the photo, play without internet
 
 - Tapping a player opens a card (`/g/card`, only for people at the same table): level, points, games, wins, losses, hammers, active table and active chair, friend request, emoji. Opened chairs are listed only if the player turned it on in Me. Coins and account numbers are never sent.
-- `/lan` is a trial page only: it checks whether phones on one hotspot connect directly (WebRTC, the connection data goes through two QR codes, no server). The game does not run on it yet. Only this page may use the camera.
-- Tests: `node test/player-card.js fa|en`, `node test/no-internet.js [seconds the guest waits]`.
+- "Friends, no internet" in the menu: phones on one hotspot or Wi-Fi connect directly (WebRTC data channel). The connection data goes through two QR codes, so no server is involved. The host's phone runs the same `engine.js` as the server and sends each guest only its own view (`R.view`).
+- A broken link is repaired with connection data exchanged in advance; if that fails, or a phone was reloaded, a new code brings the player back to the same seat. The host can continue a table for 30 minutes after closing the app. If a phone sleeps, the game clock on the host waits with it.
+- Special chairs, frames and tables that a phone does not have come from the owner's phone. These games give no points or coins.
+- `public/qr.js` holds jsQR 1.4.0 (Apache-2.0) and qrcode-generator 2.0.4 (MIT), minified.
+- Tests: `node test/player-card.js fa|en`, `node test/no-internet.js fa|en`, `node test/no-internet-2.js fa|en`.

@@ -18,7 +18,7 @@
 <div class="seat" id="s0"></div><div class="seat" id="s1"></div><div class="seat" id="s2"></div>
 <div id="msg" aria-live="polite"></div>
 <button id="open" aria-haspopup="dialog" data-t="scores"></button>
-<div id="list" role="dialog" aria-modal="true" aria-labelledby="lh" hidden><div id="sheet"><h2 id="lh" data-t="listT"></h2><p data-t="listP"></p><div class="ro hd"><span></span><span id="h0"></span><span id="h1"></span><span id="h2"></span></div><div id="rows"></div><div class="ro sum" id="sum"></div><footer><button id="shut" data-t="close"></button><button id="quit" data-t="quit"></button></footer></div></div>
+<div id="list" role="dialog" aria-modal="true" aria-labelledby="lh" hidden><div id="sheet"><h2 id="lh" data-t="listT"></h2><p data-t="listP"></p><div class="ro hd"><span></span><span id="h0"></span><span id="h1"></span><span id="h2"></span></div><div id="rows"></div><div class="ro sum" id="sum"></div><footer><button id="nadd2" data-t="nrAdd" hidden></button><button id="shut" data-t="close"></button><button id="quit" data-t="quit"></button></footer></div></div>
 <div id="clock" role="timer" data-a="time" hidden></div>
 <div id="trays"></div>
 <div id="pts"></div>
@@ -38,7 +38,7 @@
 <p id="backs" role="status" data-t="backP" hidden></p><div id="invs"></div>
 <section id="onl" hidden><div class="hh"><h2 data-t="onlH"></h2><small data-t="onlP"></small></div><div id="onlr"></div></section>
 <button id="mis" data-go="quest" hidden></button>
-<div id="acts"><button class="bx gold" id="create"><b></b><span></span></button><button class="bx teal" id="solo"><i class="bots"><img src="/i/ava13.webp" alt=""><img src="/i/ava14.webp" alt=""></i><b></b><span></span></button></div></div>
+<div id="acts"><button class="bx gold" id="create"><b></b><span></span></button><button class="bx teal" id="solo"><i class="bots"><img src="/i/ava13.webp" alt=""><img src="/i/ava14.webp" alt=""></i><b></b><span></span></button><button class="bx teal" id="near"><i data-i="two"></i><b></b><span></span></button></div></div>
 
 <div id="friends" class="pg tab" hidden><header><h1 data-t="aFriends"></h1><button class="pill gold" id="alink"><i data-i="link"></i><span data-t="fLink"></span></button></header>
 <form id="ffind"><i data-i="find"></i><input id="fpid" type="text" inputmode="numeric" enterkeyhint="search" maxlength="12" autocomplete="off" data-p="fFindP" data-a="fFindP"><button class="pill" data-t="aFindB"></button></form><div id="fres" aria-live="polite"></div><bdi id="alinkt" dir="ltr" hidden></bdi>
@@ -68,13 +68,13 @@
 <div id="prof" class="pg" hidden><button class="bk" data-back="friends" data-a="aMenu"><i data-i="fwd"></i></button><div class="hero sm"><div class="in"><img class="tb" id="ptb" alt=""></div></div><div id="pbody"></div></div>
 
 <div id="lobby" class="pg" hidden><div class="hero lb"><div class="in"><img class="tb mytb" alt=""><h1 data-t="tableT" style="top:18px"></h1><div id="seats"></div><b id="count" aria-live="polite"></b></div></div>
-<button class="bx gold" id="share"><b data-t="share"></b><span data-t="shareP"></span></button><bdi id="link" dir="ltr"></bdi><div id="lopt"></div><div id="lf"></div><button class="b1 line" id="away" data-t="quit"></button></div>
+<button class="bx gold" id="share"><b data-t="share"></b><span data-t="shareP"></span></button><bdi id="link" dir="ltr"></bdi><button class="b1 gold" id="nadd" data-t="nrAdd" hidden></button><div id="lopt"></div><div id="lf"></div><button class="b1 line" id="away" data-t="quit"></button></div>
 <nav id="nav" hidden><button data-go="menu"><i data-i="cards"></i><span data-t="nGame"></span></button><button data-go="friends"><i data-i="two"></i><span data-t="aFriends"></span><b hidden></b></button><button data-go="acct" id="toacc"><i data-i="me"></i><span data-t="nMe"></span></button></nav>
 <p id="note" role="status" hidden></p>
 </section>
 <section id="win" role="dialog" aria-modal="true" aria-labelledby="wh" hidden><div class="pg"><div class="hero wn"><div class="in"><img class="tb" id="wtb" alt=""><h1 id="wh" style="top:18px"></h1><div id="wp"></div></div></div><div id="wcard"></div><div class="wb"><button class="b1 white" id="wgo"></button><button class="b1 teal" id="wmenu" data-t="wMenu"></button></div><p id="wclk"></p></div></section>
 <div id="net" role="status" hidden><span data-t="lost"></span><button id="netpc" data-t="opts"></button></div><div id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askh" aria-describedby="askp" hidden><div><h2 id="askh"></h2><p id="askp"></p><button class="gold" id="ask1"></button><button id="ask2"></button><button id="ask3" data-t="askOut"></button></div></div>
-<div id="reqc" role="alertdialog" hidden></div><section class="pan" id="card" role="dialog" data-a="prof1" hidden><button class="x" data-a="close">✕</button><div id="cbody"></div><div id="cemo"><h3 id="cemt"></h3><div id="cfaces"></div></div><div id="cact"></div></section><section class="pan" id="rep" role="dialog" data-a="repB" hidden><header><h2></h2><button class="x" data-t="close"></button></header><div id="repb"></div></section><section class="pan" id="room" role="dialog" data-a="seatT" hidden><header><h2 data-t="seatT"></h2><button class="x" data-t="close"></button></header><div id="roomb"></div></section>
+<section id="pair" role="dialog" aria-modal="true" data-a="nrB" hidden><button class="x" id="pairx" data-a="close">✕</button><div id="pairb"></div></section><div id="reqc" role="alertdialog" hidden></div><section class="pan" id="card" role="dialog" data-a="prof1" hidden><button class="x" data-a="close">✕</button><div id="cbody"></div><div id="cemo"><h3 id="cemt"></h3><div id="cfaces"></div></div><div id="cact"></div></section><section class="pan" id="rep" role="dialog" data-a="repB" hidden><header><h2></h2><button class="x" data-t="close"></button></header><div id="repb"></div></section><section class="pan" id="room" role="dialog" data-a="seatT" hidden><header><h2 data-t="seatT"></h2><button class="x" data-t="close"></button></header><div id="roomb"></div></section>
 <section class="pan" id="emo" role="dialog" data-a="emoji" hidden><header><h2 data-t="emojiFor"></h2><button class="x" data-t="close"></button></header><div id="who"></div><div id="faces"></div></section>
 <section class="pan" id="talk" role="dialog" data-a="msgs" hidden><header><h2 data-t="msgs"></h2><button class="x" data-t="close"></button></header><div id="msgs" aria-live="polite"></div><div id="fast"></div><form id="form"><input id="text" maxlength="120" autocomplete="off" data-p="write" data-a="write"><button data-t="send"></button></form></section>
 </body>
