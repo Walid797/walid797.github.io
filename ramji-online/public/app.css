@@ -265,3 +265,4 @@ body:not(.play) #stage{visibility:hidden}
 #sheet footer{flex-wrap:wrap}#sheet #nadd2{flex:1 0 100%;background:#04161c;color:var(--champ)}#sheet #nadd2[hidden]{display:none}
 #home .b1.gold{position:relative;overflow:hidden}#acts #create{min-height:78px}#acts #solo,#acts #near,.guest #acts #solo{flex-direction:row;min-height:66px;padding:8px 12px;gap:10px;text-align:start;justify-content:center}#acts #solo b,#acts #near b,.guest #acts #solo b{font-size:15px;line-height:1.35}#near i svg{width:30px;height:30px}#acts .bots{display:flex;flex:none}#acts .bots img{width:30px;height:30px}
 .guest #acts #solo{flex-wrap:nowrap}
+.lens{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.lens:empty{display:none}.lens.wait{opacity:.5}#pair .lens button{min-height:46px;min-width:76px;padding:0 16px;border:0;border-radius:23px;background:#0d4453;color:var(--pearl);font-size:15px;font-weight:800}#pair .lens [aria-pressed=true]{background:var(--champ);color:#04161c}

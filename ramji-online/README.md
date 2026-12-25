@@ -74,5 +74,6 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - "Friends, no internet" in the menu: phones on one hotspot or Wi-Fi connect directly (WebRTC data channel). The connection data goes through two QR codes, so no server is involved. The host's phone runs the same `engine.js` as the server and sends each guest only its own view (`R.view`).
 - A broken link is repaired with connection data exchanged in advance; if that fails, or a phone was reloaded, a new code brings the player back to the same seat. The host can continue a table for 30 minutes after closing the app. If a phone sleeps, the game clock on the host waits with it.
 - Special chairs, frames and tables that a phone does not have come from the owner's phone. These games give no points or coins.
+- On phones with several cameras the scanner shows a button for each one (back, wide, zoom, front) and remembers the choice.
 - `public/qr.js` holds jsQR 1.4.0 (Apache-2.0) and qrcode-generator 2.0.4 (MIT), minified.
-- Tests: `node test/player-card.js fa|en`, `node test/no-internet.js fa|en`, `node test/no-internet-2.js fa|en`.
+- Tests: `node test/player-card.js fa|en`, `node test/no-internet.js fa|en`, `node test/no-internet-2.js fa|en`, `node test/camera-choice.js fa|en`.
