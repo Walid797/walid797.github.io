@@ -1,7 +1,7 @@
 // avatars: letter pictures replaced, choosing one, guests, table. Own server on 3103
 const {spawn}=require('child_process'),fs=require('fs');const {F,listen}=require('./fake-providers.js');const fk=listen(3104),{open,phone,hello}=require('./browser.js');const B='http://localhost:3103';
 fs.rmSync('data7',{recursive:true,force:true});let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL ava',m)};
-const srv=spawn('node',['--no-warnings','app/server.js'],{env:{...process.env,PORT:3103,DATA_DIR:'data7',BASE_URL:B,OAUTH_TEST:'http://localhost:3104',GOOGLE_CLIENT_ID:'test-id',GOOGLE_CLIENT_SECRET:'test-secret'},stdio:'inherit'});const die=c=>{srv.kill();fk.close();process.exit(c)};setTimeout(()=>{console.log('STOP ava time');die(1)},70000).unref();
+const srv=spawn('node',['--no-warnings',__dirname+'/../server.js'],{env:{...process.env,PORT:3103,DATA_DIR:'data7',BASE_URL:B,OAUTH_TEST:'http://localhost:3104',GOOGLE_CLIENT_ID:'test-id',GOOGLE_CLIENT_SECRET:'test-secret'},stdio:'inherit'});const die=c=>{srv.kill();fk.close();process.exit(c)};setTimeout(()=>{console.log('STOP ava time');die(1)},70000).unref();
 (async()=>{await new Promise(r=>setTimeout(r,700));const b=await open(),[p,q,g]=await Promise.all(['A','B','G'].map(n=>phone(b,n)));
 const login=async(x,sub,name)=>{F.who={sub,name};await x.goto(B);await x.locator('button[data-in=google]:visible').first().click();await x.waitForURL(B+'/');await x.waitForSelector('#toacc:not([hidden])')};
 await login(p,'L1','Laila');await p.waitForFunction(()=>document.querySelector('#myface .av')&&!document.querySelector('#myface .ph'),null,{timeout:6000});ok(1,'letter picture becomes an avatar');

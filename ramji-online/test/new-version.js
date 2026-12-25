@@ -1,8 +1,8 @@
 // a new version arrives with one opening; a running game is not interrupted. Own server on 3106
-const fs=require('fs'),{spawn}=require('child_process');for(const d of ['ver','data14'])fs.rmSync(d,{recursive:true,force:true});fs.cpSync('app','ver',{recursive:true});
+const fs=require('fs'),{spawn}=require('child_process');for(const d of ['ver','data14'])fs.rmSync(d,{recursive:true,force:true});fs.cpSync(__dirname+'/..','ver',{recursive:true});
 const {open,phone,hello}=require('./browser.js'),B='http://localhost:3106';let bad=0,srv;const ok=(c,m)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL ver',m)};
-const cur=/const VER='([^']+)'/.exec(fs.readFileSync('app/public/app.js','utf8'))[1];
-const up=async v=>{if(srv){srv.kill();await new Promise(r=>srv.on('exit',r))}const f='ver/public/app.js';fs.writeFileSync(f,fs.readFileSync('app/public/app.js','utf8').replace(`const VER='${cur}'`,`const VER='${v}'`));srv=spawn('node',['--no-warnings','ver/server.js'],{env:{...process.env,PORT:3106,DATA_DIR:'data14'},stdio:'ignore'});await new Promise(r=>setTimeout(r,700))};
+const cur=/const VER='([^']+)'/.exec(fs.readFileSync(__dirname+'/../public/app.js','utf8'))[1];
+const up=async v=>{if(srv){srv.kill();await new Promise(r=>srv.on('exit',r))}const f='ver/public/app.js';fs.writeFileSync(f,fs.readFileSync(__dirname+'/../public/app.js','utf8').replace(`const VER='${cur}'`,`const VER='${v}'`));srv=spawn('node',['--no-warnings','ver/server.js'],{env:{...process.env,PORT:3106,DATA_DIR:'data14'},stdio:'ignore'});await new Promise(r=>setTimeout(r,700))};
 const die=c=>{srv&&srv.kill();process.exit(c)};setTimeout(()=>{console.log('STOP ver time');die(1)},95000).unref();
 const ver=(p,v,ms=9000)=>p.waitForFunction(v=>document.querySelector('.ver').textContent.endsWith(v),v,{timeout:ms}).then(()=>true,()=>false);
 const ctl=p=>p.waitForFunction(()=>navigator.serviceWorker.controller),cards=p=>p.waitForSelector('#trays.on',{state:'attached',timeout:20000});

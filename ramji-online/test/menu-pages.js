@@ -1,6 +1,6 @@
 // pages for a person with an account: level 4, friends, invitations, rewards, profile, points page
 const {spawn}=require('child_process'),fs=require('fs');const {F,listen}=require('./fake-providers.js');const fk=listen(3142),{open,phone}=require('./browser.js');const B='http://localhost:3141';
-fs.rmSync('datav2',{recursive:true,force:true});const srv=spawn('node',['--no-warnings','server.js'],{env:{...process.env,PORT:3141,DATA_DIR:'datav2',BASE_URL:B,OAUTH_TEST:'http://localhost:3142',GOOGLE_CLIENT_ID:'test-id',GOOGLE_CLIENT_SECRET:'test-secret'},stdio:'inherit'});
+fs.rmSync('datav2',{recursive:true,force:true});const srv=spawn('node',['--no-warnings',__dirname+'/../server.js'],{env:{...process.env,PORT:3141,DATA_DIR:'datav2',BASE_URL:B,OAUTH_TEST:'http://localhost:3142',GOOGLE_CLIENT_ID:'test-id',GOOGLE_CLIENT_SECRET:'test-secret'},stdio:'inherit'});
 const end=c=>{srv.kill();fk.close();process.exit(c)};setTimeout(()=>{console.log('STOP v2 time');end(1)},55000).unref();
 const L=process.argv[2]||'fa';(async()=>{await new Promise(r=>setTimeout(r,700));const b=await open(),names=['علی','سارا','بهرام','لیلا','کریم','نیلوفر'],P=[];
 const {DatabaseSync}=require('node:sqlite');

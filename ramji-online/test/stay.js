@@ -1,7 +1,7 @@
 // sign-in stays: cookie renewed by use, survives server restart and app close, ends only on sign-out
 const {spawn}=require('child_process'),fs=require('fs');const {F,listen}=require('./fake-providers.js');const fk=listen(3112),{open,phone}=require('./browser.js');const B='http://localhost:3111';
 fs.rmSync('data15',{recursive:true,force:true});let bad=0,srv;const ok=(c,m)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL stay',m)};
-const up=async()=>{srv=spawn('node',['--no-warnings','app/server.js'],{env:{...process.env,PORT:3111,DATA_DIR:'data15',BASE_URL:B,OAUTH_TEST:'http://localhost:3112',GOOGLE_CLIENT_ID:'test-id',GOOGLE_CLIENT_SECRET:'test-secret'},stdio:'inherit'});await new Promise(r=>setTimeout(r,800))};
+const up=async()=>{srv=spawn('node',['--no-warnings',__dirname+'/../server.js'],{env:{...process.env,PORT:3111,DATA_DIR:'data15',BASE_URL:B,OAUTH_TEST:'http://localhost:3112',GOOGLE_CLIENT_ID:'test-id',GOOGLE_CLIENT_SECRET:'test-secret'},stdio:'inherit'});await new Promise(r=>setTimeout(r,800))};
 const end=c=>{srv.kill();fk.close();process.exit(c)};setTimeout(()=>{console.log('STOP stay time');end(1)},50000).unref();
 (async()=>{await up();const b=await open(),p=await phone(b,'A'),x=p.context();await p.goto(B);await p.waitForSelector('#login [data-in=google]');F.who={sub:'s1',name:'Ali'};F.names.s1='Ali';await p.click('#login [data-in=google]');await p.waitForSelector('#toacc:not([hidden])');
 const ck=async()=>(await x.cookies()).find(c=>c.name==='rs'),day=86400;let c=await ck();
