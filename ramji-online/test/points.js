@@ -11,7 +11,7 @@ const {DatabaseSync}=require('node:sqlite');const db=f=>{const d=new DatabaseSyn
 const [,v]=await a.q('/g/create',{name:'x',look:1}),[,w]=await s.q('/g/join',{c:v.c,name:'y',look:2});const act=(o,t,k,d)=>o.q('/g/act',{c:v.c,k,d,u:{g:0,n:0,m:0}},t);await act(a,v.t,'bot',{i:2});
 const st=async(o,t)=>(await o.c.request.get(`${B}/g/s?c=${v.c}&k=&g=0&n=0&m=0`,{headers:{authorization:'Bearer '+t}})).json();
 let g;for(let i=0;i<60;i++){g=await st(a,v.t);if(g.phase==='build')break;await zz(300)}ok(g.phase==='build'&&g.seats[0].lv===1&&g.seats[0].ch===1,'game started, seat carries chair and level');
-const jc='data';db(d=>{const r=JSON.parse(d.prepare(`SELECT ${jc} x FROM rooms WHERE code=?`).get(v.c).x);r.tot=[99,99,0];d.prepare(`UPDATE rooms SET ${jc}=? WHERE code=?`).run(JSON.stringify(r),v.c)});
+const jc='data';db(d=>{const r=JSON.parse(d.prepare(`SELECT ${jc} x FROM rooms WHERE code=?`).get(v.c).x);r.tot=[99,99,99];d.prepare(`UPDATE rooms SET ${jc}=? WHERE code=?`).run(JSON.stringify(r),v.c)});
 const rdy=async(o,t)=>{const x=await st(o,t);if(x.phase!=='build')return;const h=R.arrange(x.r.got.concat(x.r.owner===x.you?[x.r.field]:[])).slice(0,5);return act(o,t,'ready',{rid:x.rid,h})};
 for(const [o,t] of [[a,v.t],[s,w.t]])console.log('ready',JSON.stringify(await rdy(o,t)).slice(0,120));for(let i=0;i<90;i++){g=await st(a,v.t);if(g.phase==='rest')break;await zz(300)}
 console.log(g.phase,g.res&&g.res.k,g.res&&g.res.over,g.tot);ok(g.phase==='rest'&&g.res.over&&g.pay,'game over with payment');const p=g.pay;const A2=await a.me(),S2=await s.me();const pl=R.place(g.tot);console.log('totals',g.tot,'places',pl,'pay',p.map(x=>x&&x.n));
