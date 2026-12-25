@@ -85,24 +85,39 @@ function put(c,x,y,o={}){
 
 cards.forEach((c,i)=>c.id=i);
 /* چهره‌ها: گرافیکی و ساده */
-const LOOK=[['#ff8b74','#0b2a33','','#d99b70'],['#2f8fa3','#f3ead9','pakol','#e0a77e'],['#ecd8b4','#7d2436','karakul','#c98d64'],['#8a7bd1','#fff','','#d99b70'],['#5f9e86','#23343a','cap','#c98d64'],['#e58f5b','#fff','cap','#e0a77e'],
- ['#f0b3c2','#a8325a','scarf','#e0a77e'],['#7cc6b4','#fff','long','#e0a77e'],['#3f77a8','#e9dcc3','turban','#c98d64'],['#f1cf7a','#0f6b74','scarf','#d99b70'],['#bccb62','#2b3a67','specs','#e0a77e'],['#b892dd','#ffcf5c','bun','#d99b70']], BOT=['','#5fb4c4','#e9b9a6','#b9a5e0'];
+const LOOK=[
+ {b:'#ff8b74',g:'#ffb39c',s:'#e8b48c',h:'#2a1d1a',hair:'quiff',c:'#12303a',top:'hood'},
+ {b:'#2f9fb8',g:'#6cc9da',s:'#d99b70',h:'#1d1a22',hair:'fade',c:'#f8f4ed',top:'tee',x:'phones'},
+ {b:'#e9c46a',g:'#f6dd9c',s:'#c98d64',h:'#1b1719',hair:'side',c:'#26334d',top:'blazer',beard:1},
+ {b:'#8a7bd1',g:'#b5a9ec',s:'#edbd98',h:'#6b3f2a',hair:'curly',c:'#ffffff',top:'tee'},
+ {b:'#3fa884',g:'#7fd0b3',s:'#b97c55',h:'#1b1719',hair:'fade',c:'#1d2b33',top:'hood',beard:1},
+ {b:'#ff6f59',g:'#ffa28f',s:'#e8b48c',h:'#3a2a22',hair:'quiff',c:'#1b1f2a',top:'blazer',x:'shades'},
+ {b:'#f2a7bd',g:'#fbd0dc',s:'#e8b48c',h:'#8f2f55',hair:'scarf',c:'#8f2f55',top:'tee',f:1},
+ {b:'#59c1b0',g:'#97dfd2',s:'#edbd98',h:'#241a1c',hair:'bob',c:'#ff6f59',top:'tee',f:1},
+ {b:'#4d6fd6',g:'#8da5ee',s:'#e8b48c',h:'#7a452b',hair:'long',c:'#f8f4ed',top:'hood',f:1},
+ {b:'#f4c95d',g:'#fae0a0',s:'#d99b70',h:'#0f6b74',hair:'scarf',c:'#0f6b74',top:'tee',f:1,x:'specs'},
+ {b:'#a8c256',g:'#cfe08f',s:'#edbd98',h:'#2a1d1a',hair:'side',c:'#5a3fa0',top:'hood',x:'specs'},
+ {b:'#b56fd0',g:'#d8a6ea',s:'#c98d64',h:'#1b1719',hair:'bun',c:'#ffd166',top:'blazer',f:1,x:'phones'}], BOT=['','#5fb4c4','#e9b9a6','#b9a5e0'];
 const robot=bg=>`<span class="av"><svg viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" fill="${bg}"/><path d="M80 0v80H34z" fill="#ffffff24"/><path d="M40 12v10" stroke="#04161c" stroke-width="3"/><circle cx="40" cy="11" r="4" fill="#ff6a55"/><path d="M14 84c0-16 11-22 26-22s26 6 26 22z" fill="#04161c"/><rect x="17" y="21" width="46" height="37" rx="15" fill="#f8f4ed"/><rect x="23" y="28" width="34" height="22" rx="10" fill="#04161c"/><g class="eye" fill="#8fe6d2"><circle cx="33" cy="37" r="3.4"/><circle cx="47" cy="37" r="3.4"/></g><path d="M36 44q4 3 8 0" stroke="#8fe6d2" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></span>`;
 const person=n=>{
-  const [bg,cl,hat,sk]=LOOK[n]||LOOK[0], H='#1b1719', beard=n===2||n===4||n===8, lady=['scarf','long','bun'].includes(hat);
-  const back={scarf:`<path d="M15 70C8 24 22 8 40 8s32 16 25 62q-25 12-50 0z" fill="${cl}"/>`,long:`<path d="M16 64C10 20 23 9 40 9s30 11 24 55q-9 5-13 0V40H29v24q-4 5-13 0z" fill="${H}"/>`,bun:`<circle cx="40" cy="10" r="8.500" fill="${H}"/>`}[hat]||'';
-  const hair=`<path d="M23 34c-3-17 6-22 17-22s21 5 17 22c-2-4-3-8-5-10-8 2-18 1-23-2-3 3-5 7-6 12z" fill="${H}"/>`;
-  const top={pakol:'<ellipse cx="40" cy="15" rx="21" ry="8" fill="#8d6a43"/><rect x="19" y="17" width="42" height="9" rx="4.500" fill="#b08a5c"/><path d="M40 17h16.500a4.500 4.500 0 0 1 0 9H40z" fill="#00000020"/>',
-    karakul:'<path d="M22 26q-1-19 18-20 19 1 18 20-18-6-36 0z" fill="#4a4d55"/><path d="M40 6q19 1 18 20-9-3-18-3z" fill="#00000030"/>',
-    cap:'<path d="M23 25q0-15 17-15t17 15q-17-5-34 0z" fill="#0b2a33"/><path d="M24 22q16-5 32 0" stroke="#ecd8b4" stroke-width="2.200" stroke-dasharray="3 2.500" fill="none"/>',
-    scarf:`<path d="M21 42C18 18 29 12 40 12s22 6 19 30c-2-12-8-19-19-19s-17 7-19 19z" fill="${cl}"/><path d="M21 41c2 13 10 18 19 18s17-5 19-18c5 12 5 22-1 29q-18 9-36 0c-6-7-6-17-1-29z" fill="${cl}"/><path d="M23 52c6 12 24 14 35 6-6 12-26 14-35-6z" fill="#00000026"/><path d="M24 31c2-8 8-11.500 16-11.500S54 23 56 31" stroke="#ffffff55" stroke-width="1.600" fill="none"/>`,
-    long:`<path d="M22.500 38c-1-16 7-22 17.500-22s18.500 6 17.500 22c-5-3-9-8-11-13-5 7-13 11-24 13z" fill="${H}"/>`,
-    turban:'<path d="M19 28C14 12 26 4 40 4s26 8 21 24q-21-9-42 0z" fill="#f8f4ed"/><path d="M20 22C30 12 46 9 59 16M24 11c10-3 24 0 35 12M19.500 27q20-11 41 0" stroke="#b9a988" stroke-width="1.800" fill="none"/><path d="M58 26c6 6 6 16 3 26l-6-3c2-8 2-15-1-21z" fill="#e6dcc8"/>',
-    specs:hair+`<g fill="#ffffff40" stroke="#0b2a33" stroke-width="2.200"><circle cx="33" cy="36.500" r="6.200"/><circle cx="47" cy="36.500" r="6.200"/></g><path d="M39 35.500q1-1 2 0" stroke="#0b2a33" stroke-width="2.200" fill="none"/>`,
-    bun:hair}[hat]||hair;
-  return `<span class="av"><svg viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" fill="${bg}"/><path d="M80 0v80H34z" fill="#ffffff24"/>${back}<path d="M8 84c0-19 14-26 32-26s32 7 32 26z" fill="${cl}"/><path d="M40 58c18 0 32 7 32 26H40z" fill="#0000001f"/><path d="M32 46h16v13q-8 9-16 0z" fill="${sk}"/><path d="M32 52q8 7 16 0v5q-8 6-16 0z" fill="#00000026"/><rect x="24" y="19" width="32" height="37" rx="16" fill="${sk}"/><path d="M40 19h0c9 0 16 7 16 16v5c0 9-7 16-16 16 8-6 8-30 0-37z" fill="#0000001a"/>
-${beard?`<path d="M24 38v3c0 10 7 17 16 17s16-7 16-17v-3c-2 5-5 7-9 7-3-2-11-2-14 0-4 0-7-2-9-7z" fill="${H}"/><path d="M35 50q5 3 10 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/>`:`<path d="M34 47.500q6 5 12 0" stroke="${lady?'#a3333f':H}" stroke-width="${lady?2.6:2}" stroke-linecap="round" fill="none"/>`}${hat==='pakol'?`<path d="M31 45q4.500-4 9-1 4.500-3 9 1-4 1-9 .5-5 .5-9-.5z" fill="${H}"/>`:''}
-<g class="eye" fill="${H}"><circle cx="33.500" cy="36" r="2.400"/><circle cx="46.500" cy="36" r="2.400"/></g><path d="M30 30.500q3.500-2 7 0M43 30.500q3.500-2 7 0" stroke="${H}" stroke-width="2" stroke-linecap="round" fill="none"/>${top}</svg></span>`};
+  const {b,g,s,h,hair,c,top,x,f,beard}=LOOK[n]||LOOK[0], I='#1a1620';
+  const cap=`<path d="M22.500 37c-2.500-17 6-25 17.500-25s20 8 17.500 25c-1.500-3-2-6-3-9-9 1-20 0-27-3-2 4-3.500 7-5 12z" fill="${h}"/>`;
+  const back={long:`<path d="M17 68C12 48 14 9 40 9s28 39 23 59c-6 5-13 4-16 1V40H33v29c-3 3-10 4-16-1z" fill="${h}"/>`,bob:`<path d="M18 52C14 24 22 9 40 9s26 15 22 43c-3 5-9 5-12 3V38H30v17c-3 2-9 2-12-3z" fill="${h}"/>`,bun:`<circle cx="40" cy="9.500" r="8" fill="${h}"/><path d="M34 7q6-4 12 1" stroke="#ffffff30" stroke-width="1.600" fill="none"/>`,scarf:`<path d="M17 66C10 26 22 8 40 8s30 18 23 58q-23 13-46 0z" fill="${h}"/>`}[hair]||'';
+  const front={
+    quiff:`<path d="M23 36c-2-7-1-12 1-15C23 13 32 6 44 7c10 0 15 7 14 14 1 4 0 10-1 15-1-4-2-8-4-11-9 1-18-1-24-4-2 5-5 9-6 15z" fill="${h}"/><path d="M29 17c5-6 14-7 21-4" stroke="#ffffff38" stroke-width="2" stroke-linecap="round" fill="none"/>`,
+    fade:`<path d="M23.500 36c-1-6-1-10 1-14h5c-2 4-3 9-6 14zM56.500 36c1-6 1-10-1-14h-5c2 4 3 9 6 14z" fill="${h}" opacity=".6"/><path d="M24 27c-1-5 0-9 3-11 0-5 5-8 9-6 3-4 9-4 12 0 5-1 9 3 8 8 2 3 1 6 0 9-2-3-4-5-7-6-3 2-6 1-8-.5-3 2-6 2-8 .5-4 1-7 3-9 6z" fill="${h}"/><path d="M31 16q2-3 5-2M41 13q4-1 6 2" stroke="#ffffff38" stroke-width="1.800" stroke-linecap="round" fill="none"/>`,
+    side:`<path d="M23 36c-3-14 4-25 18-25 13 0 19 10 16 25-1-4-3-7-4-10-8 0-16-3-21-8-1 6-6 11-9 18z" fill="${h}"/><path d="M33 17c5 4 11 6 18 6" stroke="#ffffff30" stroke-width="1.800" stroke-linecap="round" fill="none"/>`,
+    curly:`<g fill="${h}"><circle cx="26" cy="25" r="6.500"/><circle cx="31" cy="17" r="7"/><circle cx="40" cy="14" r="7.500"/><circle cx="49" cy="17" r="7"/><circle cx="54" cy="25" r="6.500"/><circle cx="35" cy="22" r="5"/><circle cx="45" cy="22" r="5"/><circle cx="24" cy="32" r="3.500"/><circle cx="56" cy="32" r="3.500"/></g><path d="M33 13q3-3 6-2M47 14q3 0 4 3" stroke="#ffffff40" stroke-width="1.600" stroke-linecap="round" fill="none"/>`,
+    long:`<path d="M22 42c-2-20 6-29 18-29s20 9 18 29c-3-6-6-13-14-20-5 8-15 11-22 20z" fill="${h}"/><path d="M29 19q5-4 11-3" stroke="#ffffff40" stroke-width="1.800" stroke-linecap="round" fill="none"/>`,
+    bob:`<path d="M22 40c-2-18 6-27 18-27s20 9 18 27c-2-4-3-8-4-11q-14 2-28 0c-1 3-2 7-4 11z" fill="${h}"/><path d="M29 20q9-5 21-1" stroke="#ffffff38" stroke-width="1.800" stroke-linecap="round" fill="none"/>`,
+    bun:cap,
+    scarf:`<path d="M20 44C17 20 28 11 40 11s23 9 20 33c-2-13-8-21-20-21s-18 8-20 21z" fill="${h}"/><path d="M20 42c3 12 10 17 20 17s17-5 20-17c5 11 5 21-1 28q-19 9-38 0c-6-7-6-17-1-28z" fill="${h}"/><path d="M22 55c8 10 24 12 37 3-6 13-27 15-37-3z" fill="#00000024"/><path d="M27 20c7-6 19-6 26 0" stroke="#ffffff45" stroke-width="1.800" stroke-linecap="round" fill="none"/>`}[hair];
+  const wear={hood:'<path d="M26 63c2 9 26 9 28 0l5 4c-5 13-33 13-38 0z" fill="#00000030"/><path d="M35 70v8M45 70v8" stroke="#ffffff90" stroke-width="1.800" stroke-linecap="round"/>',blazer:'<path d="M32 60l8 11 8-11 3 2-8 22h-6l-8-22z" fill="#fff"/><path d="M31 60l-5 5 11 19M49 60l5 5-11 19" stroke="#ffffff50" stroke-width="1.600" fill="none"/>',tee:hair==='scarf'?'':'<path d="M31 60q9 10 18 0" stroke="#00000028" stroke-width="2.600" fill="none"/>'}[top];
+  const eye=x==='shades'?'<path d="M25.500 32.500h29v3c0 5-3 7-6.500 7s-6-2-7-6h-2c-1 4-3.500 6-7 6s-6.500-2-6.500-7z" fill="#15131c"/><path d="M29 35l4 4M45 35l4 4" stroke="#ffffff70" stroke-width="1.600" stroke-linecap="round"/>'
+    :`<g class="eye" fill="${I}"><circle cx="33.500" cy="37" r="2.500"/><circle cx="46.500" cy="37" r="2.500"/></g><path d="M30 31.500q3.500-2.200 6.500-.4M43.500 31.100q3-1.800 6.500.4" stroke="${hair==='scarf'?I:h}" stroke-width="2" stroke-linecap="round" fill="none"/>${f?`<path d="M30.500 35.500l-1.800-1.200M49.500 35.500l1.800-1.200" stroke="${I}" stroke-width="1.500" stroke-linecap="round"/>`:''}${x==='specs'?`<g fill="#ffffff30" stroke="${I}" stroke-width="1.900"><rect x="26.500" y="31.500" width="12" height="11" rx="5"/><rect x="41.500" y="31.500" width="12" height="11" rx="5"/></g><path d="M38.500 36q1.500-1 3 0" stroke="${I}" stroke-width="1.900" fill="none"/>`:''}`;
+  const jaw=beard?`<path d="M25 38c0 12 6 19 15 19s15-7 15-19c-1 4-3 6-6 6.500-3-1.500-15-1.500-18 0-3-.5-5-2.500-6-6.500z" fill="${h}" opacity=".9"/><path d="M35.500 48.500q4.500 3 9 0" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>`:f?'<path d="M35 47q5 4.500 10 0" stroke="#b23a4c" stroke-width="2.600" stroke-linecap="round" fill="none"/>':`<path d="M34.500 47q6 5 11 0" stroke="${I}" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+  const phones=x==='phones'?'<path d="M21.500 37C19 16 28 8 40 8s21 8 18.500 29" stroke="#15131c" stroke-width="3.400" fill="none"/><rect x="17.500" y="33" width="8" height="14" rx="4" fill="#ff5a4a"/><rect x="54.500" y="33" width="8" height="14" rx="4" fill="#ff5a4a"/>':'';
+  return `<span class="av"><svg viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" fill="${b}"/><circle cx="40" cy="38" r="31" fill="${g}" opacity=".75"/>${back}<path d="M7 86c0-19 13-26 33-26s33 7 33 26z" fill="${c}"/><path d="M33 47h14v13q-7 7-14 0z" fill="${s}"/><path d="M33 53q7 6 14 0v4q-7 5-14 0z" fill="#0000001f"/>${wear}${hair==='scarf'?'':`<circle cx="24.500" cy="38.500" r="3.600" fill="${s}"/><circle cx="55.500" cy="38.500" r="3.600" fill="${s}"/>`}<path d="M25 32c0-10 6-15 15-15s15 5 15 15v7c0 11-7 18-15 18s-15-7-15-18z" fill="${s}"/><path d="M40 40.500q-1.500 2.500.8 2.800" stroke="#00000038" stroke-width="1.600" stroke-linecap="round" fill="none"/><circle cx="30" cy="43" r="2.800" fill="#ff5a4a" opacity=".2"/><circle cx="50" cy="43" r="2.800" fill="#ff5a4a" opacity=".2"/>${jaw}${eye}${front}${phones}</svg></span>`};
 const face=(look,pic)=>person(look).replace('</svg>','</svg>'+(pic?`<img src="/g/p/${pic}" alt="">`:'')).replace('class="av','class="av'+(pic?' ph':''));
 const avatar=s=>s.bot?robot(BOT[s.bot]):face(s.look,s.pic), nameOf=s=>s.bot?t('bot',s.bot):s.name;
 const mood=(i,m)=>{const e=$('s'+i);e.classList.remove('joy','sad','act');void e.offsetWidth;e.classList.add(m)};
@@ -312,7 +327,7 @@ function events(v,first){
 const net=ok=>$('net').hidden=ok;
 /* محافظ هاست گاهی پیش از جواب، صفحه «ربات نیستید» می‌دهد: همان صفحه باز می‌شود و بعد بازی از همان‌جا ادامه دارد */
 const api=async(path,o)=>{
-  const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(12000),...o});
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000); let r; try{r=await fetch(path,{cache:'no-store',signal:ac.signal,...o})}finally{clearTimeout(tm)} /* AbortSignal.timeout در آیفون‌های قدیمی نیست */
   if(!/json/.test(r.headers.get('content-type')||'')){if(r.status===403&&path!=='/g/me'&&Date.now()-(LS.get('ramji-chk')||0)>30000){LS.set('ramji-chk',Date.now());location.href='/g/ok'}throw new Error('gate')}
   return r;
 };
@@ -552,7 +567,7 @@ function menu(){
 }
 /* ---------- حساب، عکس، دوستان، دعوت ---------- */
 if(/[?&]fb=1\b/.test(location.search)){LS.set('ramji-fb',1);history.replaceState(null,'',location.pathname)} const FBT=!!LS.get('ramji-fb');
-let ACC=LS.get('ramji-acc')||{p:[],u:null}, sureDel=0; if(!Array.isArray(ACC.p))ACC={p:[],u:null};
+let ACC=LS.get('ramji-acc')||{p:['google'],u:null}, sureDel=0; if(!Array.isArray(ACC.p)||!ACC.p.length)ACC={p:['google'],u:ACC.u||null}; /* دکمه گوگل منتظر جواب سرور نمی‌ماند */
 const LOGO={google:'<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
 facebook:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>'};
 document.querySelectorAll('.so [data-in] i').forEach(e=>e.innerHTML=LOGO[e.parentNode.dataset.in]);
@@ -583,7 +598,7 @@ async function letter(id){
     const a=n*n; if(bg/a>.55&&white/a>.015&&odd/a<.03)await acc('flat',{x:id});
   }catch(e){LS.del('ramji-letter')}
 }
-async function look(){try{const r=await api('/g/me');if(r.ok)got(await r.json())}catch(e){}}
+async function look(){try{const r=await api('/g/me');if(r.ok)got(await r.json());return ''}catch(e){return e.message}}
 async function acc(k,o){try{const r=await api('/g/acc',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k,...o})}),v=await r.json();if(r.status===401){got({p:ACC.p,u:null});if(!$('acct').hidden)menu();return 'login'}if(!r.ok){(src?toast:note)(t(v.e==='slow'?'slow':v.e==='pic'?'aBad':'netE'));return 'err'}const old=ACC.u;if(old&&v.u){old.friends=v.u.friends;old.reqs=v.u.reqs}got(v);return v.r||''}catch(e){(src?toast:note)(t('netE'));return 'err'}}
 const asked=r=>{const k={none:'aNone',already:'aAlready',friends:'aNow1',asked:'aSent',slow:'slow'}[r];if(k)(src?toast:note)(t(k))};
 /* انتخاب آواتار: برای مهمان و برای حساب */
@@ -623,7 +638,7 @@ function befriend(){
   const f=u.friends.some(x=>x.id===s.uid), o=u.out.includes(s.uid); addB.disabled=f||o; addB.textContent=t(f?'aIs':o?'aSent':u.reqs.some(x=>x.id===s.uid)?'aAcc':'aAdd',NAMES[to]);
 }
 addB.addEventListener('click',async()=>{const i=srv(to);addB.disabled=true;asked(await acc('seat',{c:src.id,i}));befriend()});
-const signIn=p=>{if(inv)LS.set('ramji-inv',inv);if(fl)LS.set('ramji-fl',fl);location.href='/g/auth/'+p};
+const signIn=p=>{if(navigator.onLine===false)return note(t('netE'));if(inv)LS.set('ramji-inv',inv);if(fl)LS.set('ramji-fl',fl);location.href='/g/auth/'+p};
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('#home button'); if(!b)return; const d=b.dataset;
   if(d.in)return signIn(d.in);
@@ -647,7 +662,11 @@ $('aout').addEventListener('click',async()=>{if(await acc('out')==='')menu()});
 $('adel').addEventListener('click',async()=>{if(!sureDel){$('adel').textContent=t('aDel2');sureDel=setTimeout(()=>{sureDel=0;$('adel').textContent=t('aDel')},5000);return}clearTimeout(sureDel);sureDel=0;$('adel').textContent=t('aDel');if(await acc('delete')===''){menu();note(t('aGone'))}});
 /* نخستین بار پس از باز شدن، و سپس آرام: در منو هر ۲۰ ثانیه، سر میز هر ۶۰ ثانیه، فقط برای کسی که حساب دارد */
 async function first(){
-  await look(); const u=ACC.u;
+  const e=await look(), u=ACC.u;
+  if(ret==='in'&&(e||!u)){ /* وارد شده ولی خبرش نرسیده: محافظ هاست را باز می‌کند یا راست می‌گوید که نشد */
+    if(e==='gate'&&Date.now()-(LS.get('ramji-chk')||0)>30000){LS.set('ramji-chk',Date.now());LS.set('ramji-say','aIn');location.href='/g/ok';return}
+    if(!u)note(t(e?'netE':'aErr'));
+  }
   if(!u){if(fl&&ACC.p.length)note(t('aNeed'));return}
   if(fl){const x=fl;fl='';asked(await acc('link',{x}))}
   if(src&&!src.solo){await until(()=>S);const s=S.seats[S.you];if(s&&s.uid!==u.id)src.act('acc',{})}
