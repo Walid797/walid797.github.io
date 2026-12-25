@@ -159,7 +159,7 @@ body:not(.play) #stage{visibility:hidden}
 
 /* حساب و دوستان */
 .av.ph{position:relative}.av.ph img{position:absolute;inset:0}
-#home .so{display:grid;gap:10px;margin-top:6px}#home .so button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;animation:none}.so i{font:900 17px/26px Vazirmatn,sans-serif;width:26px;height:26px;border-radius:50%;background:#fff;color:#1a4fc4;text-align:center}.so [data-in=facebook] i{background:#1877f2;color:#fff}.so small{color:#b3c8cb;font-size:13px;text-align:center}
+#home .so{display:grid;gap:12px;margin-top:6px}#home [data-in]{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;border-radius:27px;border:0;font-size:17px;animation:none;box-shadow:0 8px 20px #0006}#home [data-in=google]{background:#fff;color:#1f1f1f}#home [data-in=facebook]{background:#1877f2;color:#fff}#home [data-in][hidden]{display:none}[data-in] i{flex:none;width:24px;height:24px}[data-in] svg{display:block;width:24px;height:24px}.so small{color:#b3c8cb;font-size:13px;text-align:center}
 #home [hidden]{display:none}.pv{align-self:center;color:#b3c8cb;font-size:13px;padding:12px}
 #acct{gap:12px}#acct h1{margin-bottom:4px}#aform{display:flex;gap:8px;margin:0}#aform input{flex:1;min-width:0;height:48px;border-radius:24px;border:1px solid var(--hair);background:#04161cb8;color:#fff;font-size:17px;padding:0 18px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#home .two button{padding:6px 10px;font-size:15px}#aback[hidden]{display:none}.two:has(#aback[hidden]){grid-template-columns:1fr}#aconn{display:grid;gap:8px;margin-top:10px}
