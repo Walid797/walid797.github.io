@@ -181,3 +181,4 @@ body:not(.play) #stage{visibility:hidden}
 #ask button{display:block;width:100%;min-height:52px;margin:0 0 10px;border:0;border-radius:26px;background:#04161c14;color:var(--ink);font:inherit;font-weight:700;font-size:16px}#ask .gold{background:#04161c;color:#fff}#ask #ask3{margin:0;background:none;color:#b3240e}
 .tm{position:absolute;top:-10px;left:50%;width:94px;height:94px;margin-left:-47px;pointer-events:none;z-index:1}.seat .tag{position:relative;z-index:2}.tm svg{width:100%;height:100%;transform:rotate(-90deg)}.tm circle{fill:none;stroke:#02090c;stroke-width:8}
 .tm circle.arc{stroke:#ffd27a;stroke-width:6;stroke-linecap:round;stroke-dasharray:100;transition:stroke-dashoffset .5s linear}.tm.hot circle.arc{stroke:var(--coral)}.tm b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:900;color:#fff;text-shadow:0 1px 6px #000,0 0 3px #000;direction:ltr}
+.ver{margin:22px 0 0;text-align:center;font-size:13px;color:#9db8bc}
