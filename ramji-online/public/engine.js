@@ -148,7 +148,7 @@ function addBot(r,j,now){const n=[1,2,3].find(n=>!r.seats.some(s=>s&&s.bot===n))
 /* آنچه یک بازیکن اجازه دارد ببیند. کارت دیگران فقط بعد از آماده شدن هر سه نفر می‌آید */
 function view(r,i,now,o={}){
   const D=r.D, n=o.g===r.g?Math.min(o.n|0,r.log.length):0, on=o.on||[1,1,1];
-  const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,mic:s.mic||0,on:s.bot||on[k]?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||e.to===i)),evn:r.evn};
+  const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,uid:s.uid||'',pic:s.pic||'',mic:s.mic||0,on:s.bot||on[k]?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||e.to===i)),evn:r.evn};
   if(D&&r.phase!=='lobby'){
     v.r={dealer:D.dealer,field:D.field,owner:D.owner,key:D.key,got:D.got[i],at:r.roundAt,buildEnd:r.buildEnd,four:D.four>=0?{p:D.four,c:D.all[D.four].filter(c=>V(c)===4)}:null};
     v.ready=r.ready.map(x=>x?x.h.length:-1); v.lock=r.lock; v.next=r.next; v.res=r.res; v.showAt=r.showAt; v.restEnd=r.restEnd;

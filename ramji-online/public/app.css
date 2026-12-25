@@ -156,3 +156,13 @@ body:not(.play) #stage{visibility:hidden}
 #mic.on{background:var(--mint);color:#04161c}
 #toast{position:absolute;left:26px;right:26px;top:626px;margin:auto;width:max-content;max-width:360px;background:var(--pearl);color:var(--ink);font-size:15px;line-height:1.5;border-radius:20px;padding:8px 18px;z-index:880;text-align:center;box-shadow:0 12px 30px #0009;animation:pop .35s var(--spring)}
 #home button:focus-visible{outline-offset:3px}
+
+/* حساب و دوستان */
+.av.ph{position:relative}.av.ph img{position:absolute;inset:0}
+#home .so{display:grid;gap:10px;margin-top:6px}#home .so button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;animation:none}.so i{font:900 17px/26px Vazirmatn,sans-serif;width:26px;height:26px;border-radius:50%;background:#fff;color:#1a4fc4;text-align:center}.so [data-in=facebook] i{background:#1877f2;color:#fff}.so small{color:#b3c8cb;font-size:13px;text-align:center}
+#home [hidden]{display:none}.pv{align-self:center;color:#b3c8cb;font-size:13px;padding:12px}
+#acct{gap:12px}#acct h1{margin-bottom:4px}#aform{display:flex;gap:8px;margin:0}#aform input{flex:1;min-width:0;height:48px;border-radius:24px;border:1px solid var(--hair);background:#04161cb8;color:#fff;font-size:17px;padding:0 18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#home .two button{padding:6px 10px;font-size:15px}#aback[hidden]{display:none}.two:has(#aback[hidden]){grid-template-columns:1fr}#aconn{display:grid;gap:8px;margin-top:10px}
+.fr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--hair)}.fr>div{flex:1;min-width:0}.fr b{display:block;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.fr small{font-size:13px;color:#b3c8cb}.fp{position:relative;flex:none}#home .fp .av{width:44px;height:44px;animation:none;box-shadow:0 0 0 1.5px var(--champ)}.dot{position:absolute;inset-inline-end:-1px;bottom:0;width:13px;height:13px;border-radius:50%;background:#6d8188;border:2px solid #04161c}.dot.on{background:var(--mint)}#home .fr button{min-height:44px;font-size:14px;padding:0 14px;flex:none}#home .fr .hot{background:var(--coral);color:#2a0803;border-color:var(--coral)}
+#alinkt{text-align:center;font-size:14px;color:#c9dadc;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}#invs:empty,#lf:empty,#aconn:empty,#areqs:empty{display:none}
+.pan #addf{display:block;width:100%;min-height:46px;margin:0 0 10px;border-radius:23px;border:1px solid var(--champ);background:none;color:inherit;font:inherit;font-weight:600}.pan #addf[hidden]{display:none}.pan #addf:disabled{opacity:.65}

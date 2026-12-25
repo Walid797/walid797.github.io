@@ -39,8 +39,10 @@ function json(q,s,code,o){
   if(b.length>700&&/\bgzip\b/.test(q.headers['accept-encoding']||'')){b=zlib.gzipSync(b);h['Content-Encoding']='gzip'}
   h['Content-Length']=b.length; s.writeHead(code,h); s.end(b);
 }
-const body=q=>new Promise((ok,no)=>{let n=0;const l=[];q.on('data',c=>{n+=c.length;if(n>12000){no(Object.assign(new Error('big'),{code:413}));q.destroy()}else l.push(c)});q.on('end',()=>{try{const o=JSON.parse(Buffer.concat(l).toString()||'{}');if(!o||typeof o!=='object')throw 0;ok(o)}catch(e){no(Object.assign(new Error('json'),{code:400}))}});q.on('error',no)});
+const text=(q,max)=>new Promise((ok,no)=>{let n=0;const l=[];q.on('data',c=>{n+=c.length;if(n>max){no(Object.assign(new Error('big'),{code:413}));q.destroy()}else l.push(c)});q.on('end',()=>{ok(Buffer.concat(l).toString())});q.on('error',no)});
+const body=async(q,max=12000)=>{const x=await text(q,max);try{const o=JSON.parse(x||'{}');if(!o||typeof o!=='object')throw 0;return o}catch(e){throw Object.assign(new Error('json'),{code:400})}};
 
+const A=require('./account.js')({db,R,json,HEAD,hash,isCode,over,seats:c=>{const r=q.get.get(c);return r?JSON.parse(r.data).seats.map(s=>s&&s.uid||''):[]}});
 const present=(code,now)=>{const o=[0,0,0];for(const x of q.on.all(code))if(now-x.at<R.OFFLINE)o[x.seat]=1;return o};
 const touched=new Map(); setInterval(()=>touched.clear(),3600000).unref();
 
@@ -52,6 +54,7 @@ function state(code,seat,tok,u,known){
   if(h.due&&now>=h.due){edit(code,()=>({}));h=q.head.get(code)}
   let r=JSON.parse(q.get.get(code).data), i=seatOf(r,tok); if(i<0)return [403,{e:'seat'}];
   if(r.seats[i].bot){edit(code,x=>{const j=seatOf(x,tok);return{ch:j>=0&&R.back(x,j)}});h=q.head.get(code);r=JSON.parse(q.get.get(code).data);i=seatOf(r,tok);if(i<0)return [403,{e:'seat'}]}
+  if(now-last>8000&&r.seats[i].uid)A.atTable(r.seats[i].uid);
   const on=present(code,now), k=h.v+'.'+on.join(''), w=pace(r,now);
   return [200,k===known?{k,w,same:1,now}:{k,w,...R.view(r,i,now,{on,g:+u.g,n:+u.n,m:+u.m})}];
 }
@@ -62,12 +65,13 @@ function poll(rq,s,u){
   json(rq,s,...state(code,seat,tok,{g:u.get('g'),n:u.get('n'),m:u.get('m')},u.get('k')||''));
 }
 async function post(rq,s,p){
+  if(p==='/g/auth/facebook/delete')return A.fbDelete(rq,s,await text(rq,8000));
   if(!/^application\/json/.test(rq.headers['content-type']||''))return json(rq,s,415,{e:'type'});
-  const ip=ipOf(rq), d=await body(rq);
+  const ip=ipOf(rq), d=await body(rq,p==='/g/acc'?60000:12000); if(p==='/g/acc')return A.act(rq,s,d);
   if(p==='/g/create'||p==='/g/join'){
     if(over('n'+ip,200))return json(rq,s,429,{e:'slow'});
-    const name=R.cleanName(d.name); if(!name)return json(rq,s,400,{e:'name'});
-    const tok=crypto.randomBytes(32).toString('base64url'), who={name,tok:hash(tok),want:d.look};
+    const acc=A.user(rq), name=acc?acc.name:R.cleanName(d.name); if(!name)return json(rq,s,400,{e:'name'});
+    const tok=crypto.randomBytes(32).toString('base64url'), who={name,tok:hash(tok),want:d.look,...(acc?{uid:acc.id,pic:A.picOf(acc)}:{})};
     if(p==='/g/create'){
       const now=Date.now(); q.old.run(now-2*864e5); q.oldSeen.run(now-2*864e5); if(q.n.get().n>5000)return json(rq,s,503,{e:'busy'});
       const r=R.room(); R.sit(r,0,who); const code=newCode(); q.ins.run(code,0,now,JSON.stringify(r)); q.seen.run(code,0,now); return json(rq,s,200,{c:code,t:tok});
@@ -75,15 +79,15 @@ async function post(rq,s,p){
     if(!isCode(d.c))return json(rq,s,404,{e:'gone'});
     const o=edit(d.c,(r,now)=>{
       /* همان نام با مرورگر یا گوشی دیگر، وقتی جای قبلی‌اش قطع است: به جای خودش برمی‌گردد */
-      const on=present(d.c,now), same=r.seats.findIndex((s,j)=>s&&s.tok&&!on[j]&&s.name.toLowerCase()===name.toLowerCase()); if(same>=0){r.seats[same].tok=who.tok;delete r.seats[same].bot;return{ch:1,i:same}}
+      const on=present(d.c,now), same=r.seats.findIndex((s,j)=>s&&s.tok&&(s.uid?acc&&s.uid===acc.id:!on[j]&&s.name.toLowerCase()===name.toLowerCase())); if(same>=0){r.seats[same].tok=who.tok;delete r.seats[same].bot;if(acc)Object.assign(r.seats[same],{uid:acc.id,pic:A.picOf(acc),name});return{ch:1,i:same}}
       const i=r.phase==='lobby'?r.seats.indexOf(null):-1;if(i<0)return{e:'full'};R.sit(r,i,who);R.seated(r,now);return{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e)return json(rq,s,409,{e:o.e});
-    q.seen.run(d.c,o.i,Date.now()); return json(rq,s,200,{c:d.c,t:tok});
+    if(acc)A.drop(acc.id,d.c); q.seen.run(d.c,o.i,Date.now()); return json(rq,s,200,{c:d.c,t:tok});
   }
   if(p==='/g/act'){
     const tok=(rq.headers.authorization||'').slice(7); if(!isCode(d.c)||!isTok(tok))return json(rq,s,400,{e:'bad'});
     if(over('a'+hash(tok),1500)||((d.k==='msg'||d.k==='emo')&&over('m'+hash(tok),150)))return json(rq,s,429,{e:'slow'});
-    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat'};R.back(r,i);const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
+    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat'};R.back(r,i);if(d.k==='acc'){const a=A.user(rq);if(!a||r.seats.some((s,j)=>s&&j!==i&&s.uid===a.id))return{e:'no',i};Object.assign(r.seats[i],{uid:a.id,name:a.name,pic:A.picOf(a)});return{ch:1,i}}const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e==='seat')return json(rq,s,403,{e:'seat'}); if(d.k==='leave'&&!o.e)return json(rq,s,200,{ok:1});
     const [c,v]=state(d.c,o.i,tok,d.u||{},''); return json(rq,s,c,o.e?{...v,e:o.e}:{...v,ok:1});
   }
@@ -96,7 +100,7 @@ const files=new Map(), pub=path.join(__dirname,'public');
 const VER=crypto.createHash('sha1').update([...files].filter(([p])=>p!=='/sw.js').map(([p,f])=>p+f.tag).sort().join()).digest('hex').slice(0,12);
 {const f=files.get('/sw.js');if(f){f.b=Buffer.from(f.b.toString().replace('__VER__',VER));f.g=zlib.gzipSync(f.b,{level:9});f.tag='"'+VER+'"'}}
 function file(rq,s,p){
-  if(p==='/'||/^\/t\/[a-z2-9]{10}$/.test(p))p='/index.html'; const f=files.get(p); if(!f){s.writeHead(404,{...HEAD,'Content-Type':'text/plain'});return s.end('Not found')}
+  if(p==='/'||/^\/t\/[a-z2-9]{10}$/.test(p)||/^\/f\/[\w-]{12}$/.test(p))p='/index.html'; if(p==='/privacy')p='/privacy.html'; const f=files.get(p); if(!f){s.writeHead(404,{...HEAD,'Content-Type':'text/plain'});return s.end('Not found')}
   const h={...HEAD,'Content-Type':f.t,ETag:f.tag,Vary:'Accept-Encoding','Cache-Control':f.x==='.woff2'||f.x==='.png'?'public, max-age=31536000, immutable':'no-cache'};
   if((rq.headers['if-none-match']||'').replace(/^W\//,'').replace(/-gzip"$/,'"')===f.tag){s.writeHead(304,h);return s.end()}
   let b=f.b; if(f.g&&/\bgzip\b/.test(rq.headers['accept-encoding']||'')){b=f.g;h['Content-Encoding']='gzip'} h['Content-Length']=b.length; s.writeHead(200,h); s.end(rq.method==='HEAD'?undefined:b);
@@ -107,6 +111,9 @@ const server=http.createServer(async(rq,s)=>{
     if(rq.method==='POST')return await post(rq,s,p);
     if(rq.method!=='GET'&&rq.method!=='HEAD'){s.writeHead(405,HEAD);return s.end()}
     if(p==='/g/s')return await poll(rq,s,u.searchParams);
+    if(p==='/g/me'){if(over('i'+ipOf(rq),3000))return json(rq,s,429,{e:'slow'});return json(rq,s,200,A.info(rq))}
+    if(p.startsWith('/g/p/'))return A.pic(rq,s,p.slice(5));
+    const au=/^\/g\/auth\/(google|facebook)(\/cb)?$/.exec(p); if(au){if(over('l'+ipOf(rq),200))return json(rq,s,429,{e:'slow'});return au[2]?await A.back(rq,s,au[1],u.searchParams):A.start(rq,s,au[1])}
     if(p==='/g/ok'){s.writeHead(302,{...HEAD,Location:'/','Cache-Control':'no-store'});return s.end()}
     if(p==='/g/health')return json(rq,s,200,{ok:1,pid:process.pid,up:Math.round(process.uptime()),mb:Math.round(process.memoryUsage().rss/1048576),node:process.version});
     file(rq,s,p);

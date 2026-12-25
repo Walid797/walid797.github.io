@@ -51,6 +51,12 @@ Object.assign(T.fa,{awayT:n=>`اتصال ${n} قطع شد. برای بازی ک�
  gone:'این میز دیگر باز نیست.',seat:'شما دیگر سر این میز نیستید.',full:'این میز سه بازیکن دارد و پر است.',netE:'اینترنت وصل نیست. دوباره تلاش کنید.',slow:'تلاش‌ها زیاد شد. چند دقیقه صبر کنید.',lost:'در حال اتصال دوباره…',away:'آفلاین',left:n=>`${n} رفت؛ کامپیوتر به جای او بازی می‌کند.`,
  minusT:(p,n)=>p?`منفی ${fa(n)} برای ${NAMES[p]}`:`منفی ${fa(n)} برای شما`,minusP:p=>p?`${NAMES[p]} دور را پایان داد؛ دیگران امتیازی نگرفتند`:'دیگران در این دور امتیازی نگرفتند',lockedE:'دیگری زودتر آماده شد؛ منفی بسته شد',
  micOn:'صدای شما روشن است',micOff:'صدای شما خاموش است',micNo:'میکروفون اجازه ندارد. در تنظیمات مرورگر اجازه دهید.',micBad:n=>`صدا در این شبکه به ${n} وصل نشد.`});
+Object.assign(T.en,{aG:'Continue with Google',aF:'Continue with Facebook',aWhy:'Optional: keeps your friends and shows your photo.',aPriv:'Privacy',aTitle:'Account',aWith:p=>`Signed in with ${p}`,aOwn:()=>'Your own photo',aAuto:p=>`Photo from ${p}`,aPick:'Change photo',aBack:'Use account photo',aFriends:'Friends',aLink:'Send my friend link',aLinkX:'Be my friend on Ramji:',aCopied:'Friend link copied.',aOut:'Sign out',aDel:'Delete my account',aDel2:'Tap again to delete everything',aGone:'Your account has been deleted.',aMenu:'Back',aConn:p=>`Also connect ${p}`,
+ aIn:'You are signed in.',aErr:'Sign-in did not work. Please try again.',aNo:'Sign-in was cancelled.',aNeed:'Sign in to become friends.',aSaved:'Saved.',aBad:'This photo could not be used. Choose another one.',aEmpty:'No friends yet. Send your friend link.',aReqs:'Friend requests',aReq:'Wants to be your friend',aYes:'Accept',aNoB:'Decline',aUn:'Remove',aOn:'Online',aTable:'At a table',aOff:'Offline',
+ aCall:'Invite online friends',aInvite:'Invite',aSent2:'Invited',aInv:'Invites you to a table',aJoin:'Join',aInvT:n=>`${n} invites you to a table.`,aReqT:n=>`${n} wants to be your friend.`,aNow:n=>`You and ${n} are now friends.`,aNow1:'You are now friends.',aAlready:'You are already friends.',aNone:'This friend link does not work.',aSent:'Friend request sent',aAdd:n=>`Add ${n} as a friend`,aAcc:n=>`Accept ${n} as a friend`,aIs:n=>`${n} is your friend`});
+Object.assign(T.fa,{aG:'ادامه با گوگل',aF:'ادامه با فیسبوک',aWhy:'اختیاری: دوستان شما را نگه می‌دارد و عکس شما را نشان می‌دهد.',aPriv:'حریم خصوصی',aTitle:'حساب',aWith:p=>`وارد شده با ${p==='Google'?'گوگل':'فیسبوک'}`,aOwn:()=>'عکس انتخابی شما',aAuto:p=>`عکس از ${p==='Google'?'گوگل':'فیسبوک'}`,aPick:'تغییر عکس',aBack:'استفاده از عکس حساب',aFriends:'دوستان',aLink:'ارسال لینک دوستی من',aLinkX:'در رامجی دوست من شوید:',aCopied:'لینک دوستی کاپی شد.',aOut:'خروج',aDel:'حذف حساب من',aDel2:'برای حذف همه چیز دوباره بزنید',aGone:'حساب شما حذف شد.',aMenu:'بازگشت',aConn:p=>`اتصال ${p==='Google'?'گوگل':'فیسبوک'} هم`,
+ aIn:'وارد شدید.',aErr:'ورود انجام نشد. دوباره تلاش کنید.',aNo:'ورود لغو شد.',aNeed:'برای دوست شدن وارد حساب شوید.',aSaved:'ذخیره شد.',aBad:'این عکس قابل استفاده نیست. عکس دیگری انتخاب کنید.',aEmpty:'هنوز دوستی ندارید. لینک دوستی خود را بفرستید.',aReqs:'درخواست‌های دوستی',aReq:'می‌خواهد دوست شما شود',aYes:'پذیرفتن',aNoB:'رد کردن',aUn:'حذف',aOn:'آنلاین',aTable:'سر میز',aOff:'آفلاین',
+ aCall:'دعوت دوستان آنلاین',aInvite:'دعوت',aSent2:'دعوت شد',aInv:'شما را به میز دعوت می‌کند',aJoin:'نشستن',aInvT:n=>`${n} شما را به میز دعوت می‌کند.`,aReqT:n=>`${n} می‌خواهد دوست شما شود.`,aNow:n=>`شما و ${n} اکنون دوست هستید.`,aNow1:'اکنون دوست هستید.',aAlready:'از پیش دوست هستید.',aNone:'این لینک دوستی کار نمی‌کند.',aSent:'درخواست دوستی فرستاده شد',aAdd:n=>`دوستی با ${n}`,aAcc:n=>`پذیرفتن دوستی ${n}`,aIs:n=>`${n} دوست شماست`});
 const ORD=['اول','دوم','سوم','چهارم','پنجم'];
 let lang=LS.get('ramji-lang')==='fa'?'fa':'en';
 const t=(k,...a)=>{const v=T[lang][k];return typeof v==='function'?v(...a):v};
@@ -86,7 +92,8 @@ const person=n=>{const [bg,cl,hat,sk]=LOOK[n]||LOOK[0], H='#1b1719', beard=hat==
 ${beard?`<path d="M24 38v3c0 10 7 17 16 17s16-7 16-17v-3c-2 5-5 7-9 7-3-2-11-2-14 0-4 0-7-2-9-7z" fill="${H}"/><path d="M35 50q5 3 10 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/>`:`<path d="M34 47.5q6 5 12 0" stroke="${H}" stroke-width="2" stroke-linecap="round" fill="none"/>`}${hat==='pakol'?`<path d="M31 45q4.500-4 9-1 4.500-3 9 1-4 1-9 .5-5 .5-9-.5z" fill="${H}"/>`:''}
 <g class="eye" fill="${H}"><circle cx="33.500" cy="36" r="2.400"/><circle cx="46.500" cy="36" r="2.400"/></g><path d="M30 30.500q3.500-2 7 0M43 30.500q3.500-2 7 0" stroke="${H}" stroke-width="2" stroke-linecap="round" fill="none"/>
 ${hat==='pakol'?'<ellipse cx="40" cy="15" rx="21" ry="8" fill="#8d6a43"/><rect x="19" y="17" width="42" height="9" rx="4.500" fill="#b08a5c"/><path d="M40 17h16.500a4.500 4.500 0 0 1 0 9H40z" fill="#00000020"/>':hat==='karakul'?'<path d="M22 26q-1-19 18-20 19 1 18 20-18-6-36 0z" fill="#4a4d55"/><path d="M40 6q19 1 18 20-9-3-18-3z" fill="#00000030"/>':hat==='cap'?'<path d="M23 25q0-15 17-15t17 15q-17-5-34 0z" fill="#0b2a33"/><path d="M24 22q16-5 32 0" stroke="#ecd8b4" stroke-width="2.200" stroke-dasharray="3 2.500" fill="none"/>':`<path d="M23 34c-3-17 6-22 17-22s21 5 17 22c-2-4-3-8-5-10-8 2-18 1-23-2-3 3-5 7-6 12z" fill="${H}"/>`}</svg></span>`};
-const avatar=s=>s.bot?robot(BOT[s.bot]):person(s.look), nameOf=s=>s.bot?t('bot',s.bot):s.name;
+const face=(look,pic)=>person(look).replace('</svg>','</svg>'+(pic?`<img src="/g/p/${pic}" alt="">`:'')).replace('class="av','class="av'+(pic?' ph':''));
+const avatar=s=>s.bot?robot(BOT[s.bot]):face(s.look,s.pic), nameOf=s=>s.bot?t('bot',s.bot):s.name;
 const mood=(i,m)=>{const e=$('s'+i);e.classList.remove('joy','sad','act');void e.offsetWidth;e.classList.add(m)};
 function burst(x,y,n=16,pow=1,cols=['#ecd8b4','#ff6a55','#fff']){
   if(calm)return; for(let i=0;i<n;i++){
@@ -275,7 +282,7 @@ function take(v){
 const KEYS=['','',''];
 function people(old){
   for(let p=0;p<3;p++){
-    const s=S.seats[srv(p)]; if(!s)continue; const e=$('s'+p), k=[s.name,s.bot,s.look,lang].join('|');
+    const s=S.seats[srv(p)]; if(!s)continue; const e=$('s'+p), k=[s.name,s.bot,s.look,s.pic,lang].join('|');
     if(k!==KEYS[p]){
       const was=old&&old.phase!=='lobby'&&old.seats[srv(p)]; if(was&&!was.bot&&s.bot)toast(t(s.name?'subbed':'left',was.name));if(was&&was.bot&&!s.bot)toast(t('cameBack',s.name));
       KEYS[p]=k; NAMES[p]=p?R.cleanName(nameOf(s)):t('meN'); e.querySelector('.av').outerHTML=avatar(s); e.querySelector('.tag b').textContent=p?NAMES[p]:t('you',s.name); $('h'+p).textContent=NAMES[p]; e.querySelector('.st').textContent=t('away');
@@ -295,7 +302,7 @@ const net=ok=>$('net').hidden=ok;
 /* محافظ هاست گاهی پیش از جواب، صفحه «ربات نیستید» می‌دهد: همان صفحه باز می‌شود و بعد بازی از همان‌جا ادامه دارد */
 const api=async(path,o)=>{
   const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(12000),...o});
-  if(!/json/.test(r.headers.get('content-type')||'')){if(r.status===403&&Date.now()-(LS.get('ramji-chk')||0)>30000){LS.set('ramji-chk',Date.now());location.href='/g/ok'}throw new Error('gate')}
+  if(!/json/.test(r.headers.get('content-type')||'')){if(r.status===403&&path!=='/g/me'&&Date.now()-(LS.get('ramji-chk')||0)>30000){LS.set('ramji-chk',Date.now());location.href='/g/ok'}throw new Error('gate')}
   return r;
 };
 /* میز آنلاین */
@@ -475,7 +482,7 @@ function message(i,x,quiet){
   if($('talk').hidden){$('new').hidden=false;$('new').textContent=fa(++unread);
     const s=$('b'+i); s.textContent=x; s.hidden=false; clearTimeout(say1[i]); say1[i]=setTimeout(()=>s.hidden=true,4500)}
 }
-const targets=()=>{$('who').innerHTML=[t('all'),NAMES[1],NAMES[2]].map((n,i)=>`<button data-i="${i}" aria-pressed="${i===to}">${n}</button>`).join('')};
+const targets=()=>{$('who').innerHTML=[t('all'),NAMES[1],NAMES[2]].map((n,i)=>`<button data-i="${i}" aria-pressed="${i===to}">${n}</button>`).join('');befriend()};
 const panel=(id,on)=>{for(const p of ['emo','talk'])$(p).hidden=!(on&&p===id); if(on&&id==='talk'){unread=0;$('new').hidden=true;$('b1').hidden=$('b2').hidden=true;$('msgs').scrollTop=1e6}};
 const faceTo=i=>{to=i;targets();panel('emo',true)};
 $('faces').innerHTML=FACES.map(e=>`<button>${e}</button>`).join('');
@@ -527,16 +534,92 @@ $('mic').addEventListener('click',async()=>{
 /* ---------- ورود، منو، میز انتظار ---------- */
 cards.forEach((c,i)=>put(c,CX,CY,{ms:0,z:20+i}));
 let noteT=0; const note=x=>{$('note').textContent=x;$('note').hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>$('note').hidden=true,5500)};
-const screen=id=>{for(const x of ['login','menu','lobby'])$(x).hidden=x!==id;$('home').scrollTop=0};
+const screen=id=>{for(const x of ['login','menu','lobby','acct'])$(x).hidden=x!==id;$('home').scrollTop=0};
 function menu(){
-  screen('menu'); $('myname').textContent=me.name; $('myface').innerHTML=person(me.look); const s=LS.get('ramji-solo'), on=!!(s&&s.r&&s.r.phase!=='lobby');
-  $('solo').querySelector('span').textContent=t(on?'soloGo':'soloP'); $('fresh').hidden=!on;
+  screen('menu'); $('myname').textContent=me.name; $('myface').innerHTML=face(me.look,ACC.u&&ACC.u.pic); const s=LS.get('ramji-solo'), on=!!(s&&s.r&&s.r.phase!=='lobby');
+  $('solo').querySelector('span').textContent=t(on?'soloGo':'soloP'); $('fresh').hidden=!on; paint();
 }
+/* ---------- حساب، عکس، دوستان، دعوت ---------- */
+let ACC=LS.get('ramji-acc')||{p:[],u:null}, sureDel=0; if(!Array.isArray(ACC.p))ACC={p:[],u:null};
+const RET={in:'aIn',login:'aErr',nologin:'aNo'}, PN={google:'Google',facebook:'Facebook'};
+let fl=(location.pathname.match(/^\/f\/([\w-]{12})$/)||[])[1]||LS.get('ramji-fl')||''; LS.del('ramji-fl');
+const onDot=x=>`<i class="dot${x.on?' on':''}"></i>`, row=(x,sub,btn)=>`<div class="fr"><span class="fp">${face(x.id.charCodeAt(0)%6,x.pic)}${onDot(x)}</span><div><b>${R.cleanName(x.name)}</b><small>${sub}</small></div>${btn}</div>`;
+const status=x=>t(x.on===2?'aTable':x.on?'aOn':'aOff');
+function got(v){
+  const was=ACC.u; ACC={p:v.p||[],u:v.u||null}; LS.set('ramji-acc',ACC); const u=ACC.u;
+  if(u){
+    if(!me||me.name!==u.name){me={name:u.name,look:me&&me.look>=0?me.look:R.rand(6)};LS.set('ramji-me',me)}
+    if(was&&was.id===u.id){
+      const ids=l=>new Set(l.map(x=>x.id)), q=ids(was.reqs), f=ids(was.friends), i=new Set(was.inv.map(x=>x.id+x.c)), tell=x=>src&&document.body.classList.contains('play')?toast(x):note(x);
+      const a=u.reqs.find(x=>!q.has(x.id)), b=u.friends.find(x=>!f.has(x.id)), c=u.inv.find(x=>!i.has(x.id+x.c)); if(c&&!(src&&src.id===c.c))tell(t('aInvT',R.cleanName(c.name)));else if(a)tell(t('aReqT',R.cleanName(a.name)));else if(b)tell(t('aNow',R.cleanName(b.name)));
+    }
+  }
+  paint(); if(!$('lobby').hidden&&S)lobbyFriends(); if(!$('emo').hidden)befriend();
+}
+async function look(){try{const r=await api('/g/me');if(r.ok)got(await r.json())}catch(e){}}
+async function acc(k,o){try{const r=await api('/g/acc',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k,...o})}),v=await r.json();if(r.status===401){got({p:ACC.p,u:null});if(!$('acct').hidden)menu();return 'login'}if(!r.ok){(src?toast:note)(t(v.e==='slow'?'slow':v.e==='pic'?'aBad':'netE'));return 'err'}const old=ACC.u;if(old&&v.u){old.friends=v.u.friends;old.reqs=v.u.reqs}got(v);return v.r||''}catch(e){(src?toast:note)(t('netE'));return 'err'}}
+const asked=r=>{const k={none:'aNone',already:'aAlready',friends:'aNow1',asked:'aSent',slow:'slow'}[r];if(k)(src?toast:note)(t(k))};
+/* همه جاهایی که به حساب بسته است */
+function paint(){
+  const u=ACC.u, live=ACC.p.length>0;
+  document.querySelectorAll('.so').forEach(e=>{e.hidden=!live||!!u;e.querySelectorAll('[data-in]').forEach(b=>b.hidden=!ACC.p.includes(b.dataset.in))});
+  $('rename').hidden=!!u; $('toacc').hidden=!u; if(u)$('nameform').hidden=true; $('toacc').textContent=t('aTitle')+(u&&u.reqs.length?' · '+fa(u.reqs.length):'');
+  const small=document.querySelector('#menu .who small'); small.textContent=u?t('aWith',PN[u.prov]):t('guestL');
+  if(!u){$('invs').innerHTML='';return} $('myname').textContent=u.name; if(me)$('myface').innerHTML=face(me.look,u.pic);
+  $('invs').innerHTML=u.inv.map(x=>row(x,t('aInv'),`<button class="gold" data-join="${x.c}" data-f="${x.id}">${t('aJoin')}</button>`)).join('');
+  $('aface').innerHTML=face(me?me.look:0,u.pic); $('aname').textContent=u.name; $('aprov').textContent=t(u.own?'aOwn':'aAuto',PN[u.prov]); if(document.activeElement!==$('ainp'))$('ainp').value=u.name; $('aback').hidden=!u.own;
+  $('areqs').innerHTML=u.reqs.length?`<h2>${t('aReqs')}</h2>`+u.reqs.map(x=>row(x,t('aReq'),`<button class="gold" data-yes="${x.id}">${t('aYes')}</button><button data-no="${x.id}">${t('aNoB')}</button>`)).join(''):'';
+  $('afr').innerHTML=u.friends.map(x=>row(x,status(x),`<button data-un="${x.id}">${t('aUn')}</button>`)).join('')||`<p>${t('aEmpty')}</p>`;
+  $('alinkt').textContent=location.host+'/f/'+u.link;
+  $('aconn').innerHTML=ACC.p.filter(x=>!u.nets.includes(x)).map(x=>`<button data-in="${x}">${t('aConn',PN[x])}</button>`).join('');
+}
+const sentTo=new Map();
+function lobbyFriends(){
+  const l=ACC.u?ACC.u.friends.filter(x=>x.on&&!S.seats.some(s=>s&&s.uid===x.id)):[]; const h=l.length?`<h2>${t('aCall')}</h2>`+l.map(x=>row(x,status(x),`<button data-inv="${x.id}"${Date.now()-(sentTo.get(x.id)||0)<30000?' disabled':''}>${t(sentTo.has(x.id)?'aSent2':'aInvite')}</button>`)).join(''):'';
+  if($('lf')._h!==h){$('lf')._h=h;$('lf').innerHTML=h}
+}
+/* در پنجره ایموجی: دوست شدن با همان کسی که انتخاب شده */
+const addB=document.createElement('button'); addB.id='addf'; addB.hidden=true; $('who').after(addB);
+function befriend(){
+  const s=S&&to&&S.seats[srv(to)], u=ACC.u; addB.hidden=!(u&&s&&!s.bot&&s.uid&&s.uid!==u.id); if(addB.hidden)return;
+  const f=u.friends.some(x=>x.id===s.uid), o=u.out.includes(s.uid); addB.disabled=f||o; addB.textContent=t(f?'aIs':o?'aSent':u.reqs.some(x=>x.id===s.uid)?'aAcc':'aAdd',NAMES[to]);
+}
+addB.addEventListener('click',async()=>{const i=srv(to);addB.disabled=true;asked(await acc('seat',{c:src.id,i}));befriend()});
+const signIn=p=>{if(inv)LS.set('ramji-inv',inv);if(fl)LS.set('ramji-fl',fl);location.href='/g/auth/'+p};
+document.addEventListener('click',async e=>{
+  const b=e.target.closest&&e.target.closest('#home button'); if(!b)return; const d=b.dataset;
+  if(d.in)return signIn(d.in);
+  if(d.join){acc('uninv',{id:d.f});return enter('/g/join',{c:d.join})}
+  if(d.yes){b.disabled=true;return acc('yes',{id:d.yes})} if(d.no){b.disabled=true;return acc('no',{id:d.no})}
+  if(d.inv){b.disabled=true;sentTo.set(d.inv,Date.now());if(await acc('invite',{id:d.inv,c:src.id})==='err')sentTo.delete(d.inv);return lobbyFriends()}
+  if(d.un&&b.closest('#afr')){if(!b.classList.contains('hot')){b.classList.add('hot');b.textContent=t('sure');return}return acc('unfriend',{id:d.un})}
+});
+$('toacc').addEventListener('click',()=>{screen('acct');paint();look()}); $('amenu').addEventListener('click',()=>menu());
+$('aform').addEventListener('submit',async e=>{e.preventDefault();const x=R.cleanName($('ainp').value);if(!x)return note(t('needName'));$('ainp').blur();if(!await acc('name',{x}))note(t('aSaved'))});
+$('apick').addEventListener('click',()=>$('afile').click());
+$('afile').addEventListener('change',async()=>{
+  const f=$('afile').files[0]; $('afile').value=''; if(!f)return;
+  try{const m=await createImageBitmap(f),k=Math.min(m.width,m.height),c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,192,192);g.drawImage(m,(m.width-k)/2,(m.height-k)/2,k,k,0,0,192,192);if(!await acc('photo',{x:c.toDataURL('image/jpeg',.82)}))note(t('aSaved'))}catch(e){note(t('aBad'))}
+});
+$('aback').addEventListener('click',()=>acc('unphoto'));
+$('alink').addEventListener('click',async()=>{const url=location.origin+'/f/'+ACC.u.link;$('alinkt').hidden=false;if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:t('name'),text:t('aLinkX'),url});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);note(t('aCopied'))}catch(e){getSelection().selectAllChildren($('alinkt'))}});
+$('aout').addEventListener('click',async()=>{if(await acc('out')==='')menu()});
+$('adel').addEventListener('click',async()=>{if(!sureDel){$('adel').textContent=t('aDel2');sureDel=setTimeout(()=>{sureDel=0;$('adel').textContent=t('aDel')},5000);return}clearTimeout(sureDel);sureDel=0;$('adel').textContent=t('aDel');if(await acc('delete')===''){menu();note(t('aGone'))}});
+/* نخستین بار پس از باز شدن، و سپس آرام: در منو هر ۲۰ ثانیه، سر میز هر ۶۰ ثانیه، فقط برای کسی که حساب دارد */
+async function first(){
+  await look(); const u=ACC.u;
+  if(!u){if(fl&&ACC.p.length)note(t('aNeed'));return}
+  if(fl){const x=fl;fl='';asked(await acc('link',{x}))}
+  if(src&&!src.solo){await until(()=>S);const s=S.seats[S.you];if(s&&s.uid!==u.id)src.act('acc',{})}
+  else if(!src&&!$('login').hidden){if(inv){const c=inv;inv='';enter('/g/join',{c})}else menu()}
+}
+let seenAt=Date.now(); setInterval(()=>{if(!ACC.u||document.hidden||Date.now()-seenAt<(src&&$('lobby').hidden?60000:20000)-500)return;seenAt=Date.now();if(!(src&&src.solo))look()},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ACC.u&&Date.now()-seenAt>8000){seenAt=Date.now();look()}});
 const CAM=p=>S.seats[srv(p)];
 function lobby(){
   $('seats').innerHTML=[1,0,2].map(p=>{const s=CAM(p);return s?`<div>${avatar(s)}<b></b>${s.bot||p&&!s.on?`<button class="pc" data-un="${srv(p)}">${t('unpc')}</button>`:''}</div>`:`<div><i>+</i><b>${t('empty')}</b><button class="pc" data-pc="${srv(p)}">${t('pc')}</button></div>`}).join('');
   [1,0,2].forEach((p,k)=>{const s=CAM(p);if(s)$('seats').children[k].querySelector('b').textContent=p?nameOf(s):t('you',s.name)});
-  const n=S.seats.filter(Boolean).length; $('count').textContent=n<3?t('seated',n):t('fullT'); $('share').hidden=$('link').hidden=n>2;
+  const n=S.seats.filter(Boolean).length; $('count').textContent=n<3?t('seated',n):t('fullT'); $('share').hidden=$('link').hidden=n>2; $('lf').hidden=n>2; lobbyFriends();
 }
 async function sit(x){
   src=x; src.start(); await until(()=>S); 
@@ -576,16 +659,18 @@ function speak(l){
   document.querySelectorAll('.lang').forEach(e=>{e.textContent=t('other');e.lang=fl?'en':'fa'});
   TP=[[84,322],[206,322],[328,322],[84,402],[206,402]].map(([x,y])=>[fl?412-x:x,y]); TP.forEach(([x,y],i)=>{const e=$('t'+i);e.style.left=x+'px';e.style.top=y+'px';e.textContent=t('hand',i)});
   $('fast').innerHTML=t('fast').map(x=>`<button type="button">${x}</button>`).join(''); if(inv&&!me){$('lead').textContent=t('invitedBy');$('gbtn').textContent=t('joinT')}
-  if(S){people(null);if(!$('lobby').hidden)lobby()}else if(!$('menu').hidden)menu();
+  if(S){people(null);if(!$('lobby').hidden)lobby()}else if(!$('menu').hidden)menu(); else paint();
 }
 document.querySelectorAll('.lang').forEach(b=>b.addEventListener('click',()=>{const l=lang==='en'?'fa':'en';LS.set('ramji-lang',l);speak(l)}));
 /* شروع: نام یک بار پرسیده می‌شود؛ میز باز و بازی نیمه‌کاره خودش برمی‌گردد */
 if(me&&!(typeof me.name==='string'&&R.cleanName(me.name)))me=null;
 const saved=LS.get('ramji-table'), said=LS.get('ramji-say'); LS.del('ramji-say');
 speak(lang); if(inv)history.replaceState(null,'','/');
+const ret=new URLSearchParams(location.search).get('e'); if(ret||fl)history.replaceState(null,'','/');
 if(me&&saved&&saved.c&&saved.t&&(!inv||inv===saved.c))sit(online(saved.c,saved.t));
 else if(!me)screen('login');
 else{menu();if(inv){const c=inv;inv='';enter('/g/join',{c})}}
-if(said&&T.en[said])note(t(said));
+if(said&&T.en[said])note(t(said)); if(ret&&RET[ret])note(t(RET[ret]));
+if(navigator.onLine!==false)first(); paint();
 if('serviceWorker'in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('/sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!src&&document.activeElement.tagName!=='INPUT')location.reload()})}
 }

@@ -11,3 +11,14 @@ Three-player Ramji at https://ramji.hoshmand.net: tables by link, computer playe
 
 Run: `node server.js` (port 3000, or `PORT`).
 Tests: `node test/rules.js`, then with the server on port 3100 `node test/server.js`, and with Playwright `node test/three-phones.js`, `node test/cases.js four|hammer|minus|late|offline`, `node test/voice.js`, `node test/gate.js`.
+
+## Accounts (Google and Facebook)
+
+`account.js` handles sign-in, photos, friends and invitations. A sign-in button appears only when both of its keys are set as environment variables on the server. Never put the keys in this repository.
+
+| Service | Variables | Redirect address to register |
+| --- | --- | --- |
+| Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `https://ramji.hoshmand.net/g/auth/google/cb` |
+| Facebook | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | `https://ramji.hoshmand.net/g/auth/facebook/cb` |
+
+Facebook data deletion callback: `https://ramji.hoshmand.net/g/auth/facebook/delete`. Privacy page: `/privacy`. Optional: `BASE_URL`, `FACEBOOK_VERSION`. `OAUTH_TEST` is for local tests only (`node test/accounts.js`).
