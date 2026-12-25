@@ -3,7 +3,7 @@
 (function(root,make){const E=make();if(typeof module==='object'&&module.exports)module.exports=E;else root.Ramji=E})(typeof self==='object'?self:this,function(){
 'use strict';
 const S=c=>Math.floor(c/13), V=c=>c%13+2, next=p=>(p+1)%3;
-const BUILD=300000, REST=120000, DEAL=15000, GRACE=10000, OFFLINE=40000;
+const BUILD=300000, REST=120000, DEAL=15000, GRACE=10000, OFFLINE=40000, KICK=120000, LAST=60000;
 
 function rand(n){const lim=4294967296-4294967296%n,u=new Uint32Array(1);do globalThis.crypto.getRandomValues(u);while(u[0]>=lim);return u[0]%n}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -62,7 +62,7 @@ function sit(r,i,who){
 const full=r=>r.seats.every(Boolean);
 function seated(r,now){if(r.phase==='lobby')r.startAt=full(r)?now+2200:0}
 function begin(r,now){
-  r.rid++; r.D=deal(r.dealer); r.ready=[null,null,null]; r.lock=-1; r.next=[0,0,0]; r.res=null; r.startAt=0; r.roundAt=now; r.bot=[0,0,0];
+  r.rid++; r.D=deal(r.dealer); r.ready=[null,null,null]; r.lock=-1; r.next=[0,0,0]; r.res=null; r.startAt=0; r.firstAt=0; r.roundAt=now; r.bot=[0,0,0];
   if(r.D.four>=0){r.showAt=now;const s=[0,0,0];s[r.D.four]=15;return settle(r,{k:'four',p:r.D.four},s,now+DEAL+8500)}
   r.phase='build'; r.buildEnd=now+DEAL+BUILD;
   r.seats.forEach((s,i)=>{if(s.bot)r.bot[i]=now+DEAL+14000+rand(15000)});
@@ -89,6 +89,18 @@ function goNext(r,now){
   begin(r,now);
 }
 const say=(r,e,now)=>{r.ev.push({i:++r.evn,at:now,...e});if(r.ev.length>40)r.ev.splice(0,r.ev.length-40)};
+/* قاعده بیرون رفتن: میان دو دور، پس از ۲ دقیقه یک دقیقه آخر داده می‌شود؛ تا کسی آماده نشده، کسی بیرون نمی‌رود.
+   کسی که اتصالش قطع است ۲ دقیقه مهلت دارد. جای بیرون‌رفته را کامپیوتر می‌گیرد تا بازی دیگران نماند */
+const humans=r=>r.seats.filter(s=>s&&!s.bot).length;
+const kickAt=r=>r.phase==='rest'&&humans(r)>1&&r.firstAt&&r.seats.some((s,i)=>!s.bot&&!r.next[i])?Math.max(r.restEnd,r.firstAt)+LAST:0;
+function out(r,i,now){const s=r.seats[i];if(s.tok)r.outs=[...(r.outs||[]).slice(-5),s.tok];r.seats[i]={look:s.look,bot:freeBot(r)};if(r.gone)r.gone[i]=0;r.bot[i]=now+(r.phase==='build'?4000:1500)}
+function watch(r,on,now){
+  if(r.phase==='lobby')return false; let ch=false; const g=r.gone=r.gone||[0,0,0];
+  r.seats.forEach((s,i)=>{const away=!s.bot&&!on[i];if(away&&!g[i]){g[i]=now;ch=true}else if(!away&&g[i]){g[i]=0;ch=true}else if(away&&now>=g[i]+KICK){out(r,i,now);ch=true}});
+  return ch;
+}
+/* هیچ‌کس سر میز نبود (مثلاً برق همه رفت): مهلت‌ها از برگشتن نخستین نفر دوباره آغاز می‌شود */
+function wake(r,now){r.gone=[0,0,0];if(r.phase==='rest'){r.restEnd=Math.max(r.restEnd,now);if(r.firstAt)r.firstAt=now}}
 /* کاری که فقط با گذشت زمان می‌شود؛ true یعنی میز تغییر کرد */
 function advance(r,now,online=()=>true){
   let ch=false;
@@ -99,8 +111,9 @@ function advance(r,now,online=()=>true){
       if(now>=r.buildEnd+GRACE){const i=r.ready.findIndex(x=>!x);lay(r,i,arrange(r.D.all[i]),now);ch=true;continue} /* گوشی‌اش قطع است: کامپیوتر می‌چیند */
       break;
     }
-    const b=r.next.findIndex((x,i)=>!x&&(r.seats[i].bot?now>=r.bot[i]:now>=r.restEnd));
+    const b=r.next.findIndex((x,i)=>!x&&(r.seats[i].bot?now>=r.bot[i]:humans(r)<2&&now>=r.restEnd));
     if(b>=0){r.next[b]=1;ch=true;goNext(r,now);continue}
+    const k=kickAt(r); if(k&&now>=k){r.seats.forEach((s,i)=>{if(!s.bot&&!r.next[i])out(r,i,now)});ch=true;continue}
     break;
   }
   return ch;
@@ -108,8 +121,8 @@ function advance(r,now,online=()=>true){
 /* نزدیک‌ترین زمانی که باید advance صدا زده شود */
 function due(r){
   if(r.phase==='lobby')return r.startAt||0;
-  const l=r.phase==='build'?[r.buildEnd+GRACE,...r.bot.filter((_,i)=>r.seats[i].bot&&!r.ready[i])]:[r.restEnd,...r.bot.filter((_,i)=>r.seats[i].bot&&!r.next[i])];
-  return Math.min(...l);
+  const l=r.phase==='build'?[r.buildEnd+GRACE,...r.bot.filter((_,i)=>r.seats[i].bot&&!r.ready[i])]:[humans(r)<2?r.restEnd:kickAt(r),...r.bot.filter((_,i)=>r.seats[i].bot&&!r.next[i])].filter(Boolean);
+  return l.length?Math.min(...l):0;
 }
 /* کسی که قطع شده: کامپیوتر موقت بازی می‌کند؛ جا و نامش می‌ماند و با برگشتن دوباره خودش بازی می‌کند */
 const freeBot=r=>[1,2,3].find(n=>!r.seats.some(s=>s&&s.bot===n));
@@ -130,7 +143,7 @@ function act(r,i,k,d,now,on=[1,1,1]){
   if(k==='mic'){me.mic=d.on?1:0;return ''}
   if(k==='sig'){const to=d.to|0,x=d.x;if(to===i||!r.seats[to]||r.seats[to].bot||typeof x!=='string'||x.length>9000)return 'bad';
     r.ev=r.ev.filter(e=>!(e.k==='s'&&(now-e.at>20000||(e.f===i&&e.to===to&&e.d===(d.d?1:0)))));say(r,{k:'s',f:i,to,x,d:d.d?1:0},now);return ''}
-  if(k==='next'){if(r.phase!=='rest'||d.rid!==r.rid)return 'old';r.next[i]=1;goNext(r,now);return ''}
+  if(k==='next'){if(r.phase!=='rest'||d.rid!==r.rid)return 'old';r.next[i]=1;r.firstAt=r.firstAt||now;goNext(r,now);return ''}
   if(k==='minus'){
     if(r.phase!=='build'||d.rid!==r.rid)return 'old'; if(r.lock>=0)return 'locked'; if(now>r.buildEnd)return 'late';
     const m=minus(r.negs[i]++), s=[0,0,0]; s[i]=-m; r.showAt=now; settle(r,{k:'minus',p:i,m},s,now+2000); return '';
@@ -152,11 +165,11 @@ function view(r,i,now,o={}){
   const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,uid:s.uid||'',pic:s.pic||'',mic:s.mic||0,on:s.bot||on[k]?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||e.to===i)),evn:r.evn};
   if(D&&r.phase!=='lobby'){
     v.r={dealer:D.dealer,field:D.field,owner:D.owner,key:D.key,got:D.got[i],at:r.roundAt,buildEnd:r.buildEnd,four:D.four>=0?{p:D.four,c:D.all[D.four].filter(c=>V(c)===4)}:null};
-    v.ready=r.ready.map(x=>x?x.h.length:-1); v.lock=r.lock; v.next=r.next; v.res=r.res; v.showAt=r.showAt; v.restEnd=r.restEnd;
+    v.ready=r.ready.map(x=>x?x.h.length:-1); v.lock=r.lock; v.next=r.next; v.res=r.res; v.showAt=r.showAt; v.restEnd=r.restEnd; v.kick=kickAt(r); v.gone=(r.gone||[0,0,0]).map(x=>x&&x+KICK);
     if(r.ready[i])v.mine=r.ready[i];
   }
   return v;
 }
 const FACES=['😂','👏','😍','😎','🔥','👍','😢','😡','🤔','😴','🎉','🌹'];
-return {LOOKS,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
+return {LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
 });

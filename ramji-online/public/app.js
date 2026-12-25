@@ -41,13 +41,13 @@ fa:{name:'رامجی',lead:'سه بازیکن، یک میز، تا ۱۰۰ امت
  opens:p=>p?`${NAMES[p]} نخست کارت‌ها را نشان می‌دهد`:'شما نخست کارت‌ها را نشان می‌دهید',nobody:'هیچ‌کس دستی ندارد',folded:'بدون دست',gets:p=>`امتیاز به ${NAMES[p]} رسید`,tie:p=>`مساوی؛ ${NAMES[p]} آخر بازی ${p?'کرد و برد':'کردید و بردید'}`,won:p=>`${NAMES[p]} ${p?'برد':'بردید'}`,
  hammer:'چکش',hammerP:p=>`${NAMES[p]} هر پنج دست را ${p?'برد':'بردید'}: ۲۰ امتیاز`,over:n=>`دور ${fa(n)} پایان یافت`,winner:(l,many)=>`${l} برنده ${many?'شدند':l===NAMES[0]?'شدید':'شد'}`,again:'آماده‌ام، بازی تازه',next:'آماده‌ام، دور بعدی',other:'English'}};
 Object.assign(T.en,{awayT:n=>`${n} lost the connection. Tap their picture to let the computer play.`,subAsk:n=>`Tap again: the computer plays until ${n} returns.`,subbed:n=>`The computer plays until ${n} returns.`,cameBack:n=>`${n} is back.`,kept:n=>n===1?'Your one valid hand was kept':`Your ${n} valid hands were kept`,hello:'Start playing',helloP:'No account needed. Asked only once on this phone.',invitedBy:'You are invited to a Ramji table.',joinT:'Join the table',needName:'Enter your name first',meN:'You',bot:n=>`Computer ${n}`,guestL:'Guest',rename:'Edit',save:'Save',
- newT:'Play with friends',newP:'Open a table and send its link',solo:'Play the computer',soloP:'Works without internet',soloGo:'Continue your game',soloNew:'Start a new game with the computer',install:'Install Ramji on this phone',iosP:'In Safari, tap Share, then “Add to Home Screen”.',
+ newT:'Play with friends',newP:'Open a table and send its link',solo:'Play the computer',backP:'Connecting to your table. It opens by itself when the internet is back.',netBack:'The internet is back',opts:'Options',lostH:'Connection lost',lostP:'Your place is kept for 2 minutes. If the internet returns in time, the game continues by itself. What would you like to do?',backQ:'Your table with friends is still open. What would you like to do?',askWait:'Wait and continue the game',askPc:'Play the computer offline',askOut:'Leave the table',askBack:'Return to the table',askStay:'Continue with the computer',offMode:'No internet. You are playing the computer.',out:'You were away too long, so the computer took your place at the table.',outT:n=>`${n} ran out of time and left the table. The computer takes over.`,lastMin:'Last minute: press the button, or you leave the table.',soloP:'Works without internet',soloGo:'Continue your game',soloNew:'Start a new game with the computer',install:'Install Ramji on this phone',iosP:'In Safari, tap Share, then “Add to Home Screen”.',
  tableT:'Your table',lobbyP:'The game starts when three players are seated.',share:'Send table link',shareP:'Anyone with this link can take a seat',shareX:'Join my Ramji table:',copied:'Table link copied. Send it to your friends.',seated:n=>`${n} of 3 seated`,unpc:'Remove',
  gone:'This table is no longer open.',seat:'You are no longer at this table.',full:'This table already has three players.',netE:'No internet connection. Please try again.',slow:'Too many tries. Please wait a few minutes.',lost:'Reconnecting…',away:'Offline',left:n=>`${n} left. The computer plays on.`,
  minusT:(p,n)=>p?`Minus ${n} for ${NAMES[p]}`:`Minus ${n} for you`,minusP:p=>p?`${NAMES[p]} ended the round. Nobody else scores.`:'The others score 0 this round',lockedE:'Someone was faster, so minus is closed',
  micOn:'Your voice is on',micOff:'Your voice is off',micNo:'The microphone is blocked. Allow it in your browser settings.',sound:'Game sounds',sndOn:'Game sounds are on',sndOff:'Game sounds are off',tapHear:n=>`Tap the screen to hear ${n}.`});
 Object.assign(T.fa,{awayT:n=>`اتصال ${n} قطع شد. برای بازی کردن کامپیوتر به جای او، روی عکسش بزنید.`,subAsk:n=>`دوباره بزنید: تا برگشت ${n} کامپیوتر بازی می‌کند.`,subbed:n=>`تا برگشت ${n}، کامپیوتر به جای او بازی می‌کند.`,cameBack:n=>`${n} برگشت.`,hello:'شروع بازی',helloP:'به حساب نیاز نیست. در این گوشی فقط یک بار پرسیده می‌شود.',invitedBy:'شما به یک میز رامجی دعوت شده‌اید.',joinT:'نشستن سر میز',needName:'نخست نام خود را بنویسید',meN:'شما',bot:n=>`کامپیوتر ${fa(n)}`,guestL:'مهمان',rename:'ویرایش',save:'ذخیره',
- newT:'بازی با دوستان',newP:'میز باز کنید و لینک آن را بفرستید',solo:'بازی با کامپیوتر',soloP:'بدون اینترنت هم کار می‌کند',soloGo:'ادامه بازی شما',soloNew:'شروع بازی تازه با کامپیوتر',install:'نصب رامجی در این گوشی',iosP:'در سافاری دکمه اشتراک‌گذاری و سپس «Add to Home Screen» را بزنید.',
+ newT:'بازی با دوستان',newP:'میز باز کنید و لینک آن را بفرستید',solo:'بازی با کامپیوتر',backP:'در حال اتصال به میز شما. با آمدن انترنت خودش باز می‌شود.',netBack:'انترنت برگشت',opts:'گزینه‌ها',lostH:'انترنت قطع شد',lostP:'جای شما ۲ دقیقه نگه داشته می‌شود. اگر انترنت تا آن وقت برگردد، بازی خودش ادامه می‌یابد. چه می‌خواهید؟',backQ:'میز شما با دوستان هنوز باز است. چه می‌خواهید؟',askWait:'صبر می‌کنم و ادامه می‌دهم',askPc:'بازی آفلاین با کامپیوتر',askOut:'خروج از میز',askBack:'بازگشت به میز',askStay:'ادامه بازی با کامپیوتر',offMode:'انترنت نیست. با کامپیوتر بازی می‌کنید.',out:'مهلت شما تمام شد و کامپیوتر جای شما را سر میز گرفت.',outT:n=>`مهلت ${n} تمام شد و از میز خارج شد. کامپیوتر به جای او بازی می‌کند.`,lastMin:'یک دقیقه آخر: دکمه را بزنید، وگرنه از میز خارج می‌شوید.',soloP:'بدون اینترنت هم کار می‌کند',soloGo:'ادامه بازی شما',soloNew:'شروع بازی تازه با کامپیوتر',install:'نصب رامجی در این گوشی',iosP:'در سافاری دکمه اشتراک‌گذاری و سپس «Add to Home Screen» را بزنید.',
  tableT:'میز شما',lobbyP:'با حضور سه بازیکن، بازی آغاز می‌شود.',share:'ارسال لینک میز',shareP:'هر کس این لینک را داشته باشد می‌تواند سر میز بنشیند',shareX:'به میز رامجی من بیایید:',copied:'لینک میز کاپی شد. آن را برای دوستان خود بفرستید.',seated:n=>`${fa(n)} از ۳ بازیکن`,unpc:'برداشتن',
  gone:'این میز دیگر باز نیست.',seat:'شما دیگر سر این میز نیستید.',full:'این میز سه بازیکن دارد و پر است.',netE:'اینترنت وصل نیست. دوباره تلاش کنید.',slow:'تلاش‌ها زیاد شد. چند دقیقه صبر کنید.',lost:'در حال اتصال دوباره…',away:'آفلاین',left:n=>`${n} رفت؛ کامپیوتر به جای او بازی می‌کند.`,
  minusT:(p,n)=>p?`منفی ${fa(n)} برای ${NAMES[p]}`:`منفی ${fa(n)} برای شما`,minusP:p=>p?`${NAMES[p]} دور را پایان داد؛ دیگران امتیازی نگرفتند`:'دیگران در این دور امتیازی نگرفتند',lockedE:'دیگری زودتر آماده شد؛ منفی بسته شد',
@@ -317,16 +317,29 @@ function take(v){
   for(const w of [...W])if(w.f()){W.splice(W.indexOf(w),1);w.r()}
 }
 const KEYS=['','',''];
+/* حلقه زمان دور عکس: ۲ دقیقه برای کسی که قطع است؛ دقیقه آخر برای کسی که میان دو دور آماده نشده */
+function rings(){
+  if(!S||S.phase==='lobby')return;
+  for(let p=0;p<3;p++){
+    const i=srv(p),s=S.seats[i],e=$('s'+p); if(!s||!e.firstChild)continue; let end=0,all=R.KICK;
+    if(!s.bot&&S.gone&&S.gone[i]&&p)end=S.gone[i]; else if(!s.bot&&S.kick&&!S.next[i]&&now()>=S.kick-R.LAST){end=S.kick;all=R.LAST}
+    let o=e.querySelector('.tm'); if(!end){if(o)o.remove();if(p)e.querySelector('.st').textContent=t('away');continue}
+    if(!o){o=document.createElement('div');o.className='tm';o.innerHTML='<svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="42"/><circle class="arc" cx="46" cy="46" r="42" pathLength="100"/></svg><b></b>';e.append(o)}
+    const left=Math.max(0,end-now()),z=Math.ceil(left/1000); o.classList.toggle('hot',z<=30||all===R.LAST); o.querySelector('.arc').style.strokeDashoffset=100-100*Math.min(1,left/all);
+    o.querySelector('b').textContent=`${fa(Math.floor(z/60))}:${fa(String(z%60).padStart(2,'0'))}`;
+  }
+}
+setInterval(()=>{if(!document.hidden)rings()},500);
 function people(old){
   for(let p=0;p<3;p++){
     const s=S.seats[srv(p)]; if(!s)continue; const e=$('s'+p), k=[s.name,s.bot,s.look,s.pic,lang].join('|');
     if(k!==KEYS[p]){
-      const was=old&&old.phase!=='lobby'&&old.seats[srv(p)]; if(was&&!was.bot&&s.bot)toast(t(s.name?'subbed':'left',was.name));if(was&&was.bot&&!s.bot)toast(t('cameBack',s.name));
+      const was=old&&old.phase!=='lobby'&&old.seats[srv(p)]; if(was&&!was.bot&&s.bot)toast(t(s.name?'subbed':!was.on||old.kick?'outT':'left',was.name));if(was&&was.bot&&!s.bot)toast(t('cameBack',s.name));
       KEYS[p]=k; NAMES[p]=p?R.cleanName(nameOf(s)):t('meN'); e.querySelector('.av').outerHTML=avatar(s); e.querySelector('.tag b').textContent=p?NAMES[p]:t('you',s.name); $('h'+p).textContent=NAMES[p]; e.querySelector('.st').textContent=t('away');
     }
     const gone=!!p&&!s.on; if(gone&&!e.classList.contains('off')&&S.phase!=='lobby'&&old)toast(t('awayT',NAMES[p])); e.classList.toggle('off',gone); e.classList.toggle('mic',!!p&&!!s.mic); if(p&&!s.mic)hush(p);
   }
-  const alone=[1,2].every(p=>{const s=S.seats[srv(p)];return s&&s.bot}); $('chat').hidden=$('mic').hidden=alone; if(alone&&mic)micOff();
+  rings(); const alone=[1,2].every(p=>{const s=S.seats[srv(p)];return s&&s.bot}); $('chat').hidden=$('mic').hidden=alone; if(alone&&mic)micOff();
 }
 function events(v,first){
   if(M<0){M=0} for(const e of v.ev){if(e.i<=M)continue;M=e.i;const p=loc(e.f);
@@ -335,7 +348,7 @@ function events(v,first){
     else if(e.k==='s')signal(p,e.x)}
   if(first&&!src.solo){[1,2].forEach(p=>{const s=v.seats[srv(p)];if(s&&s.mic&&!s.bot)src.act('sig',{to:srv(p),x:'{"r":1}',d:1})});if(v.seats[v.you].mic)src.act('mic',{on:0})}
 }
-const net=ok=>$('net').hidden=ok;
+let lostAt=0; const net=ok=>{if(ok)lostAt=0;else lostAt=lostAt||Date.now();$('net').hidden=ok||!S}; /* پیش از رسیدن میز، منو خودش می‌گوید */
 /* محافظ هاست گاهی پیش از جواب، صفحه «ربات نیستید» می‌دهد: همان صفحه باز می‌شود و بعد بازی از همان‌جا ادامه دارد */
 const api=async(path,o)=>{
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000); let r; try{r=await fetch(path,{cache:'no-store',signal:ac.signal,...o})}finally{clearTimeout(tm)} /* AbortSignal.timeout در آیفون‌های قدیمی نیست */
@@ -350,7 +363,7 @@ function online(c,tok){
     if(stop||busy)return; clearTimeout(timer); busy=true; let w=2000;
     try{
       const r=await api(`/g/s?c=${c}&k=${k}&g=${G}&n=${L.length}&m=${Math.max(0,M)}`,{headers:H}), v=await r.json();
-      if(stop)return; if(r.status===404||r.status===403)return kick(v.e==='seat'?'seat':'gone'); if(!r.ok)throw 0;
+      if(stop)return; if(r.status===404||r.status===403)return kick(v.e==='seat'||v.e==='out'?v.e:'gone'); if(!r.ok)throw 0;
       fails=0; net(true); w=v.w||2000; if(v.same)skew=v.now-Date.now(); else{k=v.k;take(v)}
     }catch(e){if(e instanceof TypeError&&!/fetch|network|load/i.test(e.message))console.error(e);fails++;if(fails>1)net(false);w=Math.min(8000,600*2**fails)}
     finally{busy=false;if(!stop)timer=setTimeout(poll,document.hidden?Math.max(w,5000):w)}
@@ -361,7 +374,7 @@ function online(c,tok){
       for(let i=0;i<tries;i++){
         try{
           const r=await api('/g/act',{method:'POST',headers:{...H,'content-type':'application/json'},body:JSON.stringify({c,k:a,d,u:{g:G,n:L.length,m:Math.max(0,M)}})}), v=await r.json();
-          if(r.status===404||r.status===403){kick(v.e==='seat'?'seat':'gone');return 'gone'} if(r.status===429)return 'slow'; if(!r.ok)throw 0;
+          if(r.status===404||r.status===403){kick(v.e==='seat'||v.e==='out'?v.e:'gone');return 'gone'} if(r.status===429)return 'slow'; if(!r.ok)throw 0;
           if(v.k){k=v.k;take(v)} net(true); return v.e||'';
         }catch(e){if(i+1<tries){net(false);await new Promise(r=>setTimeout(r,Math.min(6000,800*2**i)))}}
       }
@@ -380,7 +393,8 @@ function solo(again){
   document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();save()}else if(hid){shift(r,Date.now()-hid);hid=0;push();run()}});
   return {id:'solo',solo:true,start(){push();run()},stop(){clearTimeout(timer)},async act(a,d){const e=R.act(r,0,a,d,Date.now());if(!e){push();run()}return e}};
 }
-async function leave(){micOff(true);if(!src.solo){await src.act('leave',{},2);LS.del('ramji-table')}src.stop();location.replace('/')}
+function quitTable(x){if(x)LS.set('ramji-left',[...(LS.get('ramji-left')||[]).slice(-4),x]);LS.del('ramji-table')}
+async function leave(){micOff(true);if(!src.solo){const x=LS.get('ramji-table');if(await src.act('leave',{},2)==='net')quitTable(x);LS.del('ramji-table')}src.stop();location.replace('/')}
 
 /* ---------- یک دور ---------- */
 let D;
@@ -400,12 +414,15 @@ async function finish(note='',title=''){
   const m=Math.max(...total), over=S.res.over, top=NAMES.filter((_,i)=>total[i]===m).join(t('and')), many=total.filter(x=>x===m).length>1;
   say(over?t('winner',top,many):title||t('over',round),over?num(m):note);
   if(over){sfx('end',.25);for(let i=0;i<6;i++)setTimeout(()=>burst(60+Math.random()*292,150+Math.random()*330,26,1.5,['#ecd8b4','#ff6a55','#8fe6d2','#fff']),i*320);total.forEach((x,i)=>{if(x===m)mood(i,'joy')})}
-  const seen=[0,0,0]; let sent=false;
+  const seen=[0,0,0]; let sent=false, rested=false, shown=false;
+  const rc=()=>{if(S.rid!==rid)return;const last=now()>=S.restEnd;if(last&&!S.kick){rested=true;return clock()}if(last)shown=true;clock(()=>S.rid===rid?(last?S.kick:S.restEnd):0,(last?R.LAST:R.REST)/1000,()=>{if(last)return;rested=true;if(S.kick&&!S.next[S.you])toast(t('lastMin'));rc()})};
   hook=()=>{if(S.rid!==rid||!S.next)return;const n=mapped(S.next);n.forEach((x,i)=>{if(x&&!seen[i]){seen[i]=1;sfx('ready');mood(i,'act');state(i,`${num(total[i])}${lang==='fa'?'، ':', '}${t('ready')}`,'ok')}});
+    if(rested&&S.kick&&!shown){shown=true;rc();if(!n[0])toast(t('lastMin'))}
     if(sent||n[0]){const l=NAMES.filter((_,i)=>!n[i]);button(l.length?t('waitFor',l.join(t('and'))):t('allReady'),false)}};
   button(t(over?'again':'next'),true); hook();
+  rc();
   while(S.rid===rid&&!S.next[S.you]){
-    await Promise.race([press(),new Promise(r=>clock(()=>S.rid===rid?S.restEnd:0,R.REST/1000,r)),until(()=>S.rid!==rid||S.next[S.you])]);
+    await Promise.race([press(),until(()=>S.rid!==rid||S.next[S.you])]);
     if(S.rid!==rid||S.next[S.you])break; sent=true; hook(); const e=await src.act('next',{rid},4); if(e==='net'){sent=false;toast(t('netE'));button(t(over?'again':'next'),true);await wait(1500)}
   }
   await until(()=>S.rid!==rid); clock(); hook=()=>{};
@@ -605,6 +622,7 @@ let asking=false;
 $('mic').addEventListener('click',async()=>{
   if(asking)return; if(mic)return micOff(); asking=true; wake(); if(navigator.audioSession)try{navigator.audioSession.type='play-and-record'}catch(e){}
   try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){toast(t('micNo'));return}finally{asking=false}
+  mic.getAudioTracks().forEach(x=>x.onended=()=>{if(mic)micOff()}); /* زنگ تلفن میکروفون را می‌گیرد: دکمه راست بگوید */
   mic.getAudioTracks()[0].onended=()=>micOff(); $('mic').classList.add('on'); $('mic').setAttribute('aria-pressed','true'); toast(t('micOn')); relayOn(); await src.act('mic',{on:1},3); [1,2].forEach(p=>human(p)&&call(p));
 });
 
@@ -612,7 +630,7 @@ $('mic').addEventListener('click',async()=>{
 cards.forEach((c,i)=>put(c,CX,CY,{ms:0,z:20+i}));
 let noteT=0; const note=x=>{$('note').textContent=x;$('note').hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>$('note').hidden=true,5500)};
 const screen=id=>{for(const x of ['login','menu','lobby','acct'])$(x).hidden=x!==id;$('home').scrollTop=0};
-function menu(){
+function menu(){$('backs').hidden=!src;
   screen('menu'); $('myname').textContent=me.name; $('myface').innerHTML=face(me.look,ACC.u&&ACC.u.pic); const s=LS.get('ramji-solo'), on=!!(s&&s.r&&s.r.phase!=='lobby');
   $('solo').querySelector('span').textContent=t(on?'soloGo':'soloP'); $('fresh').hidden=!on; paint();
 }
@@ -720,7 +738,7 @@ async function first(){
   }
   if(!u){if(fl&&ACC.p.length)note(t('aNeed'));return}
   if(fl){const x=fl;fl='';asked(await acc('link',{x}))}
-  if(src&&!src.solo){await until(()=>S);const s=S.seats[S.you];if(s&&s.uid!==u.id)src.act('acc',{})}
+  if(src&&!src.solo){await until(()=>S);if(src.solo)return;const s=S.seats[S.you];if(s&&s.uid!==u.id)src.act('acc',{})}
   else if(!src&&!$('login').hidden){if(inv){const c=inv;inv='';enter('/g/join',{c})}else menu()}
 }
 let seenAt=Date.now(); setInterval(()=>{if(!ACC.u||document.hidden||Date.now()-seenAt<(src&&$('lobby').hidden?60000:20000)-500)return;seenAt=Date.now();if(!(src&&src.solo))look()},5000);
@@ -732,7 +750,7 @@ function lobby(){
   const n=S.seats.filter(Boolean).length; $('count').textContent=n<3?t('seated',n):t('fullT'); $('share').hidden=$('link').hidden=n>2; $('lf').hidden=n>2; lobbyFriends();
 }
 async function sit(x){
-  src=x; src.start(); await until(()=>S); 
+  if(src)src.stop(); src=x; src.start(); await until(()=>S); if(src!==x)return; /* در این میان بازی دیگری برگزیده شد */
   if(S.phase==='lobby'&&!src.solo){$('link').textContent=location.host+'/t/'+src.id;screen('lobby');lobby()}
   await until(()=>S.phase!=='lobby');
   document.body.classList.add('play'); $('home').classList.add('bye'); setTimeout(()=>$('home').hidden=true,calm?0:600); [0,1,2].forEach(p=>KEYS[p]=''); people(null);
@@ -740,12 +758,12 @@ async function sit(x){
 }
 let going=false;
 async function enter(path,body){ /* میز نو یا نشستن سر میز دوست */
-  if(going)return; going=true;
+  if(going)return; going=true; const old=src; if(old){old.stop();src=null}
   try{
     const r=await api(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:me.name,look:me.look,...body})}), v=await r.json();
-    if(!r.ok){menu();note(t(v.e==='full'?'full':v.e==='gone'?'gone':v.e==='slow'?'slow':'netE'));return}
+    if(!r.ok){if(old)resume();menu();note(t(v.e==='full'?'full':v.e==='gone'?'gone':v.e==='slow'?'slow':'netE'));return}
     LS.set('ramji-table',{c:v.c,t:v.t}); sit(online(v.c,v.t));
-  }catch(e){if(e.message==='gate'&&body.c)LS.set('ramji-inv',body.c);menu();note(t('netE'))}finally{going=false}
+  }catch(e){if(e.message==='gate'&&body.c)LS.set('ramji-inv',body.c);if(old)resume();menu();note(t('netE'))}finally{going=false}
 }
 const setName=(inp)=>{const n=R.cleanName(inp.value);if(!n){inp.value='';inp.focus();inp.placeholder=t('needName');return false}me={name:n,look:me&&me.look>=0?me.look:R.rand(R.LOOKS)};LS.set('ramji-me',me);try{navigator.storage.persist()}catch(e){}return true};
 let inv=(location.pathname.match(/^\/t\/([a-z2-9]{10})$/)||[])[1]||LS.get('ramji-inv')||''; LS.del('ramji-inv');
@@ -777,10 +795,33 @@ if(me&&!(typeof me.name==='string'&&R.cleanName(me.name)))me=null;
 const saved=LS.get('ramji-table'), said=LS.get('ramji-say'); LS.del('ramji-say');
 speak(lang); if(inv)history.replaceState(null,'','/');
 const ret=new URLSearchParams(location.search).get('e'); if(ret||fl)history.replaceState(null,'','/');
-if(me&&saved&&saved.c&&saved.t&&(!inv||inv===saved.c))sit(online(saved.c,saved.t));
+/* میز آنلاین در پس‌زمینه جسته می‌شود؛ تا نرسیده، منو باز است و بازی با کامپیوتر بی‌انترنت هم کار می‌کند */
+function resume(){sit(online(saved.c,saved.t))}
+const alone=LS.get('ramji-alone'); LS.del('ramji-alone');
+/* خروج از میز بدون انترنت هم ممکن است: خبرش با آمدن انترنت به سرور می‌رسد */
+async function flush(){for(const x of LS.get('ramji-left')||[])try{const r=await api('/g/act',{method:'POST',headers:{authorization:'Bearer '+x.t,'content-type':'application/json'},body:JSON.stringify({c:x.c,k:'leave',d:{},u:{g:0,n:0,m:0}})});if(r.status<500&&r.status!==429)LS.set('ramji-left',(LS.get('ramji-left')||[]).filter(y=>y.t!==x.t))}catch(e){}}
+const canOpen=()=>navigator.onLine!==false||!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
+/* پرسش: قطع شد -> صبر، کامپیوتر، خروج. انترنت برگشت -> میز، کامپیوتر، خروج */
+let asking2='', waits=false, told=false;
+function choose(k){asking2=k;$('ask').hidden=!k;if(!k)return;$('askh').textContent=t(k==='lost'?'lostH':'netBack');$('askp').textContent=t(k==='lost'?'lostP':'backQ');$('ask1').textContent=t(k==='lost'?'askWait':'askBack');$('ask2').textContent=t(k==='lost'?'askPc':'askStay');$('ask1').focus({preventScroll:true})}
+$('netpc').addEventListener('click',()=>choose('lost'));
+$('ask1').addEventListener('click',()=>{const k=asking2;choose('');if(k==='lost')waits=true;else location.replace('/')});
+$('ask2').addEventListener('click',()=>{const k=asking2;choose('');if(k!=='lost')return;if(!S){going=true;return sit(solo())}if(!canOpen())return toast(t('netE'));LS.set('ramji-alone',1);location.replace('/')});
+$('ask3').addEventListener('click',()=>{choose('');quitTable(LS.get('ramji-table'));flush();if(src.solo)return;src.stop();if(S&&canOpen())return location.replace('/');src=null;menu()});
+setInterval(async()=>{
+  if(document.hidden||!src)return;
+  if(!src.solo){if(!lostAt){waits=false;if(asking2==='lost')choose('')}else if(!waits&&!asking2&&!going&&Date.now()-lostAt>7000)choose('lost');return}
+  const x=LS.get('ramji-table'); if(!x||told||navigator.onLine===false||Date.now()-tried<20000)return; tried=Date.now();
+  try{const r=await api(`/g/s?c=${x.c}&k=&g=0&n=0&m=0`,{headers:{authorization:'Bearer '+x.t}});if(r.status===404||r.status===403){const v=await r.json();LS.del('ramji-table');toast(t(v.e==='out'?'out':'gone'));return}if(r.ok&&!told){told=true;choose('back')}}catch(e){}
+},700);
+let tried=0; addEventListener('online',()=>{tried=0;flush()}); if(navigator.onLine!==false)flush();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(lostAt)lostAt=Date.now();if(AC)wake()}});
+const mineT=me&&saved&&saved.c&&saved.t&&(!inv||inv===saved.c);
+if(me&&(alone||mineT&&navigator.onLine===false)){inv='';going=true;if(!alone)toast(t('offMode'));sit(solo())}
+else if(mineT){inv='';lostAt=Date.now()-3500;resume();setTimeout(()=>{if(!S&&!going&&src)menu()},1500)}
 else if(!me)screen('login');
 else{menu();if(inv){const c=inv;inv='';enter('/g/join',{c})}}
 if(said&&T.en[said])note(t(said)); if(ret&&RET[ret])note(t(RET[ret]));
-if(navigator.onLine!==false)first(); paint();
+if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 if('serviceWorker'in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('/sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!src&&document.activeElement.tagName!=='INPUT')location.reload()})}
 }

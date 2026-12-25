@@ -17,16 +17,17 @@ const q={get:db.prepare('SELECT v,due,data FROM rooms WHERE code=?'),head:db.pre
   vput:db.prepare('INSERT INTO voice(code,seat,at,data) VALUES(?,?,?,?)'),vget:db.prepare('SELECT id,seat,data FROM voice WHERE code=? AND id>? AND at>? AND seat<>? ORDER BY id LIMIT 12'),vold:db.prepare('DELETE FROM voice WHERE at<?'),
   old:db.prepare('DELETE FROM rooms WHERE upd<?'),oldSeen:db.prepare('DELETE FROM seen WHERE at<?'),n:db.prepare('SELECT count(*) n FROM rooms')};
 /* هر تغییر در یک تراکنش: حتی اگر هاست چند پروسه اجرا کند، دو حرکت روی هم نمی‌افتد */
-function edit(code,fn){
+function edit(code,fn,pre){
   db.exec('BEGIN IMMEDIATE');
   try{const row=q.get.get(code);if(!row){db.exec('ROLLBACK');return null}
-    const r=JSON.parse(row.data),now=Date.now();let ch=R.advance(r,now);const out=fn(r,now);if(out.ch)ch=true;
+    const r=JSON.parse(row.data),now=Date.now();if(pre)pre(r,now);let ch=R.advance(r,now)||!!pre;const out=fn(r,now);if(out.ch)ch=true;
     if(ch)q.put.run(R.due(r),now,JSON.stringify(r),code);
     db.exec('COMMIT');return out}
   catch(e){try{db.exec('ROLLBACK')}catch(_){}throw e}
 }
 const hash=t=>crypto.createHash('sha256').update(t).digest('hex');
 const seatOf=(r,tok)=>{const h=hash(tok);return r.seats.findIndex(s=>s&&s.tok===h)};
+const lost=(r,tok)=>(r.outs||[]).includes(hash(tok))?'out':'seat';
 const ABC='abcdefghjkmnpqrstuvwxyz23456789', newCode=()=>Array.from({length:10},()=>ABC[crypto.randomInt(ABC.length)]).join('');
 const isCode=c=>typeof c==='string'&&/^[a-z2-9]{10}$/.test(c), isTok=t=>typeof t==='string'&&/^[\w-]{43}$/.test(t);
 
@@ -53,18 +54,19 @@ const touched=new Map(); setInterval(()=>touched.clear(),3600000).unref();
 const pace=(r,now)=>r.phase==='lobby'?(r.startAt?700:1500):r.ev.length&&now-r.ev[r.ev.length-1].at<15000?1000:r.phase==='build'&&r.ready.some(Boolean)?1400:2000;
 function state(code,seat,tok,u,known){
   const now=Date.now(); let h=q.head.get(code); if(!h)return [404,{e:'gone'}];
-  const last=touched.get(code+seat)||0; if(now-last>8000){touched.set(code+seat,now);q.seen.run(code,seat,now)}
-  if(h.due&&now>=h.due){edit(code,()=>({}));h=q.head.get(code)}
-  let r=JSON.parse(q.get.get(code).data), i=seatOf(r,tok); if(i<0)return [403,{e:'seat'}];
+  const empty=!present(code,now).some(Boolean), last=touched.get(code+seat)||0; if(now-last>8000){touched.set(code+seat,now);q.seen.run(code,seat,now)}
+  if(empty){edit(code,()=>({}),R.wake);h=q.head.get(code)}else if(h.due&&now>=h.due){edit(code,()=>({}));h=q.head.get(code)}
+  let r=JSON.parse(q.get.get(code).data), i=seatOf(r,tok); if(i<0)return [403,{e:lost(r,tok)}];
   if(r.seats[i].bot){edit(code,x=>{const j=seatOf(x,tok);return{ch:j>=0&&R.back(x,j)}});h=q.head.get(code);r=JSON.parse(q.get.get(code).data);i=seatOf(r,tok);if(i<0)return [403,{e:'seat'}]}
   if(now-last>8000&&r.seats[i].uid)A.atTable(r.seats[i].uid);
-  const on=present(code,now), k=h.v+'.'+on.join(''), w=pace(r,now);
+  const on=present(code,now); if(R.watch(r,on,now)){edit(code,x=>({ch:R.watch(x,on,now)}));h=q.head.get(code);r=JSON.parse(q.get.get(code).data);i=seatOf(r,tok);if(i<0)return [403,{e:lost(r,tok)}]}
+  const k=h.v+'.'+on.join(''), w=pace(r,now);
   return [200,k===known?{k,w,same:1,now}:{k,w,...R.view(r,i,now,{on,g:+u.g,n:+u.n,m:+u.m})}];
 }
 function poll(rq,s,u){
   const code=u.get('c'),tok=(rq.headers.authorization||'').slice(7); if(!isCode(code)||!isTok(tok))return json(rq,s,400,{e:'bad'});
   const row=q.get.get(code); if(!row)return json(rq,s,404,{e:'gone'});
-  const seat=seatOf(JSON.parse(row.data),tok); if(seat<0)return json(rq,s,403,{e:'seat'});
+  const now0=JSON.parse(row.data), seat=seatOf(now0,tok); if(seat<0)return json(rq,s,403,{e:lost(now0,tok)});
   json(rq,s,...state(code,seat,tok,{g:u.get('g'),n:u.get('n'),m:u.get('m')},u.get('k')||''));
 }
 /* صدای پشتیبان: وقتی شبکه موبایل راه مستقیم گوشی به گوشی را می‌بندد، تکه‌های کوتاه صدا از این‌جا می‌گذرد. چند ثانیه بعد پاک می‌شود و هیچ‌جا ضبط نمی‌ماند */
@@ -103,8 +105,8 @@ async function post(rq,s,p){
   if(p==='/g/act'){
     const tok=(rq.headers.authorization||'').slice(7); if(!isCode(d.c)||!isTok(tok))return json(rq,s,400,{e:'bad'});
     if(over('a'+hash(tok),1500)||((d.k==='msg'||d.k==='emo')&&over('m'+hash(tok),150)))return json(rq,s,429,{e:'slow'});
-    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat'};R.back(r,i);if(d.k==='acc'){const a=A.user(rq);if(!a||r.seats.some((s,j)=>s&&j!==i&&s.uid===a.id))return{e:'no',i};Object.assign(r.seats[i],{uid:a.id,name:a.name,look:a.look,pic:A.picOf(a)});return{ch:1,i}}const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
-    if(!o)return json(rq,s,404,{e:'gone'}); if(o.e==='seat')return json(rq,s,403,{e:'seat'}); if(d.k==='leave'&&!o.e)return json(rq,s,200,{ok:1});
+    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat',w:lost(r,tok)};R.back(r,i);if(d.k==='acc'){const a=A.user(rq);if(!a||r.seats.some((s,j)=>s&&j!==i&&s.uid===a.id))return{e:'no',i};Object.assign(r.seats[i],{uid:a.id,name:a.name,look:a.look,pic:A.picOf(a)});return{ch:1,i}}const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
+    if(!o)return json(rq,s,404,{e:'gone'}); if(o.e==='seat')return json(rq,s,403,{e:o.w||'seat'}); if(d.k==='leave'&&!o.e)return json(rq,s,200,{ok:1});
     const [c,v]=state(d.c,o.i,tok,d.u||{},''); return json(rq,s,c,o.e?{...v,e:o.e}:{...v,ok:1});
   }
   json(rq,s,404,{e:'path'});
