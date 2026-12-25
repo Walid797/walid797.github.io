@@ -85,3 +85,9 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - If a network blocks direct connections, voice goes through Cloudflare TURN when `TURN_KEY_ID` and `TURN_KEY_TOKEN` are set (`/g/ice` gives short-lived credentials), otherwise through `/g/v` in 0.3 s pieces.
 - A new table, chair or frame is shown only after its picture is ready. All designs are downloaded once in the background.
 - Tests: `node test/together.js fa|en`, `node test/voice-delay.js direct|relay`, `node test/table-change.js`.
+
+## 2.8: admin panel
+
+- Owner accounts (`vip.json`) see "Admin panel" in Me: accounts with name, ID, email, online state, last visit and game numbers; active tables; totals. The server checks the owner on every call (`k:'panel'` in `/g/acc`); table codes and cards are not sent.
+- Google sign-in now asks for `email`. It is kept in `idents.em`, shown only in the panel, deleted with the account and left out of the copy in Google Drive. Accounts made before 2.8 get it at their next Google sign-in.
+- Test: `node test/admin-panel.js fa|en`.

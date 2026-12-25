@@ -22,7 +22,7 @@ async function folder(tok,s){
 async function pack(src){
   const tmp=path.join(dir,'drive-'+process.pid+'.tmp'); try{
     fs.copyFileSync(src,tmp); fs.chmodSync(tmp,0o600); const c=new DatabaseSync(tmp);
-    try{for(const t of ['sess','push','rooms','seen','voice'])if(c.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t))c.exec('DELETE FROM '+t); c.exec("UPDATE idents SET rt='';VACUUM")}finally{c.close()}
+    try{for(const t of ['sess','push','rooms','seen','voice'])if(c.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t))c.exec('DELETE FROM '+t); c.exec("UPDATE idents SET rt='';");if(c.prepare('PRAGMA table_info(idents)').all().some(x=>x.name==='em'))c.exec("UPDATE idents SET em=''");c.exec("VACUUM")}finally{c.close()}
     return await gzip(await fs.promises.readFile(tmp));
   }finally{for(const x of ['','-journal','-wal','-shm'])fs.rmSync(tmp+x,{force:true})}
 }

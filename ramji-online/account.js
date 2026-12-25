@@ -43,6 +43,7 @@ tx(()=>{
   const cols=all('PRAGMA table_info(users)').map(c=>c.name);
   /* پوینت آنلاین، شمار بازی و برد و چکش، و چیزهایی که پوشیده (۰ = بهترین لیول خودش) */
   for(const c of ['pts','gm','wn','hm','fr','ch','tb','bk','ti','coin','stk','sday','ban','shw'])if(!cols.includes(c))db.exec(`ALTER TABLE users ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
+  if(!all('PRAGMA table_info(idents)').some(c=>c.name==='em'))db.exec("ALTER TABLE idents ADD COLUMN em TEXT NOT NULL DEFAULT ''"); /* ایمیل: فقط برای پنل صاحب بازی */
   if(!cols.includes('tabl'))db.exec("ALTER TABLE users ADD COLUMN tabl TEXT NOT NULL DEFAULT ''");
   for(const u of all('SELECT id FROM users WHERE look<0'))run('UPDATE users SET look=? WHERE id=?',crypto.randomInt(R.LOOKS),u.id);
   for(const u of all("SELECT id FROM users WHERE pid=''"))run('UPDATE users SET pid=? WHERE id=?',newPid(),u.id);
@@ -76,13 +77,14 @@ async function pull(uid,prov,url){
   const r=await fetch(u,{signal:AbortSignal.timeout(9000)}); if(!r.ok||+r.headers.get('content-length')>200000)return; const b=Buffer.from(await r.arrayBuffer()); keep(uid,b,'accpic');
 }
 const proof=t=>crypto.createHmac('sha256',P.facebook.key).update(t).digest('hex');
-/* چیزی که از هر شبکه می‌گیریم: شماره، نام کوچک، عکس. ایمیل خواسته نمی‌شود */
+/* چیزی که از هر شبکه می‌گیریم: شماره، نام کوچک، عکس و از گوگل ایمیل. ایمیل را فقط صاحب بازی در پنل می‌بیند */
+const mail=c=>typeof c.email==='string'&&c.email_verified!==false&&c.email.length<=254&&/^[^\s<>"@]+@[^\s<>"@]+$/.test(c.email)?c.email.toLowerCase():'';
 const who={
   async google(code,ver,nonce,cb){
     const j=await(await net(P.google.token,form({code,client_id:P.google.id,client_secret:P.google.key,redirect_uri:cb,grant_type:'authorization_code',code_verifier:ver}))).json();
     const c=JSON.parse(Buffer.from(String(j.id_token).split('.')[1],'base64url').toString()); /* مستقیم از گوگل با TLS رسیده است */
     if(c.aud!==P.google.id||!['https://accounts.google.com','accounts.google.com'].includes(c.iss)||c.exp*1000<Date.now()||c.nonce!==nonce||!c.sub)throw new Error('id_token');
-    return {sub:String(c.sub),name:c.given_name||c.name,pic:c.picture,rt:j.refresh_token||'',scope:String(j.scope||'')};
+    return {sub:String(c.sub),name:c.given_name||c.name,pic:c.picture,em:mail(c),rt:j.refresh_token||'',scope:String(j.scope||'')};
   },
   async facebook(code,ver,nonce,cb){
     const j=await(await net(P.facebook.token+'?'+new URLSearchParams({code,client_id:P.facebook.id,client_secret:P.facebook.key,redirect_uri:cb}))).json(), t=String(j.access_token);
@@ -93,7 +95,7 @@ const who={
 async function refresh(u){
   run('UPDATE users SET chk=? WHERE id=?',Date.now(),u.id); const i=one('SELECT * FROM idents WHERE uid=? AND prov=?',u.id,u.prov); if(!i||!live.includes(u.prov))return;
   let pic='',name='';
-  if(u.prov==='google'){if(!i.rt)return;const j=await(await net(P.google.token,form({client_id:P.google.id,client_secret:P.google.key,refresh_token:unseal(i.rt),grant_type:'refresh_token'}))).json(), c=await(await net(P.google.info,{headers:{authorization:'Bearer '+j.access_token}})).json();if(c.sub!==i.sub)return;pic=c.picture;name=c.given_name||c.name}
+  if(u.prov==='google'){if(!i.rt)return;const j=await(await net(P.google.token,form({client_id:P.google.id,client_secret:P.google.key,refresh_token:unseal(i.rt),grant_type:'refresh_token'}))).json(), c=await(await net(P.google.info,{headers:{authorization:'Bearer '+j.access_token}})).json();if(c.sub!==i.sub)return;if(mail(c))run("UPDATE idents SET em=? WHERE prov='google' AND sub=?",mail(c),i.sub);pic=c.picture;name=c.given_name||c.name}
   else{const c=await(await net(`${P.facebook.info}/${encodeURIComponent(i.sub)}/picture?`+new URLSearchParams({redirect:'0',width:'160',height:'160',access_token:P.facebook.id+'|'+P.facebook.key}))).json();if(c.data&&!c.data.is_silhouette)pic=c.data.url}
   name=R.cleanName(name); if(name&&!u.named)run('UPDATE users SET name=? WHERE id=?',name,u.id); await pull(u.id,u.prov,pic);
 }
@@ -103,7 +105,7 @@ drive.use({owner:id=>{const u=one('SELECT * FROM users WHERE id=?',id);return !!
 function start(rq,s,prov){
   const own=prov==='drive'; if(own){const u=user(rq);if(!u||!all1(u)||!gsub(u))return go(s,'/');prov='google'}
   if(!live.includes(prov))return go(s,'/?e=login'); const state=rnd(24),ver=rnd(32),nonce=rnd(16), q={client_id:P[prov].id,redirect_uri:`${BASE}/g/auth/${prov}/cb`,response_type:'code',state};
-  if(prov==='google')Object.assign(q,{scope:'openid profile',nonce,code_challenge:crypto.createHash('sha256').update(ver).digest('base64url'),code_challenge_method:'S256',access_type:'offline',prompt:'consent select_account'}); else q.scope='public_profile';
+  if(prov==='google')Object.assign(q,{scope:'openid profile email',nonce,code_challenge:crypto.createHash('sha256').update(ver).digest('base64url'),code_challenge_method:'S256',access_type:'offline',prompt:'consent select_account'}); else q.scope='public_profile';
   if(own)Object.assign(q,{scope:'openid profile '+drive.SCOPE,prompt:'consent',login_hint:gsub(user(rq))});
   go(s,P[prov].auth+'?'+new URLSearchParams(q),[setc('ro',[own?'drive':prov,state,ver,nonce].join('.'),900)]);
 }
@@ -118,8 +120,9 @@ async function back(rq,s,prov,u){
     const i=one('SELECT uid FROM idents WHERE prov=? AND sub=?',prov,w.sub); let id=i&&i.uid;
     if(!id){id=cur&&!one('SELECT 1 FROM idents WHERE uid=? AND prov=?',cur.id,prov)?cur.id:'';
       if(!id){id=rnd(9);run('INSERT INTO users(look,pid,id,name,prov,link,made,at,chk) VALUES(?,?,?,?,?,?,?,?,?)',crypto.randomInt(R.LOOKS),newPid(),id,R.cleanName(w.name)||'Player',prov,rnd(9),now,now,now)}
-      run('INSERT INTO idents VALUES(?,?,?,?)',prov,w.sub,id,rt)}
+      run('INSERT INTO idents(prov,sub,uid,rt) VALUES(?,?,?,?)',prov,w.sub,id,rt)}
     else if(rt)run('UPDATE idents SET rt=? WHERE prov=? AND sub=?',rt,prov,w.sub);
+    if(w.em)run('UPDATE idents SET em=? WHERE prov=? AND sub=?',w.em,prov,w.sub);
     run('UPDATE users SET prov=?,at=?,chk=? WHERE id=?',prov,now,now,id); const nm=R.cleanName(w.name); if(nm)run('UPDATE users SET name=? WHERE id=? AND named=0',nm,id);
     const c=cookie(rq,'rs'); if(c)run('DELETE FROM sess WHERE h=?',hash(c)); run('DELETE FROM sess WHERE at<?',now-YEAR*1000); run('INSERT INTO sess VALUES(?,?,?)',hash(tok),id,now); return id});
   await pull(uid,prov,w.pic).catch(e=>console.error('photo',e.message));
@@ -227,6 +230,21 @@ function ask(u,id){ /* درخواست دوستی؛ اگر او هم خواسته
 /* خبر روی گوشی: دعوت به میز و درخواست دوستی */
 const SAY={en:{inv:n=>[`${n} invites you to a game`,'Tap to sit at the table. The invitation lasts 10 minutes.'],ask:n=>[`${n} wants to be your friend`,'Tap to answer.']},fa:{inv:n=>[`${n} شما را به بازی دعوت کرد`,'بزنید تا سر میز بنشینید. دعوت ۱۰ دقیقه اعتبار دارد.'],ask:n=>[`${n} می‌خواهد دوست شما شود`,'بزنید تا جواب بدهید.']}};
 const tell=(id,k,u,c)=>push.send(id,l=>{const [t,b]=SAY[l][k](R.cleanName(u.name));return {t,b,l,u:c?'/t/'+c:'/',g:k+u.id}},k==='inv'?600:86400);
+/* پنل صاحب بازی: آمار، میزهای فعال و فهرست حساب‌ها. کد میز و کارت‌های دست فرستاده نمی‌شود */
+const PAGE=30, LIVE='(u.at>? OR u.room>?)';
+function panel(d,now){
+  const n=(q,...a)=>one('SELECT count(*) n FROM '+q,...a).n, day=R.dayOf(now)*R.DAY-162e5, wk=day-6*R.DAY, on=[now-50000,now-45000];
+  const T=[]; let guests=0; for(const {code} of all('SELECT DISTINCT code FROM seen WHERE at>?',now-45000)){
+    const r=room(code); if(!r)continue; const here=new Set(all('SELECT seat FROM seen WHERE code=? AND at>?',code,now-45000).map(x=>x.seat)), P=r.seats.map((s,i)=>s&&{n:s.bot?'':s.name,b:s.bot||0,g:!s.bot&&!s.uid?1:0,on:s.bot||here.has(i)?1:0,t:r.tot[i]}), W=(r.sp||[]).filter(s=>here.has(s.n));
+    if(!P.some(p=>p&&!p.b&&p.on)&&!W.length)continue; guests+=P.filter(p=>p&&p.g&&p.on).length+W.filter(s=>!s.uid).length; T.push({p:P,w:W.length,s:r.phase==='lobby'?0:1})}
+  const q=(typeof d.q==='string'?d.q:'').trim().slice(0,60), like='%'+q.replace(/[\\%_]/g,'\\$&')+'%', pid=q.replace(/\s/g,''), f=d.f==='on'||d.f==='off'?d.f:'all', p=Number.isInteger(d.p)&&d.p>0?Math.min(d.p,1e5):0;
+  const w=[],a=[]; if(f!=='all'){w.push((f==='off'?'NOT ':'')+LIVE);a.push(...on)}
+  if(q){w.push("(u.name LIKE ? ESCAPE '\\' OR u.pid=? OR EXISTS(SELECT 1 FROM idents i WHERE i.uid=u.id AND i.em LIKE ? ESCAPE '\\'))");a.push(like,pid,like)}
+  const W=w.length?' WHERE '+w.join(' AND '):'', c=n('users u'+W,...a);
+  const L=all(`SELECT u.* FROM users u${W} ORDER BY ${LIVE} DESC,max(u.at,u.room) DESC,u.id LIMIT ${PAGE} OFFSET ?`,...a,...on,p*PAGE).map(u=>{const I=all('SELECT prov,em FROM idents WHERE uid=? ORDER BY prov DESC',u.id);
+    return {pid:u.pid,name:u.name,look:u.look,pic:picOf(u),em:(I.find(x=>x.em)||{}).em||'',nets:I.map(x=>x.prov),on:u.room>now-45000?2:u.at>now-50000?1:0,at:Math.max(u.at,u.room),made:u.made,lv:R.level(u.pts),pts:u.pts,gm:u.gm,wn:u.wn,ban:u.ban>now?1:0}});
+  return {now,q,f,p,c,pp:PAGE,L,T,s:{all:n('users'),on:n('users u WHERE '+LIVE,...on),play:n('users WHERE room>?',now-45000)+guests,guests,tabs:T.length,new1:n('users WHERE made>=?',day),new7:n('users WHERE made>=?',wk),act1:n('users WHERE max(at,room)>=?',day),act7:n('users WHERE max(at,room)>=?',wk),gm1:n('games WHERE at>=?',day),gm7:n('games WHERE at>=?',wk)}};
+}
 function erase(id){
   tx(()=>{for(const s of ['DELETE FROM idents WHERE uid=?','DELETE FROM sess WHERE uid=?','DELETE FROM pics WHERE uid=?','DELETE FROM own WHERE uid=?','DELETE FROM tally WHERE uid=?','DELETE FROM ledger WHERE uid=?','DELETE FROM push WHERE uid=?','DELETE FROM hist WHERE uid=?','DELETE FROM report WHERE t=?','DELETE FROM report WHERE f=?','DELETE FROM users WHERE id=?'])run(s,id);
   run('DELETE FROM friends WHERE a=? OR b=?',id,id);run('DELETE FROM freq WHERE f=? OR t=?',id,id);run('DELETE FROM inv WHERE f=? OR t=?',id,id);run('DELETE FROM block WHERE a=? OR b=?',id,id)});
@@ -245,6 +263,7 @@ function act(rq,s,d){
   else if(d.k==='unblock')run('DELETE FROM block WHERE a=? AND b=?',u.id,id);
   else if(d.k==='report'){r=report(u,d);if(r==='bad')return json(rq,s,400,{e:'bad'})}
   else if(d.k==='dvoff'||d.k==='dvnow'){if(!all1(u))return json(rq,s,403,{e:'no'});if(d.k==='dvoff')drive.off();else drive.again()}
+  else if(d.k==='panel'){if(!all1(u))return json(rq,s,403,{e:'no'});r=panel(d,Date.now())}
   else if(d.k==='reports'||d.k==='judge'){if(!all1(u))return json(rq,s,403,{e:'no'});if(d.k==='judge')tx(()=>judge(d));r=reports(Date.now())}
   else if(d.k==='buy'){r=buy(u,d);if(r==='bad')return json(rq,s,400,{e:'bad'})}
   else if(d.k==='flat'){if(d.x===u.accpic)run('UPDATE users SET flat=accpic WHERE id=?',u.id)}
