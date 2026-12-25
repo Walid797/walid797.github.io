@@ -110,10 +110,14 @@ function due(r){
   const l=r.phase==='build'?[r.buildEnd+GRACE,...r.bot.filter((_,i)=>r.seats[i].bot&&!r.ready[i])]:[r.restEnd,...r.bot.filter((_,i)=>r.seats[i].bot&&!r.next[i])];
   return Math.min(...l);
 }
-function act(r,i,k,d,now){
+/* کسی که قطع شده: کامپیوتر موقت بازی می‌کند؛ جا و نامش می‌ماند و با برگشتن دوباره خودش بازی می‌کند */
+const freeBot=r=>[1,2,3].find(n=>!r.seats.some(s=>s&&s.bot===n));
+function back(r,i){const s=r.seats[i];if(!s||!s.bot||!s.tok)return false;delete s.bot;return true}
+function act(r,i,k,d,now,on=[1,1,1]){
   const me=r.seats[i]; if(!me||me.bot)return 'seat'; d=d||{};
   if(k==='bot'){const j=d.i|0;if(r.phase!=='lobby'||j<0||j>2||r.seats[j])return 'no';addBot(r,j,now);return ''}
-  if(k==='unbot'){const j=d.i|0;if(r.phase!=='lobby'||!r.seats[j]||!r.seats[j].bot)return 'no';r.seats[j]=null;seated(r,now);return ''}
+  if(k==='unbot'){const j=d.i|0;if(r.phase!=='lobby'||j===i||!r.seats[j]||!(r.seats[j].bot||!on[j]))return 'no';r.seats[j]=null;seated(r,now);return ''}
+  if(k==='sub'){const j=d.i|0,s=r.seats[j];if(r.phase==='lobby'||j===i||!s||s.bot||on[j])return 'no';s.bot=freeBot(r);s.mic=0;r.bot[j]=now+(r.phase==='build'?3000:1200);return ''}
   if(k==='leave'){
     if(r.phase==='lobby'){r.seats[i]=null;seated(r,now);return ''}
     const n=[1,2,3].find(n=>!r.seats.some(s=>s.bot===n)); r.seats[i]={look:me.look,bot:n}; /* کامپیوتر جایش را می‌گیرد تا بازی دیگران خراب نشود */
@@ -153,5 +157,5 @@ function view(r,i,now,o={}){
   return v;
 }
 const FACES=['😂','👏','😍','😎','🔥','👍','😢','😡','🤔','😴','🎉','🌹'];
-return {S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
+return {back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
 });

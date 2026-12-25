@@ -1,0 +1,11 @@
+// a player disappears: computer steps in, he returns; another returns from a different browser by the same link and name
+const {open,phone,hello}=require('./browser.js');const B='http://localhost:3100',ok=(c,m)=>console.log(c?'ok  ':'FAIL away',m);
+(async()=>{const b=await open(),[p,q,r]=await Promise.all(['A','B','C'].map(n=>phone(b,n)));await p.goto(B);await hello(p,'Ali');await p.click('#create');await p.waitForFunction(()=>document.getElementById('link').textContent);const l=B+'/t/'+(await p.textContent('#link')).split('/t/')[1];
+await q.goto(l);await hello(q,'Bahram');await r.goto(l);await hello(r,'Karim');await Promise.all([p,q,r].map(x=>x.waitForSelector('body.play')));
+await q.context().setOffline(true);await r.close();await p.waitForFunction(()=>document.querySelectorAll('.seat.off').length===2,null,{timeout:60000});ok(/lost the connection/.test(await p.textContent('#toast')),'told about it');
+const seat=await p.evaluate(()=>[1,2].find(i=>/Bahram/.test(document.getElementById('s'+i).textContent)));
+await p.click('#s'+seat+' .av',{force:true});await p.waitForTimeout(300);await p.screenshot({path:'/tmp/y1.png'});await p.click('#s'+seat+' .av',{force:true});await p.waitForFunction(i=>/Computer/.test(document.querySelector(`#s${i} .tag`).textContent),seat,{timeout:5000});ok(1,'computer steps in');await p.waitForFunction(i=>/Ready/.test(document.querySelector(`#s${i} .tag`).textContent),seat,{timeout:9000}).then(()=>ok(1,'and plays'),()=>console.log('note: not in the arranging stage'));
+await q.context().setOffline(false);await p.waitForFunction(i=>/Bahram/.test(document.querySelector(`#s${i} .tag`).textContent),seat,{timeout:14000});ok(1,'Bahram is back himself');
+const x=await phone(b,'X');await x.goto(l);await hello(x,'Stranger');await x.waitForSelector('#note:not([hidden])');ok(/already/.test(await x.textContent('#note')),'stranger still refused');
+const r2=await phone(b,'C2');await r2.goto(l);await hello(r2,'karim');await r2.waitForSelector('body.play',{timeout:6000});ok(1,'Karim returns from another browser');await p.waitForFunction(()=>!document.querySelector('.seat.off'),null,{timeout:6000});ok(1,'all online');
+console.log('away errors',p.errs,q.errs,r2.errs);await b.close()})().catch(e=>{console.log('STOP away',e.message.slice(0,300));process.exit(1)});

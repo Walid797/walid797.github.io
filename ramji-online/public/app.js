@@ -39,13 +39,13 @@ fa:{name:'رامجی',lead:'سه بازیکن، یک میز، تا ۱۰۰ امت
  minusNote:'منفی',waiting:'در انتظار دیگران',timeUp:'زمان به پایان رسید',kept:n=>`${fa(n)} دست معتبر شما پذیرفته شد`,allReady:'هر سه آماده‌اند',waitFor:l=>`در انتظار ${l}`,ready:'آماده',
  opens:p=>p?`${NAMES[p]} نخست کارت‌ها را نشان می‌دهد`:'شما نخست کارت‌ها را نشان می‌دهید',nobody:'هیچ‌کس دستی ندارد',folded:'بدون دست',gets:p=>`امتیاز به ${NAMES[p]} رسید`,tie:p=>`مساوی؛ ${NAMES[p]} آخر بازی ${p?'کرد و برد':'کردید و بردید'}`,won:p=>`${NAMES[p]} ${p?'برد':'بردید'}`,
  hammer:'چکش',hammerP:p=>`${NAMES[p]} هر پنج دست را ${p?'برد':'بردید'}: ۲۰ امتیاز`,over:n=>`دور ${fa(n)} پایان یافت`,winner:(l,many)=>`${l} برنده ${many?'شدند':l===NAMES[0]?'شدید':'شد'}`,again:'آماده‌ام، بازی تازه',next:'آماده‌ام، دور بعدی',other:'English'}};
-Object.assign(T.en,{kept:n=>n===1?'Your one valid hand was kept':`Your ${n} valid hands were kept`,hello:'Start playing',helloP:'No account needed. Asked only once on this phone.',invitedBy:'You are invited to a Ramji table.',joinT:'Join the table',needName:'Enter your name first',meN:'You',bot:n=>`Computer ${n}`,guestL:'Guest',rename:'Change name',save:'Save',
+Object.assign(T.en,{awayT:n=>`${n} lost the connection. Tap their picture to let the computer play.`,subAsk:n=>`Tap again: the computer plays until ${n} returns.`,subbed:n=>`The computer plays until ${n} returns.`,cameBack:n=>`${n} is back.`,kept:n=>n===1?'Your one valid hand was kept':`Your ${n} valid hands were kept`,hello:'Start playing',helloP:'No account needed. Asked only once on this phone.',invitedBy:'You are invited to a Ramji table.',joinT:'Join the table',needName:'Enter your name first',meN:'You',bot:n=>`Computer ${n}`,guestL:'Guest',rename:'Change name',save:'Save',
  newT:'Play with friends',newP:'Open a table and send its link',solo:'Play the computer',soloP:'Works without internet',soloGo:'Continue your game',soloNew:'Start a new game with the computer',install:'Install Ramji on this phone',iosP:'In Safari, tap Share, then “Add to Home Screen”.',
  tableT:'Your table',lobbyP:'The game starts when three players are seated.',share:'Send table link',shareP:'Anyone with this link can take a seat',shareX:'Join my Ramji table:',copied:'Table link copied. Send it to your friends.',seated:n=>`${n} of 3 seated`,unpc:'Remove',
  gone:'This table is no longer open.',seat:'You are no longer at this table.',full:'This table already has three players.',netE:'No internet connection. Please try again.',slow:'Too many tries. Please wait a few minutes.',lost:'Reconnecting…',away:'Offline',left:n=>`${n} left. The computer plays on.`,
  minusT:(p,n)=>p?`Minus ${n} for ${NAMES[p]}`:`Minus ${n} for you`,minusP:p=>p?`${NAMES[p]} ended the round. Nobody else scores.`:'The others score 0 this round',lockedE:'Someone was faster, so minus is closed',
  micOn:'Your voice is on',micOff:'Your voice is off',micNo:'The microphone is blocked. Allow it in your browser settings.',micBad:n=>`Voice could not reach ${n} on this network.`});
-Object.assign(T.fa,{hello:'شروع بازی',helloP:'به حساب نیاز نیست. در این گوشی فقط یک بار پرسیده می‌شود.',invitedBy:'شما به یک میز رامجی دعوت شده‌اید.',joinT:'نشستن سر میز',needName:'نخست نام خود را بنویسید',meN:'شما',bot:n=>`کامپیوتر ${fa(n)}`,guestL:'مهمان',rename:'تغییر نام',save:'ذخیره',
+Object.assign(T.fa,{awayT:n=>`اتصال ${n} قطع شد. برای بازی کردن کامپیوتر به جای او، روی عکسش بزنید.`,subAsk:n=>`دوباره بزنید: تا برگشت ${n} کامپیوتر بازی می‌کند.`,subbed:n=>`تا برگشت ${n}، کامپیوتر به جای او بازی می‌کند.`,cameBack:n=>`${n} برگشت.`,hello:'شروع بازی',helloP:'به حساب نیاز نیست. در این گوشی فقط یک بار پرسیده می‌شود.',invitedBy:'شما به یک میز رامجی دعوت شده‌اید.',joinT:'نشستن سر میز',needName:'نخست نام خود را بنویسید',meN:'شما',bot:n=>`کامپیوتر ${fa(n)}`,guestL:'مهمان',rename:'تغییر نام',save:'ذخیره',
  newT:'بازی با دوستان',newP:'میز باز کنید و لینک آن را بفرستید',solo:'بازی با کامپیوتر',soloP:'بدون اینترنت هم کار می‌کند',soloGo:'ادامه بازی شما',soloNew:'شروع بازی تازه با کامپیوتر',install:'نصب رامجی در این گوشی',iosP:'در سافاری دکمه اشتراک‌گذاری و سپس «Add to Home Screen» را بزنید.',
  tableT:'میز شما',lobbyP:'با حضور سه بازیکن، بازی آغاز می‌شود.',share:'ارسال لینک میز',shareP:'هر کس این لینک را داشته باشد می‌تواند سر میز بنشیند',shareX:'به میز رامجی من بیایید:',copied:'لینک میز کاپی شد. آن را برای دوستان خود بفرستید.',seated:n=>`${fa(n)} از ۳ بازیکن`,unpc:'برداشتن',
  gone:'این میز دیگر باز نیست.',seat:'شما دیگر سر این میز نیستید.',full:'این میز سه بازیکن دارد و پر است.',netE:'اینترنت وصل نیست. دوباره تلاش کنید.',slow:'تلاش‌ها زیاد شد. چند دقیقه صبر کنید.',lost:'در حال اتصال دوباره…',away:'آفلاین',left:n=>`${n} رفت؛ کامپیوتر به جای او بازی می‌کند.`,
@@ -277,10 +277,10 @@ function people(old){
   for(let p=0;p<3;p++){
     const s=S.seats[srv(p)]; if(!s)continue; const e=$('s'+p), k=[s.name,s.bot,s.look,lang].join('|');
     if(k!==KEYS[p]){
-      const was=old&&old.phase!=='lobby'&&old.seats[srv(p)]; if(was&&!was.bot&&s.bot)toast(t('left',was.name));
+      const was=old&&old.phase!=='lobby'&&old.seats[srv(p)]; if(was&&!was.bot&&s.bot)toast(t(s.name?'subbed':'left',was.name));if(was&&was.bot&&!s.bot)toast(t('cameBack',s.name));
       KEYS[p]=k; NAMES[p]=p?R.cleanName(nameOf(s)):t('meN'); e.querySelector('.av').outerHTML=avatar(s); e.querySelector('.tag b').textContent=p?NAMES[p]:t('you',s.name); $('h'+p).textContent=NAMES[p]; e.querySelector('.st').textContent=t('away');
     }
-    e.classList.toggle('off',!!p&&!s.on); e.classList.toggle('mic',!!p&&!!s.mic); if(p&&!s.mic)hush(p);
+    const gone=!!p&&!s.on; if(gone&&!e.classList.contains('off')&&S.phase!=='lobby'&&old)toast(t('awayT',NAMES[p])); e.classList.toggle('off',gone); e.classList.toggle('mic',!!p&&!!s.mic); if(p&&!s.mic)hush(p);
   }
   const alone=[1,2].every(p=>{const s=S.seats[srv(p)];return s&&s.bot}); $('chat').hidden=$('mic').hidden=alone; if(alone&&mic)micOff();
 }
@@ -481,7 +481,10 @@ const faceTo=i=>{to=i;targets();panel('emo',true)};
 $('faces').innerHTML=FACES.map(e=>`<button>${e}</button>`).join('');
 $('face').addEventListener('click',()=>$('emo').hidden?faceTo(to):panel());
 $('chat').addEventListener('click',()=>panel('talk',$('talk').hidden));
-[1,2].forEach(i=>$('s'+i).addEventListener('click',()=>faceTo(i)));
+let subAt=0; [1,2].forEach(i=>$('s'+i).addEventListener('click',async()=>{
+  if(!$('s'+i).classList.contains('off'))return faceTo(i);
+  if(Date.now()-subAt>6000){subAt=Date.now();return toast(t('subAsk',NAMES[i]))} subAt=0; const e=await src.act('sub',{i:srv(i)},2); if(e==='net')toast(t('netE'));
+}));
 document.querySelectorAll('.x').forEach(b=>b.addEventListener('click',()=>panel()));
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){to=+b.dataset.i;targets()}});
 $('faces').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;panel();const x=await src.act('emo',{x:b.textContent,to:to?srv(to):-1});if(x)toast(t(x==='slow'?'slow':'netE'))});
@@ -531,7 +534,7 @@ function menu(){
 }
 const CAM=p=>S.seats[srv(p)];
 function lobby(){
-  $('seats').innerHTML=[1,0,2].map(p=>{const s=CAM(p);return s?`<div>${avatar(s)}<b></b>${s.bot?`<button class="pc" data-un="${srv(p)}">${t('unpc')}</button>`:''}</div>`:`<div><i>+</i><b>${t('empty')}</b><button class="pc" data-pc="${srv(p)}">${t('pc')}</button></div>`}).join('');
+  $('seats').innerHTML=[1,0,2].map(p=>{const s=CAM(p);return s?`<div>${avatar(s)}<b></b>${s.bot||p&&!s.on?`<button class="pc" data-un="${srv(p)}">${t('unpc')}</button>`:''}</div>`:`<div><i>+</i><b>${t('empty')}</b><button class="pc" data-pc="${srv(p)}">${t('pc')}</button></div>`}).join('');
   [1,0,2].forEach((p,k)=>{const s=CAM(p);if(s)$('seats').children[k].querySelector('b').textContent=p?nameOf(s):t('you',s.name)});
   const n=S.seats.filter(Boolean).length; $('count').textContent=n<3?t('seated',n):t('fullT'); $('share').hidden=$('link').hidden=n>2;
 }

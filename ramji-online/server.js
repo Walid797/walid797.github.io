@@ -50,7 +50,8 @@ function state(code,seat,tok,u,known){
   const now=Date.now(); let h=q.head.get(code); if(!h)return [404,{e:'gone'}];
   const last=touched.get(code+seat)||0; if(now-last>8000){touched.set(code+seat,now);q.seen.run(code,seat,now)}
   if(h.due&&now>=h.due){edit(code,()=>({}));h=q.head.get(code)}
-  const r=JSON.parse(q.get.get(code).data), i=seatOf(r,tok); if(i<0)return [403,{e:'seat'}];
+  let r=JSON.parse(q.get.get(code).data), i=seatOf(r,tok); if(i<0)return [403,{e:'seat'}];
+  if(r.seats[i].bot){edit(code,x=>{const j=seatOf(x,tok);return{ch:j>=0&&R.back(x,j)}});h=q.head.get(code);r=JSON.parse(q.get.get(code).data);i=seatOf(r,tok);if(i<0)return [403,{e:'seat'}]}
   const on=present(code,now), k=h.v+'.'+on.join(''), w=pace(r,now);
   return [200,k===known?{k,w,same:1,now}:{k,w,...R.view(r,i,now,{on,g:+u.g,n:+u.n,m:+u.m})}];
 }
@@ -72,14 +73,17 @@ async function post(rq,s,p){
       const r=R.room(); R.sit(r,0,who); const code=newCode(); q.ins.run(code,0,now,JSON.stringify(r)); q.seen.run(code,0,now); return json(rq,s,200,{c:code,t:tok});
     }
     if(!isCode(d.c))return json(rq,s,404,{e:'gone'});
-    const o=edit(d.c,(r,now)=>{const i=r.phase==='lobby'?r.seats.indexOf(null):-1;if(i<0)return{e:'full'};R.sit(r,i,who);R.seated(r,now);return{ch:1,i}});
+    const o=edit(d.c,(r,now)=>{
+      /* همان نام با مرورگر یا گوشی دیگر، وقتی جای قبلی‌اش قطع است: به جای خودش برمی‌گردد */
+      const on=present(d.c,now), same=r.seats.findIndex((s,j)=>s&&s.tok&&!on[j]&&s.name.toLowerCase()===name.toLowerCase()); if(same>=0){r.seats[same].tok=who.tok;delete r.seats[same].bot;return{ch:1,i:same}}
+      const i=r.phase==='lobby'?r.seats.indexOf(null):-1;if(i<0)return{e:'full'};R.sit(r,i,who);R.seated(r,now);return{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e)return json(rq,s,409,{e:o.e});
     q.seen.run(d.c,o.i,Date.now()); return json(rq,s,200,{c:d.c,t:tok});
   }
   if(p==='/g/act'){
     const tok=(rq.headers.authorization||'').slice(7); if(!isCode(d.c)||!isTok(tok))return json(rq,s,400,{e:'bad'});
     if(over('a'+hash(tok),1500)||((d.k==='msg'||d.k==='emo')&&over('m'+hash(tok),150)))return json(rq,s,429,{e:'slow'});
-    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat'};const e=R.act(r,i,d.k,d.d,now);return e?{e,i}:{ch:1,i}});
+    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat'};R.back(r,i);const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e==='seat')return json(rq,s,403,{e:'seat'}); if(d.k==='leave'&&!o.e)return json(rq,s,200,{ok:1});
     const [c,v]=state(d.c,o.i,tok,d.u||{},''); return json(rq,s,c,o.e?{...v,e:o.e}:{...v,ok:1});
   }
