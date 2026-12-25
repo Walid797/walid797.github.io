@@ -1,6 +1,6 @@
 // a player disappears: computer steps in, he returns; another returns from a different browser by the same link and name
 const {open,phone,hello}=require('./browser.js');const B='http://localhost:3100',ok=(c,m)=>console.log(c?'ok  ':'FAIL away',m);
-(async()=>{const b=await open(),[p,q,r]=await Promise.all(['A','B','C'].map(n=>phone(b,n)));await p.goto(B);await hello(p,'Ali');await p.click('#create');await p.waitForFunction(()=>document.getElementById('link').textContent);const l=B+'/t/'+(await p.textContent('#link')).split('/t/')[1];
+(async()=>{const b=await open(),[p,q,r]=await Promise.all(['A','B','C'].map(n=>phone(b,n)));await p.goto(B);await hello(p,'Ali');await p.click('#create').then(()=>p.click('#mk'));await p.waitForFunction(()=>document.getElementById('link').textContent);const l=B+'/t/'+(await p.textContent('#link')).split('/t/')[1];
 await q.goto(l);await hello(q,'Bahram');await r.goto(l);await hello(r,'Karim');await Promise.all([p,q,r].map(x=>x.waitForSelector('body.play')));
 await q.context().setOffline(true);await r.close();await p.waitForFunction(()=>document.querySelectorAll('.seat.off').length===2,null,{timeout:60000});ok(/lost the connection/.test(await p.textContent('#toast')),'told about it');
 const seat=await p.evaluate(()=>[1,2].find(i=>/Bahram/.test(document.getElementById('s'+i).textContent)));

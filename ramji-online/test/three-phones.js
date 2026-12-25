@@ -1,7 +1,7 @@
 // three phones, one table: link, guest join, start, only own cards, ready, reveal, next round, chat, emoji, reload
 const {B,open,phone,hello,arrange}=require('./browser.js');const ok=(c,m)=>console.log(c?'ok  ':'FAIL',m);
 (async()=>{const b=await open();const [p,q,r]=await Promise.all(['A','B','C'].map(n=>phone(b,n)));let bytes=0;const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');cdp.on('Network.loadingFinished',e=>bytes+=e.encodedDataLength);
-await p.goto(B);await hello(p,'Walid');await p.click('#create');await p.waitForSelector('#lobby:not([hidden])');const link=B+'/t/'+(await p.textContent('#link')).split('/t/')[1];
+await p.goto(B);await hello(p,'Walid');await p.click('#create').then(()=>p.click('#mk'));await p.waitForSelector('#lobby:not([hidden])');const link=B+'/t/'+(await p.textContent('#link')).split('/t/')[1];
 await q.goto(link);ok(/invited/.test(await q.textContent('#lead')),'invite text');await hello(q,'بهرام');await q.waitForSelector('#lobby:not([hidden])');await p.waitForFunction(()=>/2 of 3/.test(document.getElementById('count').textContent));await p.waitForTimeout(700);await p.screenshot({path:'/tmp/o1.png'});
 await r.goto(link);await hello(r,'Karim');const t0=Date.now();
 const d=await phone(b,'D');await d.goto(link);await hello(d,'Late');await d.waitForSelector('#note:not([hidden])');ok(/already/.test(await d.textContent('#note')),'fourth refused, back in menu');await d.close();

@@ -36,6 +36,19 @@ function arrange(cards){
   }
   return hands;
 }
+/* کامپیوتر میدان‌های سکه: فقط کارت‌های خودش را می‌بیند، ولی دست‌ها را بهتر تقسیم می‌کند. دست‌های آخر ارزش بیشتر دارد، پس همه زور را در دست اول نمی‌گذارد.
+   ODDS: قدرت دست هر نوبت در بازی معمول، از ۵ تا ۹۵ درصد (با شبیه‌سازی به دست آمده) */
+const ODDS=/*ODDS*/[[50008,50013,50020,60003,60004,60005,60006,60007,60008,60009,60009,60010,60011,60011,60012,60012,60013,60014,60014],[30012,30014,30014,40000,40000,50005,50007,50009,50011,50013,50014,50020,60002,60003,60005,60006,60007,60008,60010],[30004,30007,30008,30009,30010,30011,30012,30013,30013.5,30014,30014,30014,40000,40000,50005,50008,50011,50014,60003],[22359,22633,23019,23098,23289,23337,30004,30005,30006,30007,30008,30009,30009,30010,30011,30012,30013,30014,40000],[0,0,0,10059,10074,10104,10134,10175,10209,21428,22117,22376,22616,22859,23082,23276,23355,30006,30008]]/*END*/;
+const odds=(n,p)=>{const l=ODDS[n];let i=0;while(i<l.length&&p>=l[i])i++;return (i+.5)/(l.length+1)};
+function arrange2(cards){
+  const T=[]; for(let i=0;i<cards.length;i++)for(let j=i+1;j<cards.length;j++)for(let k=j+1;k<cards.length;k++){const p=power([cards[i],cards[j],cards[k]]);if(p)T.push({p,m:1<<i|1<<j|1<<k,o:[0,1,2,3,4].map(n=>(n+1)*odds(n,p)**2)})}
+  T.sort((a,b)=>b.p-a.p); let beam=[{m:0,v:0,i:0,l:[]}], best=beam[0];
+  for(let n=0;n<5;n++){
+    const nx=new Map(); for(const b of beam)for(let i=b.i;i<T.length;i++){const t=T[i];if(b.m&t.m)continue;const v=b.v+t.o[n],m=b.m|t.m,k=m*1024+i,q=nx.get(k);if(!q||q.v<v)nx.set(k,{m,v,i:i+1,l:[...b.l,i]})}
+    if(!nx.size)break; beam=[...nx.values()].sort((a,b)=>b.v-a.v).slice(0,150); if(n>1||!best.l.length)best=beam[0];
+  }
+  return best.l.length<3?arrange(cards):best.l.map(i=>tidy(cards.filter((c,j)=>T[i].m>>j&1)));
+}
 function deal(dealer){
   const deck=shuffle(Array.from({length:52},(_,i)=>i)), field=deck[0], got=[[],[],[]];
   for(let i=1;i<52;i++)got[(next(dealer)+i-1)%3].push(deck[i]);
@@ -55,7 +68,9 @@ function score(hands,dealer){
 const LV=[0,300,1200,4000,12000,30000], level=p=>{let n=1;while(n<6&&p>=LV[n])n++;return n};
 const place=tot=>tot.map(x=>tot.filter(y=>y>x).length);
 /* سکه: فقط از بازی آنلاین، جدا از پوینت. هیچ‌وقت با پول خریده نمی‌شود. قیمت‌ها و سقف روزانه همین‌جاست */
-const COIN=[50,20,10], CAP=300, PRICE={bk:3000,fr:5000,ch:8000,tb:12000}, SETS=12, FIRST=7 /* طرح‌های ویژه از شماره ۷ */, RENT=7, rent=k=>PRICE[k]/10;
+const COIN={100:[200,100,0],50:[100,50,0]}, PTS={100:[30,10,0],50:[15,5,0]}, CAP=1000, START=1000, DAILY=100, PRICE={bk:10000,fr:15000,ch:25000,tb:40000}, SETS=12, FIRST=7 /* طرح‌های ویژه از شماره ۷ */, RENT=7, rent=k=>PRICE[k]/10;
+/* میدان‌های سکه: e ورودی هر نفر. اول دو برابر می‌گیرد، دوم ورودی خود را پس می‌گیرد. pc: اگر آدم نبود کامپیوتر می‌نشیند؛ در میدان‌های بزرگ هرگز */
+const ARENA=[100,200,500,1000,10000,50000,100000,200000].map((e,i)=>({n:i+1,e,pc:e<=1000?1:0})), FIND=30000, SEEK=120000, BET=[10,1000000];
 /* روز از نیمه‌شب کابل و هفته از شنبه آغاز می‌شود */
 const DAY=864e5, dayOf=now=>Math.floor((now+162e5)/DAY), weekOf=d=>Math.floor((d-2)/7), monthOf=d=>Math.floor(d/30);
 /* ماموریت روز: سکه؛ چالش هفته و ۳۰ روز: طرح ویژه برای مدت کوتاه */
@@ -63,12 +78,17 @@ const daily=d=>[{k:'gm',of:2,c:20},{k:'wn',of:1,c:20},[{k:'wn',of:3,c:40},{k:'gm
 const WEEK=[{k:'wn',of:5,w:'ch',d:7},{k:'gm',of:12,w:'bk',d:7}], MONTH=[{k:'wn',of:20,w:'tb',d:30}], STREAK={of:7,w:'fr',d:7};
 /* پایان بازی: اول ۳۰، دوم ۱۰، سوم ۰؛ هر چکش ۱۰ و هر چهاروالی ۵. فقط وقتی دست‌کم دو آدم سر میزند؛ جای خالی‌شده و کامپیوتر چیزی نمی‌گیرد */
 function pay(r){
-  if(humans(r)<2)return null; const pl=place(r.tot);
-  return {l:r.seats.map((s,i)=>{if(s.bot)return null;const n=r.log.length,late=(n-(s.in||0))*2<n,w=late?0:[30,10,0][pl[i]]/* نیمه‌راه آمده: کمتر از نیم بازی، پوینت مقام ندارد */,h=r.ham[i]*10,f=r.fo[i]*5;return {uid:s.uid||'',pl:pl[i],w,h,f,n:w+h+f,hm:r.ham[i],c:late?0:COIN[pl[i]]}})};
+  const some=humans(r)>1, z=r.bet?prizes(r):null, g=r.goal||100; if(!some&&!z)return null; const pl=z?z.pl:place(r.tot);
+  return {l:r.seats.map((s,i)=>{if(s.bot)return null;const n=r.log.length,late=(n-(s.in||0))*2<n,w=late||!some?0:PTS[g][pl[i]]/* نیمه‌راه آمده: کمتر از نیم بازی، پوینت مقام ندارد */,h=some?r.ham[i]*10:0,f=some?r.fo[i]*5:0;return {uid:s.uid||'',pl:pl[i],w,h,f,n:w+h+f,hm:some?r.ham[i]:0,c:late||z?0:COIN[g][pl[i]],...(z?{z:z.z[i],e:r.bet}:{}),...(some?{}:{one:1})}}),...(z?{bet:r.bet,ar:r.ar||0,fled:r.seats.filter(s=>s.was&&s.was.uid).map(s=>s.was.uid)}:{})};
+}
+/* تقسیم سکه: اول ۲ برابر، دوم ۱ برابر، سوم صفر. مساوی‌ها جایزه‌های خود را برابر تقسیم می‌کنند. کسی که رفته، در ردیف حساب نمی‌شود */
+function prizes(r){
+  const stay=[0,1,2].filter(i=>!r.seats[i].was), pl=[2,2,2], z=[0,0,0]; for(const i of stay)pl[i]=stay.filter(j=>r.tot[j]>r.tot[i]).length;
+  for(const i of stay){const k=stay.filter(j=>pl[j]===pl[i]).length;let n=0;for(let q=pl[i];q<pl[i]+k;q++)n+=[2,1,0][q]*r.bet;z[i]=Math.floor(n/k)} return {pl,z};
 }
 
 /* ---------- میز ---------- */
-function room(opt={}){return {g:1,rid:0,phase:'lobby',seats:[null,null,null],tot:[0,0,0],negs:[0,0,0],dealer:opt.dealer===undefined?rand(3):opt.dealer,log:[],ev:[],evn:0,startAt:0,D:null,ready:[null,null,null],lock:-1,next:[0,0,0],res:null,roundAt:0,buildEnd:0,showAt:0,restEnd:0,bot:[0,0,0],ham:[0,0,0],fo:[0,0,0],pay:null,owe:[]}}
+function room(opt={}){return {g:1,rid:0,phase:'lobby',seats:[null,null,null],tot:[0,0,0],negs:[0,0,0],dealer:opt.dealer===undefined?rand(3):opt.dealer,goal:opt.goal===50?50:100,bet:opt.bet||0,ar:opt.ar||0,till:0,log:[],ev:[],evn:0,startAt:0,D:null,ready:[null,null,null],lock:-1,next:[0,0,0],res:null,roundAt:0,buildEnd:0,showAt:0,restEnd:0,bot:[0,0,0],ham:[0,0,0],fo:[0,0,0],pay:null,owe:[]}}
 const clean=x=>String(x==null?'':x).normalize('NFC').replace(/[\u0000-\u001f\u007f<>&"'`\\\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();
 const cleanName=x=>[...clean(x)].slice(0,14).join('').trim();
 const LOOKS=12; /* شمار آواتارهای کشیده‌شده */
@@ -77,7 +97,15 @@ function sit(r,i,who){
   const {want,fix,...w}=who; r.seats[i]={look:fix||free.includes(want)?want:free[rand(free.length)],...w};
 }
 const full=r=>r.seats.every(Boolean);
-function seated(r,now){if(r.phase==='lobby')r.startAt=full(r)?now+2200:0}
+/* میز سکه‌ای وقتی آغاز می‌شود که سکه هر سه نفر کنار گذاشته شده باشد (pd) */
+function seated(r,now){if(r.phase==='lobby')r.startAt=full(r)&&(!r.bet||r.seats.every(s=>s.bot||s.pd))?now+2200:0}
+/* سکه کنارگذاشته: back یعنی پس داده شود، lost یعنی از دست رفت. خود سرور همان دم حسابش می‌کند */
+const pays=(r,s,k)=>{if(s&&s.pd){r[k]=[...(r[k]||[]),s.uid];s.pd=0}}, ended=r=>r.phase==='rest'&&!!r.res&&r.res.over;
+/* میدان: نفر نخست جستجو را آغاز می‌کند. در میدان بزرگ با آمدن نفر دوم مهلت تازه می‌شود */
+function seek(r,now){const a=ARENA[r.ar-1];if(!r.till||!a.pc)r.till=now+(a.pc?FIND:SEEK)}
+function unseat(r,i,now,e){const s=r.seats[i];pays(r,s,'back');if(e&&s.tok)r.xo=[...(r.xo||[]).slice(-9),{t:s.tok,e}];r.seats[i]=null;seated(r,now)}
+/* میز شرطی دوستان: یکی رفت، پس همان میز دوباره منتظر نفر سوم و قبول همه می‌ماند */
+function relobby(r,now){r.seats.forEach(s=>pays(r,s,'back'));Object.assign(r,{g:r.g+1,phase:'lobby',tot:[0,0,0],negs:[0,0,0],log:[],ham:[0,0,0],fo:[0,0,0],pay:null,D:null,res:null,ready:[null,null,null],next:[0,0,0],startAt:0,firstAt:0,gone:[0,0,0],seats:r.seats.map(s=>s.bot?null:{...s,in:0})})}
 function begin(r,now){
   enterNext(r);
   r.rid++; r.D=deal(r.dealer); r.ready=[null,null,null]; r.lock=-1; r.next=[0,0,0]; r.res=null; r.startAt=0; r.firstAt=0; r.roundAt=now; r.bot=[0,0,0];
@@ -88,7 +116,7 @@ function begin(r,now){
 function settle(r,res,s,seen){
   r.tot=r.tot.map((x,i)=>x+s[i]); r.log.push({k:res.k,s,h:res.h?res.w.map((w,n)=>({w,c:res.h[w][n]||[]})):[]});
   const m=Math.max(...r.tot); r.ham=r.ham||[0,0,0]; r.fo=r.fo||[0,0,0]; if(res.p>=0&&!r.seats[res.p].bot){if(res.k==='hammer')r.ham[res.p]++;if(res.k==='four')r.fo[res.p]++}
-  res.s=s; res.over=m>=100; r.pay=res.over?pay(r):null; if(r.pay)Object.assign(r.pay,{t:[...r.tot],g:r.log.map(x=>[x.k,x.s])}); if(r.pay)r.owe=[...(r.owe||[]),r.pay]; r.res=res; r.phase='rest'; r.restEnd=seen+REST;
+  res.s=s; res.over=m>=(r.goal||100); r.pay=res.over?pay(r):null; if(r.pay)Object.assign(r.pay,{t:[...r.tot],g:r.log.map(x=>[x.k,x.s])}); if(r.pay)r.owe=[...(r.owe||[]),r.pay]; if(res.over)r.seats.forEach(x=>{if(x.pd)x.pd=0}); r.res=res; r.phase='rest'; r.restEnd=seen+REST;
   r.seats.forEach((x,i)=>{if(x.bot)r.bot[i]=seen+1200+rand(3500)});
 }
 function show(r,now){
@@ -103,7 +131,7 @@ function lay(r,i,h,now){
   if(r.ready.every(Boolean))show(r,now);
 }
 function goNext(r,now){
-  if(!r.next.every(Boolean))return;
+  if(!r.next.every(Boolean)||r.ar&&ended(r))return; if(r.bet&&ended(r)&&r.seats.some(s=>s.bot))return relobby(r,now);
   if(r.res&&r.res.over){r.g++;r.tot=[0,0,0];r.negs=[0,0,0];r.log=[];r.ham=[0,0,0];r.fo=[0,0,0];r.pay=null;r.seats.forEach(s=>s.in=0)}
   begin(r,now);
 }
@@ -113,12 +141,12 @@ const say=(r,e,now)=>{r.ev.push({i:++r.evn,at:now,...e});if(r.ev.length>40)r.ev.
 /* قاعده بیرون رفتن: میان دو دور، پس از ۲ دقیقه یک دقیقه آخر داده می‌شود؛ تا کسی آماده نشده، کسی بیرون نمی‌رود.
    کسی که اتصالش قطع است ۲ دقیقه مهلت دارد. جای بیرون‌رفته را کامپیوتر می‌گیرد تا بازی دیگران نماند */
 const humans=r=>r.seats.filter(s=>s&&!s.bot).length;
-const kickAt=r=>r.phase==='rest'&&humans(r)>1&&r.firstAt&&r.seats.some((s,i)=>!s.bot&&!r.next[i])?Math.max(r.restEnd,r.firstAt)+LAST:0;
+const kickAt=r=>r.phase==='rest'&&!(r.ar&&ended(r))&&humans(r)>1&&r.firstAt&&r.seats.some((s,i)=>!s.bot&&!r.next[i])?Math.max(r.restEnd,r.firstAt)+LAST:0;
 const lose=(r,i)=>{if(r.ham){r.ham[i]=0;r.fo[i]=0}};
 /* جای کسی که رفت: کامپیوتر می‌نشیند و نشانی او می‌ماند تا بتواند برگردد. تا یک دقیقه کارت‌هایش دست‌نخورده است، مگر همه آدم‌های دیگر آماده باشند */
 const wasOf=(r,i)=>{const s=r.seats[i];return {uid:s.uid||'',name:s.name,g:r.g,l:r.log.length,in:s.in||0,h:(r.ham||[])[i]||0,f:(r.fo||[])[i]||0}};
 const soon=(r,now)=>now+(r.phase!=='build'?1500:humans(r)&&r.seats.every((s,k)=>s.bot||r.ready[k])?4000:60000);
-function vacate(r,i,now){const s=r.seats[i];r.seats[i]={look:s.look,bot:freeBot(r),was:wasOf(r,i)};if(r.gone)r.gone[i]=0;lose(r,i);r.bot[i]=soon(r,now)}
+function vacate(r,i,now){const s=r.seats[i];pays(r,s,ended(r)?'back':'lost');r.seats[i]={look:s.look,bot:freeBot(r),was:wasOf(r,i)};if(r.gone)r.gone[i]=0;lose(r,i);r.bot[i]=soon(r,now)}
 function out(r,i,now){const s=r.seats[i];if(s.tok)r.outs=[...(r.outs||[]).slice(-5),s.tok];vacate(r,i,now)}
 /* همان آدم برمی‌گردد: همان لحظه سر جای خودش. دورهایی که نبود از سهمش کم می‌شود */
 function retake(r,i,who){
@@ -136,9 +164,11 @@ function wake(r,now){r.gone=[0,0,0];if(r.phase==='rest'){r.restEnd=Math.max(r.re
 function advance(r,now,online=()=>true){
   let ch=false;
   for(let guard=0;guard<12;guard++){
-    if(r.phase==='lobby'){if(r.startAt&&now>=r.startAt&&full(r)){begin(r,now);ch=true;continue}break}
+    if(r.phase==='lobby'){if(r.startAt&&now>=r.startAt&&full(r)){begin(r,now);ch=true;continue}
+      if(r.ar&&r.till&&now>=r.till&&!full(r)&&humans(r)){ch=true;if(ARENA[r.ar-1].pc)[0,1,2].forEach(j=>{if(!r.seats[j])addBot(r,j,now)});else r.seats.forEach((s,j)=>{if(s)unseat(r,j,now,'none')})} break}
+    if(r.ar&&ended(r))break;
     if(r.phase==='build'){
-      const b=r.seats.findIndex((s,i)=>s.bot&&!r.ready[i]&&now>=r.bot[i]); if(b>=0){lay(r,b,arrange(r.D.all[b]),now);ch=true;continue}
+      const b=r.seats.findIndex((s,i)=>s.bot&&!r.ready[i]&&now>=r.bot[i]); if(b>=0){lay(r,b,(r.ar?arrange2:arrange)(r.D.all[b]),now);ch=true;continue}
       if(now>=r.buildEnd+GRACE){const i=r.ready.findIndex(x=>!x);lay(r,i,arrange(r.D.all[i]),now);ch=true;continue} /* گوشی‌اش قطع است: کامپیوتر می‌چیند */
       break;
     }
@@ -151,7 +181,7 @@ function advance(r,now,online=()=>true){
 }
 /* نزدیک‌ترین زمانی که باید advance صدا زده شود */
 function due(r){
-  if(r.phase==='lobby')return r.startAt||0;
+  if(r.phase==='lobby')return r.startAt||(r.ar&&humans(r)?r.till:0)||0; if(r.ar&&ended(r))return 0;
   const l=r.phase==='build'?[r.buildEnd+GRACE,...r.bot.filter((_,i)=>r.seats[i].bot&&!r.ready[i])]:[humans(r)<2?r.restEnd:kickAt(r),...r.bot.filter((_,i)=>r.seats[i].bot&&!r.next[i])].filter(Boolean);
   return l.length?Math.min(...l):0;
 }
@@ -160,11 +190,11 @@ const freeBot=r=>[1,2,3].find(n=>!r.seats.some(s=>s&&s.bot===n));
 function back(r,i){const s=r.seats[i];if(!s||!s.bot||!s.tok)return false;delete s.bot;return true}
 function act(r,i,k,d,now,on=[1,1,1]){
   const me=r.seats[i]; if(!me||me.bot)return 'seat'; d=d||{};
-  if(k==='bot'){const j=d.i|0;if(r.phase!=='lobby'||j<0||j>2||r.seats[j])return 'no';addBot(r,j,now);return ''}
-  if(k==='unbot'){const j=d.i|0;if(r.phase!=='lobby'||j===i||!r.seats[j]||!(r.seats[j].bot||!on[j]))return 'no';r.seats[j]=null;seated(r,now);return ''}
-  if(k==='sub'){const j=d.i|0,s=r.seats[j];if(r.phase==='lobby'||j===i||!s||s.bot||on[j])return 'no';s.bot=freeBot(r);s.mic=0;r.bot[j]=now+(r.phase==='build'?3000:1200);return ''}
+  if(k==='bot'){const j=d.i|0;if(r.bet||r.phase!=='lobby'||j<0||j>2||r.seats[j])return 'no';addBot(r,j,now);return ''}
+  if(k==='unbot'){const j=d.i|0;if(r.ar||r.phase!=='lobby'||j===i||!r.seats[j]||!(r.seats[j].bot||!on[j]))return 'no';unseat(r,j,now);return ''}
+  if(k==='sub'){const j=d.i|0,s=r.seats[j];if(r.bet||r.phase==='lobby'||j===i||!s||s.bot||on[j])return 'no';s.bot=freeBot(r);s.mic=0;r.bot[j]=now+(r.phase==='build'?3000:1200);return ''}
   if(k==='leave'){
-    if(r.phase==='lobby'){r.seats[i]=null;seated(r,now);return ''}
+    if(r.phase==='lobby'){unseat(r,i,now);return ''}
     vacate(r,i,now); return '';
   }
   if(k==='emo'){if(typeof d.x!=='string'||!FACES.includes(d.x))return 'bad';const to=d.to===-1?-1:d.to|0;if(to===i||to>2||to<-1)return 'bad';say(r,{k:'e',f:i,to,x:d.x},now);
@@ -175,7 +205,7 @@ function act(r,i,k,d,now,on=[1,1,1]){
   if(k==='mic'){me.mic=d.on?1:0;return ''}
   if(k==='sig'){const to=d.to|0,x=d.x;if(to===i||!r.seats[to]||r.seats[to].bot||typeof x!=='string'||x.length>9000)return 'bad';
     r.ev=r.ev.filter(e=>!(e.k==='s'&&(now-e.at>20000||(e.f===i&&e.to===to&&e.d===(d.d?1:0)))));say(r,{k:'s',f:i,to,x,d:d.d?1:0},now);return ''}
-  if(k==='next'){if(r.phase!=='rest'||d.rid!==r.rid)return 'old';r.next[i]=1;r.firstAt=r.firstAt||now;goNext(r,now);return ''}
+  if(k==='next'){if(r.phase!=='rest'||d.rid!==r.rid||r.ar&&ended(r))return 'old';r.next[i]=1;r.firstAt=r.firstAt||now;goNext(r,now);return ''}
   if(k==='minus'){
     if(r.phase!=='build'||d.rid!==r.rid)return 'old'; if(r.lock>=0)return 'locked'; if(now>r.buildEnd)return 'late';
     const m=minus(r.negs[i]++), s=[0,0,0]; s[i]=-m; r.showAt=now; settle(r,{k:'minus',p:i,m},s,now+2000); return '';
@@ -197,7 +227,7 @@ const SPMAX=5, ASK=30000, AGAIN=120000, FADE=60000, BOSS=['set','smic','kick','s
 const person=(r,i)=>!!(r.seats[i]&&!r.seats[i].bot);
 const leadOf=r=>person(r,r.lead)?r.lead:[0,1,2].filter(i=>person(r,i)).sort((a,b)=>(r.seats[a].at||0)-(r.seats[b].at||0)||a-b).concat(-1)[0];
 const crowd=r=>r.sp||(r.sp=[]), spec=(r,n)=>crowd(r).find(s=>s.n===n);
-const freeSeat=(r,i)=>!!(r.phase!=='lobby'&&r.seats[i]&&r.seats[i].bot&&!r.seats[i].tok), taken=(r,i)=>crowd(r).some(s=>s.to===i);
+const freeSeat=(r,i)=>!!(!r.bet&&r.phase!=='lobby'&&r.seats[i]&&r.seats[i].bot&&!r.seats[i].tok), taken=(r,i)=>crowd(r).some(s=>s.to===i);
 /* پس از هر تغییر: لیدر درست باشد؛ اگر هیچ آدمی سر میز نماند، تماشا هم تمام می‌شود */
 function order(r){
   let ch=false; const l=leadOf(r); if(l!==(r.lead===undefined?-2:r.lead)){r.lead=l;r.give=null;ch=true}
@@ -215,7 +245,7 @@ function enterNext(r){
 }
 const fading=(r,seen,now)=>crowd(r).filter(s=>now-Math.max(s.at,seen[s.n]||0)>FADE);
 function boss(r,i,k,d,now,on){
-  if(leadOf(r)!==i)return 'lead'; const s=spec(r,d.n|0);
+  if(r.ar)return 'no'; if(leadOf(r)!==i)return 'lead'; const s=spec(r,d.n|0);
   if(k==='set'){if('open' in d){r.open=d.open?1:0;if(!r.open)[...crowd(r)].forEach(x=>{if(x.to===undefined)dismiss(r,x,'closed')})}if('mix' in d)r.mix=d.mix?1:0;return ''}
   if(k==='give'){const j=d.i|0;if(j===i||!person(r,j)||!on[j])return 'no';r.give={to:j,at:now};return ''}
   if(!s)return 'no';
@@ -243,8 +273,8 @@ const hears=(r,to,from)=>(from<3||!!(spec(r,from)||{}).mic)&&(!!r.mix||(to<3)===
 function view(r,i0,now,o={}){
   const w=i0>2?spec(r,i0):null, i=w?w.v:i0, L=leadOf(r), boss1=L>=0&&r.seats[L]||{};
   const D=r.D, n=o.g===r.g?Math.min(o.n|0,r.log.length):0, on=o.on||[1,1,1];
-  const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,fr:s.fr||0,ch:s.ch||0,ti:s.ti||0,tb:s.tb||0,bk:s.bk||0,mic:s.mic||0,on:s.bot||on[k]?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||!w&&e.to===i)&&(e.k!=='m'||!e.w&&!w||e.w===2||e.w===1&&!!w)),evn:r.evn,
-    lead:L,tb:boss1.tb||1,bk:boss1.bk||1,open:r.open?1:0,mix:r.mix?1:0,sp:crowd(r).map(s=>({n:s.n,name:s.name,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,mic:s.mic,on:s.on,to:s.to,q:s.q&&(!w&&i===L||w===s)?s.q:undefined}))};
+  const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,fr:s.fr||0,ch:s.ch||0,ti:s.ti||0,tb:s.tb||0,bk:s.bk||0,mic:s.mic||0,on:s.bot||on[k]?1:0,pd:s.pd?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||!w&&e.to===i)&&(e.k!=='m'||!e.w&&!w||e.w===2||e.w===1&&!!w)),evn:r.evn,
+    lead:r.ar?-1:L,goal:r.goal||100,bet:r.bet||0,ar:r.ar||0,till:r.till||0,tb:r.ar?'a'+r.ar:boss1.tb||1,bk:boss1.bk||1,open:r.open?1:0,mix:r.mix?1:0,sp:crowd(r).map(s=>({n:s.n,name:s.name,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,mic:s.mic,on:s.on,to:s.to,q:s.q&&(!w&&i===L||w===s)?s.q:undefined}))};
   if(w)v.me=w.n; else if(r.give&&(r.give.to===i||i===L))v.give=r.give;
   if(D&&r.phase!=='lobby'){
     v.r={dealer:D.dealer,field:D.field,owner:D.owner,key:D.key,got:w?[]:D.got[i],at:r.roundAt,buildEnd:r.buildEnd,four:D.four>=0?{p:D.four,c:D.all[D.four].filter(c=>V(c)===4)}:null};
@@ -254,5 +284,5 @@ function view(r,i0,now,o={}){
   return v;
 }
 const FACES=['😂','👏','😍','😎','🔥','👍','😢','😡','🤔','😴','🎉','🌹'];
-return {retake,FAST,COIN,CAP,PRICE,SETS,FIRST,RENT,rent,DAY,dayOf,weekOf,monthOf,daily,WEEK,MONTH,STREAK,SPMAX,ASK,AGAIN,leadOf,crowd,spec,freeSeat,order,watchIn,fading,dismiss,actS,hears,LV,level,place,LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
+return {arrange2,PTS,START,DAILY,ARENA,FIND,SEEK,BET,seek,unseat,ended,retake,FAST,COIN,CAP,PRICE,SETS,FIRST,RENT,rent,DAY,dayOf,weekOf,monthOf,daily,WEEK,MONTH,STREAK,SPMAX,ASK,AGAIN,leadOf,crowd,spec,freeSeat,order,watchIn,fading,dismiss,actS,hears,LV,level,place,LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
 });

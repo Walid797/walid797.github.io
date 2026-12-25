@@ -13,10 +13,49 @@ const stale=()=>S&&cr&&S.rid>cr; /* دیگران به دور بعد رفته‌�
 let CK=null; const tell=(n,a,b)=>{const r=b-a;if(!(r>=0)||!Number.isFinite(n))return;if(!CK||r<=CK.r*1.1||skew<n-b-5||skew>n-a+5||b-CK.t>120000||b<CK.t){skew=Math.round(n-(a+b)/2);CK={r,t:b}}};
 /* خط زمانی مشترک: هر حرکت سر وقت سرور آغاز می‌شود، نه پس از پایان حرکت پیشین در این گوشی. پس گوشی کند یا دیررسیده جا نمی‌ماند؛ خودش را می‌رساند */
 const LEAD=900; let BT=0, RT=1, OWN=0; const mark=x=>{BT=src.solo?now():x;RT=1;OWN=0}, lag=()=>!BT||src.solo?0:Math.max(0,now()-BT);
-const beat=ms=>{if(stale()||src.solo&&calm)return wait(ms);if(src.solo){BT=Math.max(BT,now()-250)+ms;return new Promise(r=>setTimeout(r,Math.max(0,BT-now())))}
+const beat=ms=>{if(REC){REC.t+=ms;return Promise.resolve()}if(stale()||src.solo&&calm)return wait(ms);if(src.solo){BT=Math.max(BT,now()-250)+ms;return new Promise(r=>setTimeout(r,Math.max(0,BT-now())))}
   /* گوشی‌ای که خبر دیرتر به آن رسیده نمی‌پرد: همه حرکت‌ها را کمی تندتر، ولی روان و کامل نشان می‌دهد تا آرام به دیگران برسد */
   const g=lag(), n=now(); BT+=ms; RT=g<=80?1:g>5000?.2:Math.max(.5,1-g/2000); OWN=Math.max(BT,(n-OWN<400?OWN:n)+ms*RT); return new Promise(r=>setTimeout(r,Math.max(0,OWN-n)))};
-const wait=ms=>new Promise(r=>setTimeout(r,stale()?0:calm?Math.min(ms,ms>900?ms:60):ms));
+/* ---------- فیلم حرکت کارت‌ها ----------
+   پیش‌تر هر حرکت را یک تایمر جدا آغاز می‌کرد؛ گوشی که لحظه‌ای مشغول می‌شد، حرکت‌ها نامنظم و پرشی می‌شد.
+   اکنون همه راه هر کارت از پیش حساب و یک‌جا به بخش نمایش گوشی سپرده می‌شود؛ آن بخش جدا از کد بازی کار می‌کند، پس مشغول شدن کد به حرکت دست نمی‌زند.
+   گوشی دیررسیده همان فیلم را با یک سرعت ثابت کمی تندتر می‌بیند و همزمان با دیگران تمام می‌کند */
+let REC=null; const cue=f=>{if(!REC)return f();REC.q.push([REC.t,f])};
+const BEZ=(()=>{const N=100,t=[0],q=(a,b,u)=>3*a*u*(1-u)**2+3*b*u*u*(1-u)+u**3;let j=0;for(let i=1;i<=N;i++){while(j<1&&q(.22,.3,j)<i/N)j+=.002;t.push(Math.min(1,q(.8,1,j)))}t[N]=1;return u=>{const x=Math.max(0,Math.min(1,u))*N,i=Math.min(N-1,Math.floor(x));return t[i]+(t[i+1]-t[i])*(x-i)}})();
+const TF=p=>`translate(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px) rotate(${p.a.toFixed(2)}deg) scale(${p.k.toFixed(3)})`;
+function shoot(c,x,y,o){
+  const {k=1,a=0,z=10,ms=380,up=false,late=0,fl=0}=o, to={x,y,a,k}; let m=REC.m.get(c); if(!m)REC.m.set(c,m={from:{x:c.x||0,y:c.y||0,a:c.a||0,k:c.k||1},l:[],up:c.el.classList.contains('up')});
+  m.l.push({s:REC.t+late,d:ms,to,hop:ms>300&&Math.hypot(x-c.x,y-c.y)>70});
+  const turn=up!==m.up; m.up=up; cue(()=>{c.el.style.zIndex=z;if(!turn)return;const F=ms?300/RT1:0,w=fl/RT1;c.el.style.setProperty('--fl',w+F/2+'ms');c.el.classList.toggle('up',!!up);if(F)c.el.firstChild.animate([{transform:'scaleX(1)'},{transform:'scaleX(.03)',offset:.5},{transform:'scaleX(1)'}],{duration:F,delay:w,easing:'ease-in-out'})});
+  Object.assign(c,{x,y,k,a,z});
+}
+/* فیلم نیمه‌کاره یا تمام‌شده را به جای واقعی کارت می‌سپارد */
+function land(c,end){const a=c.an;c.an=null;const T=end?TF(c):getComputedStyle(c.el).transform;c.el.style.transition='none';c.el.style.transform=T;a.onfinish=null;a.cancel();if(!end)void c.el.offsetWidth}
+let RT1=1;
+async function film(fn){
+  if(calm||REC||stale()||!document.body.animate)return fn();
+  const r=REC={t:0,q:[],m:new Map()}; let out; try{out=await fn()}finally{REC=null}
+  const all=r.t, lite=document.body.classList.contains('lite'); let end=all; for(const m of r.m.values()){m.l.sort((a,b)=>a.s-b.s);for(const s of m.l)end=Math.max(end,s.s+s.d)}
+  const made=[]; for(const [c,m] of r.m){
+    const K=[]; let p=m.from, last=0; const add=(t,q)=>{last=Math.max(last,Math.min(1,t/end));K.push({offset:last,transform:TF(q)})}; add(0,p);
+    m.l.forEach((s,i)=>{const e=Math.max(s.s,Math.min(s.s+s.d,i+1<m.l.length?m.l[i+1].s:1e9)), f=p; add(s.s,f); const n=s.d?Math.max(1,Math.ceil((e-s.s)/45)):1;
+      for(let j=1;j<=n;j++){const u=s.d?(e-s.s)*j/n/s.d:1,v=BEZ(u),h=s.hop&&!lite?1+.17*Math.sin(Math.PI*Math.min(1,u)**.66):1;p={x:f.x+(s.to.x-f.x)*v,y:f.y+(s.to.y-f.y)*v,a:f.a+(s.to.a-f.a)*v,k:(f.k+(s.to.k-f.k)*v)*h};add(s.s+(e-s.s)*j/n,p)}});
+    add(end,p); made.push([c,K]);
+  }
+  /* همه چیز آماده است؛ حالا سر وقت مشترک آغاز می‌شود. دیررسیده کمی تندتر پیش می‌رود و همین که به دیگران رسید، سرعت عادی می‌شود */
+  if(BT>now())await new Promise(o=>setTimeout(o,BT-now()));
+  const g=lag(), p0=g>=all?all:Math.max(0,g-2500), late=g-p0, fast=late>60&&p0<all; let rate=fast?Math.min(1.7,Math.max(1.2,1+late/3000)):1, t0=performance.now(), pp=p0; RT1=rate; BT+=all;
+  const A=made.map(([c,K])=>{if(c.an)land(c);const a=c.an=c.el.animate(K,{duration:end,fill:'both'});a.playbackRate=rate;a.currentTime=p0;a.onfinish=()=>{if(c.an===a)land(c,true)};return a});
+  const act=f=>{try{f()}catch(e){console.error(e)}}; /* عیب یک جلوه نباید بازی را نگه دارد */
+  const at=()=>pp+(performance.now()-t0)*rate, even=fast?t0+late/(rate-1):0; r.q.push([all,()=>{}]); let i=0, ev=!fast;
+  while(i<r.q.length){
+    if(stale()){for(;i<r.q.length;i++)act(r.q[i][1]);for(const c of r.m.keys())if(c.an)land(c,true);break}
+    if(!ev&&performance.now()>=even){pp=at();t0=performance.now();rate=RT1=1;ev=true;for(const a of A)if(a.playState==='running')a.updatePlaybackRate?a.updatePlaybackRate(1):a.playbackRate=1}
+    while(i<r.q.length&&r.q[i][0]<=at()+4)act(r.q[i++][1]); if(i<r.q.length)await new Promise(o=>setTimeout(o,Math.max(4,Math.min(250,(r.q[i][0]-at())/rate,ev?250:even-performance.now()))));
+  }
+  return out;
+}
+const wait=ms=>REC?beat(ms):new Promise(r=>setTimeout(r,stale()?0:calm?Math.min(ms,ms>900?ms:60):ms));
 const SU=['♠','♥','♣','♦'], RK={11:'J',12:'Q',13:'K',14:'A'}, NAMES=['','',''];
 /* ===== زبان‌ها: پیش‌فرض انگلیسی. همه نوشته‌های بازی فقط همین‌جاست ===== */
 const T={
@@ -91,7 +130,7 @@ Object.assign(T.en,{fast:['Well played!','Please hurry','What a hand!','Better l
  blkT:'Blocked players',noBlk:'You have not blocked anyone.',unblk:'Unblock',repB:'Report or block',repH:n=>`Report or block ${n}`,repW:'What is wrong?',why:{talk:'Rude messages or voice',name:'Bad name',photo:'Bad photo',cheat:'Cheating'},repOk:'Thank you. The report was sent.',blkB:n=>`Block ${n}`,blkP:'You are no longer friends, cannot invite each other, and you do not see or hear this player. They are not told.',blkOk:n=>`${n} is blocked.`,blkSure:'Tap again to block',
  repsT:'Reports',noReps:'No open reports.',repBy:(n,k)=>`From ${n}, ${k} player${k>1?'s':''} in total`,jOk:'Nothing wrong',jClean:'Remove name and photo',jBan:'No online play for 7 days',ban:n=>`Online play is closed for you for ${n}. You can play with the computer.`,
  learnT:'How to play',learnS:'New here? Learn in one minute',lNext:'Next',lPrev:'Back',lPlay:'Play with the computer',qWhich:'Which hand is stronger?',qYes:'Correct!',qNo:'Not this one. Look at the order again.',
- LS1:[['The goal','Three players get 17 cards each and make up to five hands of three cards. The first to reach 100 points wins.'],['The field card','One card lies open on the table. Whoever holds the 2 of the same suit takes it. If the card itself is a 2, the ace of that suit takes it.'],['Hands, weakest to strongest','If all three cards of a Wand have the same suit, it beats Ramji.'],['Opening the hands','The player after the dealer opens hand 1. The strongest hand wins and its owner opens the next one. In a tie, the last player wins. Hand 1 gives 1 point, hand 5 gives 5.'],['Special points','']],
+ LS1:[['The goal','Three players get 17 cards each and make up to five hands of three cards. The first to reach 100 points wins; in a short game, 50.'],['The field card','One card lies open on the table. Whoever holds the 2 of the same suit takes it. If the card itself is a 2, the ace of that suit takes it.'],['Hands, weakest to strongest','If all three cards of a Wand have the same suit, it beats Ramji.'],['Opening the hands','The player after the dealer opens hand 1. The strongest hand wins and its owner opens the next one. In a tie, the last player wins. Hand 1 gives 1 point, hand 5 gives 5.'],['Special points','']],
  LSX:[['Hammer','You win all five hands','+20'],['Four 4s','You were dealt all four 4s','+15'],['Minus','Your cards are bad and you give up the round','−3, −5, −7'],['At least three','You need three hands or more, within 5 minutes','']]});
 Object.assign(T.fa,{fast:['آفرین!','لطفاً سریع‌تر','چه دست خوبی!','این بار بخت یارت نبود','لطفاً یک دقیقه صبر کنید','سلام!','موفق باشید!','تشکر','ببخشید','من آماده‌ام','یک بازی دیگر؟','خیلی نزدیک بود!','همین حالا برمی‌گردم','خدا حافظ!'],
  histT:'بازی‌های آخر من',noHist:'بازی‌های آنلاین شما پس از پایان اینجا می‌آید.',rounds:n=>`${fa(n)} دور`,dAgo:n=>n?n===1?'دیروز':`${fa(n)} روز پیش`:'امروز',goneN:'حساب حذف‌شده',rk:{show:'باز کردن دست‌ها',hammer:'چکش',four:'چهاروالی',minus:'منفی'},
@@ -103,9 +142,9 @@ Object.assign(T.fa,{fast:['آفرین!','لطفاً سریع‌تر','چه دس�
  LSX:[['چکش','هر پنج دست را ببرید','۲۰+'],['چهاروالی','هر چهار کارت ۴ به شما برسد','۱۵+'],['منفی','کارت شما خراب است و از دور می‌گذرید','<bdi>منفی ۳، ۵، ۷</bdi>'],['دست‌کم سه دست','باید در ۵ دقیقه سه دست یا بیشتر بسازید','']]});
 const money=n=>fa(String(n).replace(/\B(?=(\d{3})+$)/g,lang==='fa'?'٬':',')), COINP='<img class="ci" src="/i/coin.webp" alt="">';
 Object.assign(T.en,{secL:'From levels',secS:'Special, with coins',shop:'Shop',mGifts:'Rewards & shop',mQuest:'Missions',SPN:['Rose','Pearl','Amethyst','Emerald','Diamond','Peacock'],coins:n=>`${money(n)} coins`,forever:'Keep forever',days:n=>`${n} days`,left:x=>`${x} left`,sure:'Tap again to buy',poor:n=>`${money(n)} more coins needed`,bought:'It is yours. You are wearing it now.',stale:'Your coins just changed. Look again and tap once more.',rentS:x=>`Yours for ${x} more`,mineS:'Yours forever',
- today:'Today’s missions',tW:'This week',tM:'30-day challenge',tS:'Days in a row',capS:(a,b)=>`Coins today: ${money(a)} of ${money(b)}`,qgm:n=>`Finish ${n} online game${n>1?'s':''}`,qwn:n=>`Win ${n} online game${n>1?'s':''}`,qhm:n=>n>1?`Make ${n} hammers`:'Make a hammer',qst:n=>`Play ${n} days in a row`,forD:(g,s,n)=>`${s} ${g.toLowerCase()}, ${n} days`,howC:'Coins come only from online games with at least two people: 50 for a win, 20 for second, 10 for third. They can never be bought with money.',ends:x=>`ends in ${x}`,dH:(d,h)=>d?`${d} day${d>1?'s':''}`:h?`${h} hour${h>1?'s':''}`:'less than an hour',lnC:'Coins',lnQ:'Missions',capF:'You reached today’s coin limit.',wonG:(g,s,n)=>`Challenge won: ${s} ${g.toLowerCase()} for ${n} days`,misL:(a,b)=>`Today’s missions: ${a} of ${b}`,frW:'This week',frA:'All time',weekP:'Starts again every Saturday'});
+ today:'Today’s missions',tW:'This week',tM:'30-day challenge',tS:'Days in a row',capS:(a,b)=>`Coins today: ${money(a)} of ${money(b)}`,qgm:n=>`Finish ${n} online game${n>1?'s':''}`,qwn:n=>`Win ${n} online game${n>1?'s':''}`,qhm:n=>n>1?`Make ${n} hammers`:'Make a hammer',qst:n=>`Play ${n} days in a row`,forD:(g,s,n)=>`${s} ${g.toLowerCase()}, ${n} days`,howC:'Coins come from the daily gift (100), missions, tables with friends (first 200, second 100; half in a 50-point game), coin arenas and new friends you invite. They can never be bought with money.',ends:x=>`ends in ${x}`,dH:(d,h)=>d?`${d} day${d>1?'s':''}`:h?`${h} hour${h>1?'s':''}`:'less than an hour',lnC:'Coins',lnQ:'Missions',capF:'You reached today’s coin limit.',wonG:(g,s,n)=>`Challenge won: ${s} ${g.toLowerCase()} for ${n} days`,misL:(a,b)=>`Today’s missions: ${a} of ${b}`,frW:'This week',frA:'All time',weekP:'Starts again every Saturday'});
 Object.assign(T.fa,{secL:'با لیول',secS:'ویژه، با سکه',shop:'فروشگاه',mGifts:'جایزه‌ها و فروشگاه',mQuest:'ماموریت‌ها',SPN:['گلاب','مروارید','یاقوت بنفش','زمرد سیاه','الماس','طاووس'],coins:n=>`${money(n)} سکه`,forever:'برای همیشه',days:n=>`${fa(n)} روز`,left:x=>`${x} مانده`,sure:'برای خرید دوباره بزنید',poor:n=>`${money(n)} سکه دیگر لازم است`,bought:'از شما شد و همین حالا استفاده می‌شود.',stale:'سکه شما همین حالا تغییر کرد. ببینید و دوباره بزنید.',rentS:x=>`${x} دیگر از شماست`,mineS:'برای همیشه از شماست',
- today:'ماموریت‌های امروز',tW:'چالش هفته',tM:'چالش ۳۰ روزه',tS:'روزهای پشت سر هم',capS:(a,b)=>`سکه امروز: ${money(a)} از ${money(b)}`,qgm:n=>`${fa(n)} بازی آنلاین را تمام کنید`,qwn:n=>n>1?`${fa(n)} بازی آنلاین ببرید`:'یک بازی آنلاین ببرید',qhm:n=>n>1?`${fa(n)} چکش بزنید`:'یک چکش بزنید',qst:n=>`${fa(n)} روز پشت سر هم بازی کنید`,forD:(g,s,n)=>`${g} ${s}، ${fa(n)} روز`,howC:'سکه فقط از بازی آنلاین با دست‌کم دو آدم می‌آید: برد ۵۰، مقام دوم ۲۰، مقام سوم ۱۰. سکه هیچ‌وقت با پول خریده نمی‌شود.',ends:x=>`${x} تا پایان`,dH:(d,h)=>d?`${fa(d)} روز`:h?`${fa(h)} ساعت`:'کمتر از یک ساعت',lnC:'سکه',lnQ:'ماموریت‌ها',capF:'به سقف سکه امروز رسیدید.',wonG:(g,s,n)=>`چالش را بردید: ${g} ${s} برای ${fa(n)} روز`,misL:(a,b)=>`ماموریت‌های امروز: ${fa(a)} از ${fa(b)}`,frW:'این هفته',frA:'همه وقت',weekP:'هر شنبه از نو آغاز می‌شود'});
+ today:'ماموریت‌های امروز',tW:'چالش هفته',tM:'چالش ۳۰ روزه',tS:'روزهای پشت سر هم',capS:(a,b)=>`سکه امروز: ${money(a)} از ${money(b)}`,qgm:n=>`${fa(n)} بازی آنلاین را تمام کنید`,qwn:n=>n>1?`${fa(n)} بازی آنلاین ببرید`:'یک بازی آنلاین ببرید',qhm:n=>n>1?`${fa(n)} چکش بزنید`:'یک چکش بزنید',qst:n=>`${fa(n)} روز پشت سر هم بازی کنید`,forD:(g,s,n)=>`${g} ${s}، ${fa(n)} روز`,howC:'سکه از جایزه روز (۱۰۰)، ماموریت‌ها، میز دوستان (اول ۲۰۰ و دوم ۱۰۰؛ در بازی ۵۰ امتیازی نصف)، میدان‌های سکه و دعوت دوست نو می‌آید. سکه هیچ‌وقت با پول خریده نمی‌شود.',ends:x=>`${x} تا پایان`,dH:(d,h)=>d?`${fa(d)} روز`:h?`${fa(h)} ساعت`:'کمتر از یک ساعت',lnC:'سکه',lnQ:'ماموریت‌ها',capF:'به سقف سکه امروز رسیدید.',wonG:(g,s,n)=>`چالش را بردید: ${g} ${s} برای ${fa(n)} روز`,misL:(a,b)=>`ماموریت‌های امروز: ${fa(a)} از ${fa(b)}`,frW:'این هفته',frA:'همه وقت',weekP:'هر شنبه از نو آغاز می‌شود'});
 Object.assign(T.en,{seatT:'Table',watch:'Watch',watching:'Watching',openW:'Friends may watch',openP:'Friends of the players, up to five. They never see hidden cards.',mixW:'Everyone talks together',mixP:'Off: watchers talk only among themselves.',noW:'Nobody is watching',crowdT:n=>`Watching: ${n}`,seatHim:'Give a seat',seatOff:'Cancel seat',seatNo:'No free seat',nextSit:'Sits down next round',micY:'Allow voice',micN:'Stop voice',kickB:'Send out',muteB:n=>`Mute ${n} for me`,unmuteB:n=>`Unmute ${n}`,giveB:n=>`Make ${n} the leader`,giveS:n=>`Asked ${n}. The answer comes within 30 seconds.`,giveQ:n=>`${n} wants to make you the leader of the table.`,leadIs:n=>`${n} leads the table.`,leadMe:'You lead the table now.',leader:'Leader',askSeat:'I want to play',askMic:'Let me talk',askS:'Sent to the leader.',askW:'Please wait a little before asking again.',askF:'There is no free seat now.',qSeat:n=>`${n} wants to play.`,qMic:n=>`${n} wants to talk.`,micOk:'You may talk now. Tap the microphone.',micOffd:'The leader closed your voice.',micAsk:'The leader has to allow your voice. Tap again to ask.',sitSoon:'You take a seat when the next round starts.',come:n=>`${n} is watching.`,goneW:n=>`${n} stopped watching.`,free:n=>`${n}’s seat is free. Tap the eye to seat a watcher.`,kicked:'The leader ended your watching.',closed:'This table is closed for watching.',crowd:'Five people are already watching.',faded:'The connection was lost, so watching ended.',outW:'Stop watching',yesB:'Yes',noB:'No'});
 Object.assign(T.fa,{seatT:'میز',watch:'تماشا',watching:'در حال تماشا',openW:'دوستان تماشا کنند',openP:'دوستان بازیکن‌ها، تا پنج نفر. کارت پنهان را نمی‌بینند.',mixW:'همه با هم گپ بزنند',mixP:'خاموش: تماشاچی‌ها فقط میان خود گپ می‌زنند.',noW:'هنوز کسی تماشا نمی‌کند',crowdT:n=>`تماشاچی‌ها: ${fa(n)}`,seatHim:'بنشیند',seatOff:'لغو نشستن',seatNo:'جای خالی نیست',nextSit:'از دور بعد می‌نشیند',micY:'اجازه صدا',micN:'بستن صدا',kickB:'بیرون کردن',muteB:n=>`صدای ${n} را نشنوم`,unmuteB:n=>`صدای ${n} را بشنوم`,giveB:n=>`لیدری را به ${n} بدهید`,giveS:n=>`از ${n} پرسیده شد. تا ۳۰ ثانیه جواب می‌آید.`,giveQ:n=>`${n} می‌خواهد لیدری میز را به شما بدهد.`,leadIs:n=>`لیدر میز اکنون ${n} است.`,leadMe:'اکنون شما لیدر میز هستید.',leader:'لیدر',askSeat:'می‌خواهم بازی کنم',askMic:'می‌خواهم گپ بزنم',askS:'به لیدر فرستاده شد.',askW:'کمی صبر کنید و بعد دوباره بپرسید.',askF:'اکنون جای خالی نیست.',qSeat:n=>`${n} می‌خواهد بازی کند.`,qMic:n=>`${n} می‌خواهد گپ بزند.`,micOk:'اجازه صدا دارید. میکروفون را بزنید.',micOffd:'لیدر صدای شما را بست.',micAsk:'لیدر باید اجازه صدا بدهد. برای درخواست دوباره بزنید.',sitSoon:'با آغاز دور بعد سر میز می‌نشینید.',come:n=>`${n} تماشا می‌کند.`,goneW:n=>`${n} از تماشا رفت.`,free:n=>`جای ${n} خالی شد. با دکمه چشم، یک تماشاچی را بنشانید.`,kicked:'لیدر تماشای شما را پایان داد.',closed:'تماشای این میز بسته است.',crowd:'پنج نفر این میز را تماشا می‌کنند و جا نیست.',faded:'انترنت قطع شد و تماشا پایان یافت.',outW:'پایان تماشا',yesB:'بله',noB:'نه'});
 const ORD=['اول','دوم','سوم','چهارم','پنجم'];
@@ -127,6 +166,8 @@ for(let s=0;s<4;s++)for(let r=2;r<15;r++){
   $('shaker').append(el); cards.push({s,r,el});
 }
 function put(c,x,y,o={}){
+  if(REC)return shoot(c,x,y,o);
+  if(c.an)land(c);
   const {k=1,a=0,z=10,ms=380,up=false,late:l0=0,fl=0}=o, d=calm?0:ms*RT, late=l0*RT, lite=document.body.classList.contains('lite');
   c.el.style.transition=`transform ${d}ms cubic-bezier(.22,.8,.3,1) ${calm?0:late}ms`;
   c.el.style.zIndex=z; if(up!==c.el.classList.contains('up')){const F=calm||!ms?0:300*RT,w=calm?0:fl*RT;c.el.style.setProperty('--fl',w+F/2+'ms');c.el.classList.toggle('up',up);if(F)c.el.firstChild.animate([{transform:'scaleX(1)'},{transform:'scaleX(.03)',offset:.5},{transform:'scaleX(1)'}],{duration:F,delay:w,easing:'ease-in-out'})}
@@ -139,8 +180,9 @@ cards.forEach((c,i)=>c.id=i);
 /* چهره‌ها: تصویر آماده؛ عکس خود بازیکن روی آن، و قالب لیول روی همه */
 const pic1=(n,p,f)=>`<span class="av${p?' ph':''}${f?' fr1 f'+f:''}"><img src="/i/ava${n}.webp" alt="">${p?`<img src="${p.startsWith('data:')?p:'/g/p/'+p}" alt="">`:''}${f?`<img class="fm" src="/i/frame${f}.webp" alt="">`:''}</span>`;
 const face=(look,pic,f)=>pic1((look>=0&&look<R.LOOKS?look:0)+1,pic,f), avatar=s=>s.bot?pic1(s.bot===2?14:13):face(s.look,s.pic,s.fr), framed=s=>s.bot?pic1(s.bot===2?14:13,'',s.bot):face(s.look,s.pic,s.fr||1), nameOf=s=>s.bot?t('bot',s.bot):s.name;
-const mood=(i,m)=>{const e=$('s'+i);e.classList.remove('joy','sad','act');void e.offsetWidth;e.classList.add(m)};
+const mood=(i,m)=>{if(REC)return cue(()=>mood(i,m));const e=$('s'+i);e.classList.remove('joy','sad','act');void e.offsetWidth;e.classList.add(m)};
 function burst(x,y,n=16,pow=1,cols=['#ecd8b4','#ff6a55','#fff']){
+  if(REC)return cue(()=>burst(x,y,n,pow,cols));
   if(calm)return; if(document.body.classList.contains('lite'))n=Math.ceil(n/3); for(let i=0;i<n;i++){
     const e=document.createElement('div'),a=Math.random()*7,d=(50+Math.random()*95)*pow,u=x+Math.cos(a)*d,v=y+Math.sin(a)*d; e.className='spark'+(i%3?'':' bar'); e.style.background=cols[i%cols.length]; $('shaker').append(e);
     e.animate([{transform:`translate(${x}px,${y}px) scale(.3)`,opacity:1},{transform:`translate(${u}px,${v}px) rotate(${a*90}deg) scale(1)`,opacity:1,offset:.55,easing:'ease-in'},{transform:`translate(${u}px,${v+70*pow}px) rotate(${a*200}deg) scale(.4)`,opacity:0}],{duration:900+Math.random()*600,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=()=>e.remove();
@@ -177,15 +219,16 @@ async function count(from,to,who,y=458){
 const CROWN='<img src="/i/lead.webp" alt="">';
 const MICI='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 [0,1,2].forEach(i=>$('s'+i).innerHTML=`<img class="chr" alt=""><span class="av"></span><span class="st"></span><span class="sm">${MICI}</span><span class="crn">${CROWN}</span><div class="tag"><b></b><span></span></div>`);
-const state=(i,t,cls='')=>{const e=$('s'+i);e.classList.remove('ok','lead');if(cls)e.classList.add(cls);e.querySelector('.tag span').textContent=t};
+const state=(i,t,cls='')=>{if(REC)return cue(()=>state(i,t,cls));const e=$('s'+i);e.classList.remove('ok','lead');if(cls)e.classList.add(cls);e.querySelector('.tag span').textContent=t};
 const scores=()=>NAMES.forEach((_,i)=>state(i,num(total[i])));
-const say=(b,t='')=>{$('msg').innerHTML=`<b>${b}</b>${t}`};
-const button=(t,on)=>{$('go').textContent=t;$('go').disabled=!on};
+const say=(b,t='')=>{if(REC)return cue(()=>say(b,t));$('msg').innerHTML=`<b>${b}</b>${t}`};
+const button=(t,on)=>{if(REC)return cue(()=>button(t,on));$('go').textContent=t;$('go').disabled=!on};
 const press=()=>new Promise(r=>$('go').addEventListener('click',r,{once:true}));
 const pile=(l,x,y,o={})=>l.forEach((c,i)=>put(c,x-i*.12,y-i*.22,{z:20+i,...o,late:(o.gap||0)*i}));
 /* صدای کارت‌ها: خاموش و روشن در گوشی می‌ماند. پیش از نخستین لمس، گوشی اجازه پخش نمی‌دهد */
 let quiet0=!!LS.get('ramji-mute'), bus=null;
 function sfx(name,late=0,n=0){
+  if(REC)return cue(()=>sfx(name,late,n));
   if(quiet0||!AC||AC.state!=='running'||document.hidden||stale()||lag()>2000)return;
   try{if(!bus){const z=AC.createDynamicsCompressor();bus=AC.createGain();bus.gain.value=.8;bus.connect(z);z.connect(AC.destination)}RamjiSfx.play(AC,bus,name,AC.currentTime+.005+late,n)}catch(e){}
 }
@@ -195,7 +238,7 @@ b.addEventListener('click',()=>{quiet0=!quiet0;LS.set('ramji-mute',quiet0?1:0);s
 let toastT=0; const toast=x=>{let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');$('shaker').append(e)}e.textContent=x;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,4200)};
 function fit(){if(document.activeElement&&document.activeElement.id==='text')return;const k=Math.min(innerWidth/412,innerHeight/800,1.35);$('stage').style.transform=`scale(${k}) translate(-50%,-50%)`}
 /* بخش میز بالای صفحه به اندازه گوشی کوچک می‌شود تا دکمه‌ها بی‌اسکرول دیده شوند */
-function fitTop(){const H=innerHeight,k=(id,b,below)=>{const e=$(id);if(e)e.style.setProperty('--h',Math.max(.56,Math.min(1,(H-below)/b)).toFixed(3))};k('login',492,310);k('menu',492,$('home').classList.contains('guest')?($('mis').hidden?300:364):($('onl').hidden?362:490)+($('invs').offsetHeight?$('invs').offsetHeight+12:0));k('win',412,330)}
+function fitTop(){const H=innerHeight,k=(id,b,below)=>{const e=$(id);if(e)e.style.setProperty('--h',Math.max(id==='menu'?.4:.56,Math.min(1,(H-below)/b)).toFixed(3))};k('login',492,310);{const m=$('menu'),h=m.querySelector('.hero');if(!m.hidden){const need=g=>[...m.children].reduce((n,e)=>e===h||!e.offsetHeight?n:n+e.offsetHeight+g,108);m.classList.toggle('tight',!$('onl').hidden);if(H-need(12)<492*.56)m.classList.add('tight');k('menu',492,need(m.classList.contains('tight')?10:12))}} k('win',412,330)}
 addEventListener('resize',()=>{fit();fitTop()}); fit();
 async function mix(deck){
   say('',''); const ribbon=(l,up,o)=>l.forEach((c,i)=>{const t=i/51-.5;put(c,CX+t*318,CY+Math.sin(t*6.28)*34,{z:20+i,a:Math.cos(t*6.28)*9+3,k:.82,up,...o(i)})});
@@ -247,7 +290,7 @@ function drawList(){
   $('sum').innerHTML=`<span>${t('sum')}</span>${total.map((x,i)=>`<span>${sign(x+(cur?cur.s[i]:0))}</span>`).join('')}`;
 }
 let sureQuit=0;
-$('quit').addEventListener('click',()=>{if(sureQuit||src.solo)return leave();$('quit').textContent=t('sure');if(src.near&&src.host)toast(t('nrQuit'));sureQuit=setTimeout(()=>{sureQuit=0;$('quit').textContent=t('quit')},4000)});
+$('quit').addEventListener('click',()=>{if(sureQuit||src.solo)return leave();$('quit').textContent=t('sure');if(S.bet&&!WATCH&&!(S.res&&S.res.over))toast(t('quitB'));if(src.near&&src.host)toast(t('nrQuit'));sureQuit=setTimeout(()=>{sureQuit=0;$('quit').textContent=t('quit')},4000)});
 const shut=()=>{$('list').hidden=true;$('open').focus()};
 $('open').addEventListener('click',()=>{$('list').hidden=false;shown=table().length-1;drawList();$('rows').scrollTop=1e6;$('shut').focus()});
 $('shut').addEventListener('click',shut);
@@ -334,9 +377,11 @@ let M=-1;
 function take(v){
   const ver=parseInt(v.k,10); if(S&&ver<S.ver)return; v.ver=ver;
   if(v.g!==G||v.log.n>L.length){L=[];G=v.g} L.length=v.log.n; L.push(...v.log.l);
-  const old=S; if(old&&old.me&&!v.me){LS.set('ramji-chair',1);location.reload();return} WATCH=v.me||0; S=v; if(!old||old.tb!==v.tb||old.bk!==v.bk)dress(); warm(); people(old); circle(old); events(v,!old); mesh(); if(!$('lobby').hidden)lobby(); hook();
+  const old=S; if(old&&(old.me&&!v.me||old.phase!=='lobby'&&v.phase==='lobby')){LS.set('ramji-chair',1);location.reload();return} WATCH=v.me||0; S=v; if(!old||old.tb!==v.tb||old.bk!==v.bk)dress(); warm(); people(old); circle(old); events(v,!old); mesh(); if(!$('lobby').hidden)lobby(); if(page==='find')find(); pot(); hook();
   for(const w of [...W])if(w.f()){W.splice(W.indexOf(w),1);w.r()}
 }
+/* سکه روی میز؛ در بازی کوتاه، «تا ۵۰» هم */
+function pot(){let e=$('pot');if(!e){e=document.createElement('div');e.id='pot';$('clock').after(e)}const x=S.bet?S.bet*3:0,g=S.goal===50;e.hidden=S.phase==='lobby'||!x&&!g;html(e,(x?COINS(x):'')+(g?`<span>${t('to50')}</span>`:''))}
 const KEYS=['','',''];
 /* عکس، قالب و چوکی با هم و پس از آماده شدن عوض می‌شود */
 function sitOn(p,k,s){
@@ -363,7 +408,7 @@ function people(old){
       const was=old&&old.phase!=='lobby'&&old.seats[srv(p)]; if(was&&!was.bot&&s.bot)toast(S.lead===S.you&&!WATCH&&!src.solo&&S.sp&&S.sp.length&&!s.name?t('free',was.name):t(s.name?'subbed':!was.on||old.kick?'outT':'left',was.name));if(was&&was.bot&&!s.bot)toast(t('cameBack',s.name));
       KEYS[p]=k; NAMES[p]=p||WATCH?R.cleanName(nameOf(s)):t('meN'); if(!p)NAMES[-1]=NAMES[0]; sitOn(p,k,s); e.querySelector('.tag b').textContent=p||WATCH?NAMES[p]:t('you',s.name); $('h'+p).textContent=NAMES[p]; e.querySelector('.st').textContent=t('away');
     }
-    const gone=(!!p||!!WATCH)&&!s.on; e.classList.toggle('boss',!src.solo&&S.lead===srv(p)); if(gone&&!e.classList.contains('off')&&S.phase!=='lobby'&&old)toast(t('awayT',NAMES[p])); e.classList.toggle('off',gone); e.classList.toggle('mic',(!!p||!!WATCH)&&!!s.mic); if(p&&!WATCH)hear1(p);
+    const gone=(!!p||!!WATCH)&&!s.on; e.classList.toggle('boss',!src.solo&&S.lead===srv(p)); if(gone&&!e.classList.contains('off')&&S.phase!=='lobby'&&old)toast(t(S.bet?'awayB':'awayT',NAMES[p])); e.classList.toggle('off',gone); e.classList.toggle('mic',(!!p||!!WATCH)&&!!s.mic); if(p&&!WATCH)hear1(p);
   }
   rings(); const alone=[1,2].every(p=>{const s=S.seats[srv(p)];return s&&s.bot}); const quiet=!WATCH&&alone&&!(S.mix&&S.sp&&S.sp.length); $('chat').hidden=quiet; $('mic').hidden=quiet||!!src.near; $('face').hidden=!!WATCH; if(quiet&&mic)micOff();
 }
@@ -382,10 +427,10 @@ const api=async(path,o)=>{
   return r;
 };
 /* میز آنلاین */
-const ENDS=['seat','out','kicked','closed','faded'];
+const ENDS=['seat','out','kicked','closed','faded','none','moved'];
 function online(c,tok){
   let k='',timer=0,fails=0,busy=false,stop=false,again=false,poke1=false; const H={authorization:'Bearer '+tok};
-  const kick=e=>{stop=true;LS.del('ramji-table');LS.set('ramji-say',e);location.replace('/')};
+  const kick=e=>{stop=true;LS.del('ramji-table');LS.set('ramji-say',e);if(e==='none')LS.set('ramji-to','arena');location.replace('/')};
   const poll=async()=>{
     if(stop||busy)return; clearTimeout(timer); busy=true; const poked=poke1; poke1=false; let w=2000;
     try{
@@ -452,11 +497,11 @@ async function finish(note='',title=''){
   hook=()=>{if(S.rid!==rid||!S.next)return;const n=mapped(S.next);n.forEach((x,i)=>{if(x&&!seen[i]){seen[i]=1;sfx('ready');mood(i,'act');state(i,`${num(total[i])}${lang==='fa'?'، ':', '}${t('ready')}`,'ok')}});
     if(rested&&S.kick&&!shown){shown=true;rc();if(!n[0]&&!WATCH)toast(t('lastMin'))}
     if(sent||n[0]||WATCH){const l=NAMES.filter((_,i)=>!n[i]);button(l.length?t('waitFor',l.join(t('and'))):t('allReady'),false)}};
-  button(t(over?'again':'next'),true); hook();
+  const nxt=over?S.ar||S.bet&&!S.seats.some(s=>s.bot)?t('agC',money(S.bet)):t('again'):t('next'); button(nxt,true); hook();
   rc(); if(over)setTimeout(()=>{if(S.rid===rid)winPage()},calm?300:2600);
   while(!WATCH&&S.rid===rid&&!S.next[S.you]){
     await Promise.race([press(),until(()=>S.rid!==rid||S.next[S.you])]);
-    if(S.rid!==rid||S.next[S.you])break; sent=true; hook(); const e=await src.act('next',{rid},4); if(e==='net'){sent=false;toast(t('netE'));button(t(over?'again':'next'),true);await wait(1500)}
+    if(S.rid!==rid||S.next[S.you])break; if(over&&S.ar){button(t('waiting'),false);return rearena()} sent=true; hook(); const e=await src.act('next',{rid},4); if(e==='net'||e==='poor'||e==='busy'){sent=false;toast(t(e==='net'?'netE':e==='poor'?'poor1':'busy'));button(nxt,true);await wait(1500)}
   }
   await until(()=>S.rid!==rid); winOff(); clock(); hook=()=>{};
 }
@@ -469,7 +514,8 @@ async function play(){
     if(done){pile(D.deck,CX,CY,{k:.7,ms:0});const x=S.res,p=loc(x.p<0?0:x.p);return finish(x.k==='minus'?t('minusP',p):x.k==='four'?t('fourP',p):x.k==='hammer'?t('hammerP',p):'',x.k==='minus'?t('minusT',p,x.m):'')}
     [1,2].forEach(p=>slot(D.all[p],p)); slot(mine([...D.all[0]]),0); await wait(250);
   }else{
-    button(t('shuffling'),false); mark(r.at+LEAD); pile(D.deck,CX,CY,{k:.82,ms:460}); document.body.classList.add('moving'); const film=frames(); await beat(0); await mix(D.deck); film();
+    button(t('shuffling'),false); mark(r.at+LEAD); document.body.classList.add('moving'); const seen1=frames(); setTimeout(seen1,6000); await film(async()=>{
+    pile(D.deck,CX,CY,{k:.82,ms:460}); await mix(D.deck);
     button(t('dealing',dealer),false); state(dealer,t('dealer'),'lead');
     pile(D.deck.slice(1).reverse(),CX-50,CY,{ms:350}); put(D.field,CX+36,CY,{z:90,up:true,ms:450}); sfx('slide'); sfx('flip',.2);
     say(t('field')); await beat(1000);
@@ -480,9 +526,9 @@ async function play(){
     await beat(350); scores();
     slot(mine([...D.got[0]]),0); await beat(500);
     const o=D.owner,q=D.ownerCard; say(t('field'),t('fieldTo',o));
-    put(q,CX-36,CY,{z:95,up:true,ms:420}); sfx('flip',.1); sfx('good',.4); [q,D.field].forEach(c=>c.el.classList.add('win')); mood(o,'joy'); burst(CX,CY,16); await beat(1500);
-    [q,D.field].forEach(c=>c.el.classList.remove('win'));
-    slot(o?D.all[o]:mine([...D.all[0]]),o); await beat(500);
+    put(q,CX-36,CY,{z:95,up:true,ms:420}); sfx('flip',.1); sfx('good',.4); cue(()=>{[q,D.field].forEach(c=>c.el.classList.add('win'));mood(o,'joy');burst(CX,CY,16)}); await beat(1500);
+    cue(()=>[q,D.field].forEach(c=>c.el.classList.remove('win')));
+    slot(o?D.all[o]:mine([...D.all[0]]),o); await beat(500); });
   }
   document.body.classList.remove('moving'); if(!live())return;
   if(r.four){
@@ -525,10 +571,10 @@ async function play(){
   /* حالا کارت واقعی دیگران رسید: بی‌صدا جای کارت‌های پشت‌رو می‌نشیند */
   const geo=THEM().flatMap(p=>{const l=[...D.pl[p].hands.flat(),...D.pl[p].extra];return [...H[p].flat(),...X[p]].map((c,i)=>{const q=l[i];return [c,q.x,q.y,{k:q.k,a:q.a,z:q.z,ms:0}]})}); geo.forEach(g=>put(...g));
   D.pl=H.map((h,p)=>({hands:h,extra:X[p]})); await beat(60);
-  D.pl.forEach(p=>pile(p.extra,CX,CY,{k:.7})); button(t('waiting'),false); say(t('allReady')); await beat(900);
-  const got=[0,0,0], gone=D.pl.flatMap(p=>p.extra); NAMES.forEach((_,i)=>state(i,t('inRound',0)));
+  const got=[0,0,0], gone=D.pl.flatMap(p=>p.extra); 
   let lead=next(dealer);
-  for(let n=0;n<5&&live();n++){
+  await film(async()=>{ D.pl.forEach(p=>pile(p.extra,CX,CY,{k:.7})); button(t('waiting'),false); say(t('allReady')); await beat(900); NAMES.forEach((_,i)=>state(i,t('inRound',0)));
+  for(let n=0;n<5;n++){
     const order=[0,1,2].map(i=>(lead+i)%3), pow=D.pl.map(p=>p.hands[n]?pw(p.hands[n]):-1), open=order.filter(i=>pow[i]>0);
     button(t('hand',n),false); say(t('hand',n),open.length?t('opens',open[0]):t('nobody'));
     order.forEach(i=>{if(pow[i]<0)state(i,t('folded'))}); await beat(500);
@@ -537,21 +583,21 @@ async function play(){
       mood(i,'act');
       D.pl[i].hands[n].forEach((c,j)=>put(c,SPOT[i][0]+(j-1)*(i?30:42),SPOT[i][1]+Math.abs(j-1)*(i?3:4),{a:(j-1)*8,k:i?1.05:1.3,z:120+j,up:true,ms:380,late:j*70})); [0,1,2].forEach(j=>sfx('flip',.12+j*.07));
       await beat(620); if(best<0||pow[i]>=pow[best])best=i;
-      open.forEach(q=>D.pl[q].hands[n].forEach(c=>{const up=order.indexOf(q)<=order.indexOf(i);c.el.classList.toggle('win',up&&q===best);c.el.classList.toggle('dim',up&&q!==best)}));
+      {const b=best;cue(()=>open.forEach(q=>D.pl[q].hands[n].forEach(c=>{const up=order.indexOf(q)<=order.indexOf(i);c.el.classList.toggle('win',up&&q===b);c.el.classList.toggle('dim',up&&q!==b)})))}
       await beat(480);
     }
     const w=loc(res.w[n]), P=$('pts'), same=open.filter(i=>pow[i]===pow[w]).length>1; got[w]+=n+1;
-    cur.hands.push({w,c:D.pl[w].hands[n]||[]}); cur.s=[...got]; drawList();
+    {const s=[...got];cue(()=>{cur.hands.push({w,c:D.pl[w].hands[n]||[]});cur.s=s;drawList()})}
     state(w,t('inRound',got[w]),'lead');
     say(t('hand',n),t(open.length<2?'gets':same?'tie':'won',w));
     const px=SPOT[w][0],py=SPOT[w][1]-(w?-46:66),[hx,hy]=HEAD[w],pos=(x,y,k)=>`translate(${x}px,${y}px) translate(-50%,-50%) scale(${k})`;
-    P.textContent=t('pts',n+1); P.style.transform=pos(px,py,1); P.style.opacity=1; mood(w,'joy'); sfx('win',0,n); open.forEach(i=>{if(i!==w)mood(i,'sad')}); burst(...SPOT[w],8+n*5,.8+n*.12);
-    if(!calm)P.animate([{transform:pos(px,py,.2)},{transform:pos(px,py-6,1.25),offset:.6},{transform:pos(px,py,1)}],{duration:460,easing:'ease-out'});
+    cue(()=>{P.textContent=t('pts',n+1); P.style.transform=pos(px,py,1); P.style.opacity=1;}); mood(w,'joy'); sfx('win',0,n); open.forEach(i=>{if(i!==w)mood(i,'sad')}); burst(...SPOT[w],8+n*5,.8+n*.12);
+    if(!calm)cue(()=>P.animate([{transform:pos(px,py,.2)},{transform:pos(px,py-6,1.25),offset:.6},{transform:pos(px,py,1)}],{duration:460,easing:'ease-out'}));
     await beat(1250);
-    if(!calm)P.animate([{transform:pos(px,py,1),opacity:1},{transform:pos((px+hx)/2+24,(py+hy)/2,1.1),opacity:1,offset:.6},{transform:pos(hx,hy+20,.35),opacity:0}],{duration:450,easing:'ease-in'}); P.style.opacity=0; await beat(450);
-    D.pl.forEach(p=>(p.hands[n]||[]).forEach(c=>{c.el.classList.remove('win','dim');gone.push(c)}));
+    cue(()=>{if(!calm)P.animate([{transform:pos(px,py,1),opacity:1},{transform:pos((px+hx)/2+24,(py+hy)/2,1.1),opacity:1,offset:.6},{transform:pos(hx,hy+20,.35),opacity:0}],{duration:450,easing:'ease-in'}); P.style.opacity=0}); await beat(450);
+    D.pl.forEach(p=>(p.hands[n]||[]).forEach(c=>{cue(()=>c.el.classList.remove('win','dim'));gone.push(c)}));
     pile(gone,CX,CY,{k:.7,ms:420}); sfx('slide',.05); order.forEach(i=>state(i,t('inRound',got[i]))); lead=w; await beat(480);
-  }
+  }});
   if(!live())return;
   const ham=res.k==='hammer'?loc(res.p):-1; if(ham>=0){cur.s=mapped(res.s);say('');button(t('hammer'),false);await strike();sfx('hammer');slam(t('hammer'),3300);quake();ring();burst(CX,300,46,1.9);[0,1,2].forEach(i=>i!==ham&&mood(i,'sad'));await beat(620);await count(15,20,ham)}
   return finish(ham>=0?t('hammerP',ham):'');
@@ -581,6 +627,7 @@ $('face').addEventListener('click',()=>$('emo').hidden?faceTo(to):panel());
 $('chat').addEventListener('click',()=>panel('talk',$('talk').hidden));
 let subAt=0; [1,2].forEach(i=>$('s'+i).addEventListener('click',async()=>{
   if(WATCH||!$('s'+i).classList.contains('off'))return openCard(i);
+  if(S.bet)return toast(t('awayB',NAMES[i]));
   if(Date.now()-subAt>6000){subAt=Date.now();return toast(t('subAsk',NAMES[i]))} subAt=0; const e=await src.act('sub',{i:srv(i)},2); if(e==='net')toast(t('netE'));
 }));
 document.querySelectorAll('.x').forEach(b=>b.addEventListener('click',()=>panel()));
@@ -647,7 +694,7 @@ const keyOf=p=>{const s=S.seats[srv(p)];return !WATCH&&s&&!s.bot&&s.on?s.name+'|
 const linked=()=>!WATCH&&!!S&&S.phase!=='lobby'&&!(S.sp&&S.sp.length)&&[1,2].some(p=>keyOf(p))&&[1,2].every(p=>!human(p)||direct(p)&&!!peers[p].dc&&peers[p].dc.readyState==='open');
 const nudge=()=>peers.forEach(q=>{if(q&&q.dc&&q.dc.readyState==='open')try{q.dc.send('p')}catch(e){}});
 function mesh(){
-  if(!src||!src.poke||!S)return; const n=Date.now();
+  if(!src||!src.poke||!S||S.ar&&S.phase==='lobby')return; const n=Date.now();
   for(const p of [1,2]){
     const q=peers[p], k=keyOf(p); if(q&&(q.key!==k||q.bad&&n-q.bad>6000||!direct(p)&&!q.bad&&n-q.at>20000)){if(q.key!==k)tries[p]=0;cut(p);if(q.key!==k)tryAt[p]=0}
     if(!k||peers[p]){if(!k)tryAt[p]=0;continue} const first=!tryAt[p]; if(n<tryAt[p])continue;
@@ -753,12 +800,12 @@ document.querySelectorAll('[data-in] i').forEach(e=>e.innerHTML=LOGO[e.parentNod
 /* ---------- ورود، منو، میز انتظار ---------- */
 cards.forEach((c,i)=>put(c,CX,CY,{ms:0,z:20+i}));
 let noteT=0; const note=x=>{$('note').textContent=x;$('note').hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>$('note').hidden=true,5500)};
-const PAGES=['login','menu','friends','acct','level','gifts','quest','hist','blk','panel','reps','cloud','learn','prof','lobby'], TABS=['menu','friends','acct'], UP={level:'acct',gifts:'acct',quest:'menu',hist:'acct',blk:'acct',panel:'acct',reps:'acct',cloud:'acct',learn:'menu',prof:'friends'};
+const PAGES=['login','menu','friends','acct','level','gifts','quest','hist','blk','panel','reps','cloud','learn','prof','lobby','arena','find','bet'], TABS=['menu','friends','acct'], UP={level:'acct',gifts:'acct',quest:'menu',hist:'acct',blk:'acct',panel:'acct',reps:'acct',cloud:'acct',learn:'menu',prof:'friends',arena:'menu',bet:'menu'};
 const html=(e,h)=>{if(e._h!==h){e._h=h;e.innerHTML=h}};
 let page='', deep=false;
 /* دکمه بازگشت گوشی: از صفحه‌های داخلی به منو برمی‌گردد، نه بیرون از برنامه */
 const screen=id=>{page=id;for(const x of PAGES)$(x).hidden=x!==id;$('nav').hidden=!TABS.includes(id);$('nav').querySelectorAll('button').forEach(b=>b.dataset.go===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('home').scrollTop=0;$('note').hidden=true;
-  if(!deep&&['friends','acct','level','gifts','quest','hist','blk','panel','reps','cloud','learn','prof'].includes(id)){deep=true;history.pushState(1,'')}};
+  if(!deep&&['friends','acct','level','gifts','quest','hist','blk','panel','reps','cloud','learn','prof','arena','bet'].includes(id)){deep=true;history.pushState(1,'')}};
 addEventListener('popstate',()=>{deep=false;if(TABS.includes(page)||UP[page])go(UP[page]||'menu')});
 let from='menu';
 const IC={bars:'<path d="M4 20h16M7 16v-5M12 16V5M17 16V9"/>',cloud:'<path d="M7 18.500a4.500 4.500 0 0 1-.500-8.970A6 6 0 0 1 18 10.500a4 4 0 0 1-.500 8zM12 16v-5M9.800 12.800L12 10.600l2.200 2.200"/>',chair:'<path d="M7 11V6.500A2.500 2.500 0 0 1 9.500 4h5A2.500 2.500 0 0 1 17 6.500V11M5 11.500a1.800 1.800 0 0 1 1.800 1.800V15h10.400v-1.700a1.800 1.800 0 1 1 1.800 1.700V18H5v-3a1.800 1.800 0 0 1 0-3.500zM7 18v2.500M17 18v2.500"/>',bell:'<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15zM10 20.500a2.200 2.200 0 0 0 4 0"/>',clock:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',book:'<path d="M12 6.500C9.500 4.500 6.500 4.500 4 5v13.500c2.500-.5 5.500-.5 8 1.500 2.500-2 5.500-2 8-1.500V5c-2.500-.5-5.500-.5-8 1.500zM12 6.500V20"/>',stop:'<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',flag:'<path d="M6 21V4M6 5c4-2.500 7 2 12 0v9c-5 2-8-2.500-12 0"/>',cards:'<rect x="4" y="5" width="10" height="15" rx="2" transform="rotate(-8 9 12)"/><path d="M14 5l4.500 1a2 2 0 0 1 1.500 2.400l-2.300 9.800a2 2 0 0 1-2.400 1.500l-1.300-.3"/>',two:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.200a6.500 6.500 0 0 1 3.500 5.800"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>',link:'<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',find:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>',pen:'<path d="M4 20l1-4L16.500 4.500a2 2 0 0 1 3 3L8 19z"/>',copy:'<rect x="8.500" y="8.500" width="11.500" height="11.500" rx="2.500"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H6.500A2.500 2.500 0 0 0 4 6v6.500A2.500 2.500 0 0 0 6.500 15h2"/>',gift:'<rect x="4" y="10.500" width="16" height="10" rx="1.500"/><path d="M3 7.500h18v3H3zM12 7.500v13M12 7.500C9 7.500 7 6 7.500 4.300S11 3 12 7.500c1-4.500 4-4.900 4.500-3.200S15 7.500 12 7.500z"/>',down:'<path d="M6 9.500l6 6 6-6"/>',fwd:'<path d="M9.500 5.500l6.500 6.500-6.500 6.500"/>',globe:'<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/>',snd:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',down2:'<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M4.500 20h15"/>',plus:'<path d="M12 5v14M5 12h14"/>',lock:'<rect x="5" y="10.500" width="14" height="9.500" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>',ok:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',x:'<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'};
@@ -780,7 +827,7 @@ async function dress(){
 /* طرح همه کسانی که سر میزند از پیش آماده می‌شود: اگر لیدری به هر کدام برسد، میزش حاضر است */
 let WK=''; function warm(){const l=S.seats.filter(s=>s&&!s.bot).flatMap(s=>[s.tb&&`/i/tall${s.tb}.webp`,s.bk&&`/i/back${s.bk}.webp`,s.tb&&`/i/table${s.tb}.webp`,s.ch&&`/i/chair${s.ch}.webp`,s.fr&&`/i/frame${s.fr}.webp`]).filter(Boolean),k=l.join();if(k===WK)return;WK=k;l.forEach(pic0)}
 /* همه طرح‌ها یک بار در گوشی دانلود می‌شود و می‌ماند */
-const ARTS=[...Array.from({length:14},(_,i)=>'ava'+(i+1)),...['chair','frame','tall','back','table'].flatMap(k=>Array.from({length:12},(_,i)=>k+(i+1))),...[1,2,3,4,5,6].map(i=>'hand'+i),'coin','lead'].map(x=>`/i/${x}.webp`);
+const ARTS=[...Array.from({length:14},(_,i)=>'ava'+(i+1)),...['chair','frame','tall','back','table'].flatMap(k=>Array.from({length:12},(_,i)=>k+(i+1))),...[1,2,3,4,5,6].map(i=>'hand'+i),'coin','lead',...[1,2,3,4,5,6,7,8].flatMap(i=>['talla'+i,'tablea'+i])].map(x=>`/i/${x}.webp`);
 let artN=-1, artOn=false; const artUi=()=>{const e=$('arts');if(e)e.textContent=artN<0?'':artN<ARTS.length?t('artsN',artN,ARTS.length):t('artsOk')};
 async function fillArt(){
   if(artOn||!window.caches||artN===ARTS.length)return; artOn=true;
@@ -795,9 +842,9 @@ const inPage=()=>!$('home').hidden&&!$('home').classList.contains('bye');
 function menu(){$('backs').hidden=!src; if(!me)return screen('login'); screen('menu'); paint()}
 function go(id){
   if(['gifts','quest','learn'].includes(id)&&TABS.includes(page)){from=page;UP.gifts=UP.quest=UP.learn=page;document.querySelectorAll('#gifts .bk,#quest .bk,#learn .bk').forEach(b=>b.dataset.back=page)}
-  if(!me)return screen('login'); if(!['menu','acct','learn'].includes(id)&&!ACC.u)id='menu'; if(id==='menu')return menu();
+  if(!me)return screen('login'); if(!['menu','acct','learn','arena','bet'].includes(id)&&!ACC.u)id='menu'; if(id==='menu')return menu();
   if(id==='acct'){$('aform').hidden=true;$('faceb').hidden=true;$('pick').setAttribute('aria-expanded','false')} if(id==='friends'){$('fres').innerHTML='';$('fpid').value=''}
-  screen(id); paint(); if(id==='gifts')gifts(); if(id==='learn'){lst=0;learn()} if(id==='hist')hist(); if(id==='blk')blk(); if(id==='panel'){pn.q='';pn.f='all';pn.p=0;pn.r=null;$('pnq').value='';admin()} if(id==='reps')reps(); if(id==='cloud'){dvs=0;cloud();look()} if(id==='quest'){quest();look()} if(TABS.includes(id))look();
+  screen(id); paint(); if(id==='arena'||id==='bet'){const g=LS.get(goalK());ag=g===50||g===100?g:id==='bet'?100:50;id==='bet'?betUi():arena();look()} if(id==='gifts')gifts(); if(id==='learn'){lst=0;learn()} if(id==='hist')hist(); if(id==='blk')blk(); if(id==='panel'){pn.q='';pn.f='all';pn.p=0;pn.r=null;$('pnq').value='';admin()} if(id==='reps')reps(); if(id==='cloud'){dvs=0;cloud();look()} if(id==='quest'){quest();look()} if(TABS.includes(id))look();
 }
 let toCloud=0; const RET={in:'aIn',login:'aErr',nologin:'aNo',dok:'dOk',dno:'dNo',dwho:'dWho'}, PN={google:'Google',facebook:'Facebook'};
 let fl=(location.pathname.match(/^\/f\/([\w-]{12})$/)||[])[1]||LS.get('ramji-fl')||''; LS.del('ramji-fl');
@@ -857,7 +904,8 @@ function paint(){
   $('create').firstChild.textContent=t(picks.length?'newN':'newT'); $('create').lastChild.textContent=t('newP');
   $('onl').hidden=!near.length; html($('onlr'),near.map(x=>`<button data-pickf="${x.id}" aria-pressed="${picks.includes(x.id)}"><span class="fp">${face(x.look,x.pic)}<i class="dot on"></i></span>${R.cleanName(x.name)}</button>`).join(''));
   html($('invs'),(u?u.inv.map(x=>row(x,t('aInv'),`<button class="pill gold" data-join="${x.c}" data-f="${x.id}">${t('aJoin')}</button>`)).join(''):''));
-  {const q=u&&u.q,m=$('mis');const fresh=!LS.get('ramji-learn')&&(!u||!u.gm)&&!pcs().gm; m.hidden=!q&&!fresh; m.dataset.go=fresh?'learn':'quest'; if(fresh)html(m,`<i>${ico('book')}</i><b>${t('learnS')}</b><i>${ico('fwd')}</i>`); else if(q){const n=q.d.filter(x=>x.n>=x.of).length;html(m,`<i>${ico('flag')}</i><b>${t('misL',n,q.d.length)}</b><span class="pips">${q.d.map(x=>`<u class="${x.n>=x.of?'on':''}"></u>`).join('')}</span><i>${ico('fwd')}</i>`)}}
+  {const q=u&&u.q,m=$('mis');const fresh=!LS.get('ramji-learn')&&(!u||!u.gm)&&!pcs().gm; m.hidden=!q&&!fresh||!!(u&&u.dn===0&&!fresh); m.dataset.go=fresh?'learn':'quest'; if(fresh)html(m,`<i>${ico('book')}</i><b>${t('learnS')}</b><i>${ico('fwd')}</i>`); else if(q){const n=q.d.filter(x=>x.n>=x.of).length;html(m,`<i>${ico('flag')}</i><b>${t('misL',n,q.d.length)}</b><span class="pips">${q.d.map(x=>`<u class="${x.n>=x.of?'on':''}"></u>`).join('')}</span><i>${ico('fwd')}</i>`)}}
+  {const d=u&&u.dn===0,b=$('dly');b.hidden=!d;if(d)html(b,`<img class="ci" src="/i/coin.webp" alt=""><b>${t('dlyT',money(R.DAILY))}</b><span class="pill gold">${t('dlyB')}</span>`)}
   fitTop(); const nb=$('nav').querySelector('b'); nb.hidden=!(u&&u.reqs.length); if(u)nb.textContent=fa(u.reqs.length);
   /* من */
   html($('aface'),myFace()); $('aname').textContent=who; $('atitle').textContent=u?t('TIT')[my('ti')-1]:''; html($('pickf'),myFace(0)); looks();
@@ -875,7 +923,7 @@ function paint(){
   const off=u.friends.filter(x=>!x.on);
   html($('afr'),(near.length?`<h2>${t('onH')}</h2><div class="fg">`+near.map(x=>`<div class="fc"><button data-prof="${x.id}">${badge(face(x.look,x.pic,x.fr),x.lv)}<span><b>${R.cleanName(x.name)}</b><small class="${x.on===2?'at':''}">${status(x)}</small></span></button>${x.w?`<button class="pill gold" data-watch="${x.id}">${t('watch')}</button>`:`<button class="pill" data-call="${x.id}">${t('aInvite')}</button>`}</div>`).join('')+'</div>':'')+(off.length?`<h2 class="off">${t('offH')}</h2><div class="fo">`+off.map(x=>`<button data-prof="${x.id}">${face(x.look,x.pic)}${R.cleanName(x.name)}</button>`).join('')+'</div>':'')||`<p class="nof">${t('aEmpty')}</p>`);
   $('alinkt').textContent=location.host+'/f/'+u.link;
-  if(page==='level')level(); if(page==='prof')prof(); if(page==='quest')quest(); if(page==='blk')blk(); if(page==='cloud')cloud();
+  if(page==='arena')arena(); if(page==='bet'&&document.activeElement.id!=='btn')betUi(); if(page==='level')level(); if(page==='prof')prof(); if(page==='quest')quest(); if(page==='blk')blk(); if(page==='cloud')cloud();
 }
 /* ---------- لیول ---------- */
 const barOf=p=>{const l=R.level(p),a=R.LV[l-1],b=R.LV[l];return b?Math.max(2,Math.round((p-a)/(b-a)*100)):100};
@@ -908,6 +956,59 @@ for(const k of ['gfor','grent'])$(k).addEventListener('click',async()=>{
   if(sureB!==k){unsure();sureB=k;sureT=setTimeout(()=>{unsure();gifts(true)},5000);return gifts(true)}
   unsure(); $('gfor').disabled=$('grent').disabled=true; const r=await acc('buy',{w:gk,x:gs[gk],d:k==='grent'?R.RENT:0,c:ACC.u.coin||0}); if(r==='bought'){sfx('good');note(t('bought'))}else if(r==='stale')note(t('stale')); gifts(true);
 });
+/* ---------- میدان‌های سکه ---------- */
+Object.assign(T.en,{arT:'Coin arenas',arP:'Play with coins and win coins',arH:'Arenas',arN:['Classic','Turquoise','Emerald','Royal','Black Gold','Prestige','Diamond','Emperor'],arM:['Red carpet and walnut','Turquoise tile and gold','Emerald and silver','Lapis, gold and ruby','Black stone, gold sun and turquoise','White marble, ruby and gold','Diamond and platinum','Gold, velvet and every jewel'],
+ toP:n=>`To ${n} points`,arS:n=>n===50?'Short, 15 level points':'Full, 30 level points',arE:'Entry',arF:'First place gets',arNote:'Second place gets the entry back, third gets nothing. If you leave during the game, your coins are lost.',arLog:'Coin games need a Google account. Your account starts with 1,000 coins.',
+ arNm:n=>`${n} arena`,arL:n=>`Looking for players… ${n}`,arL0:'Looking for players…',arAll:'Everyone is here. The game is starting.',arI:(g,n)=>`To ${g} points, entry ${n} coins`,arPc:'If no one comes in time, the computer takes the empty seats.',arNoPc:'Only real players here. If three do not gather, your coins come back.',arX:'Cancel and take the coins back',arQ:'Empty seat',arQ2:'Searching',arR:'Ready',
+ none:'Three players did not gather. Your coins are back.',moved:'You started a search somewhere else.',backC:'Your coins are back.',busy:'You have coins on another table. Finish that game or leave that table first.',busy1:'All tables are full now. Please try again later.',needC:n=>`You do not have enough coins. ${n} more needed.`,poor1:'You do not have enough coins.',reT:'Your unfinished coin game has been opened.',login1:'This table is played with coins. Sign in with Google first.',
+ dlyT:n=>`Today’s gift: ${n} coins`,dlyB:'Take it',dlyOk:'100 coins are yours. The next gift comes in 24 hours.',btH:'Table with friends',btL:'Game length',btC:'Coins',bt0:'Without stake',bt1:'With stake',btW:n=>`Gift from us: first ${n[0]}, second ${n[1]} coins. At most 1,000 coins a day.`,btA:'How many coins does each player put in? Type the amount.',bt2:'Second place takes back',btMk:'Make the table',btG:'Playing for coins needs a Google account.',btR:(a,b)=>`Between ${a} and ${b} coins`,
+ lbS:(g,n)=>`To ${g} points, each player puts in ${n} coins`,lbF:g=>`To ${g} points, without stake`,lbY:n=>`I accept, ${n} coins`,lbOk:'You accepted. If you leave before the start, your coins come back.',lbA:'Accepted',lbN:'Not yet',agC:n=>`Play again, entry ${n}`,wPl:['You came first','You came second','You came third'],wGone:'Left',wSc:(a,b)=>`${a} points${b?`, ${b} level points`:''}`,wPcs:'Against computers only: coins, but no level points.',quitB:'If you leave, your coins are lost.',awayB:n=>`${n} lost the connection. They have 2 minutes to return.`,to50:'To 50',
+ refP:'A new friend signs in through your link and finishes 3 online games: you get 2,000 coins and they get 500. Up to 5 friends a day.',pnX:'Many coins from the same person (7 days)',pnXl:(a,b,c,n)=>`${a} won ${n} coins from ${b} in ${c} games`,minus1:'Less',plus1:'More'});
+Object.assign(T.fa,{arT:'میدان‌های سکه',arP:'با سکه بازی کنید و سکه ببرید',arH:'میدان‌ها',arN:['کلاسیک','فیروزه','زمرد','رویال','بلک گلد','پرستیژ','دایموند','امپراتور'],arM:['قالین سرخ و چوب چهارمغز','کاشی فیروزه‌ای و طلا','زمرد و نقره','لاجورد، طلا و لعل','سنگ سیاه، آفتاب طلا و فیروزه','مرمر سفید، یاقوت و طلا','الماس و پلاتین','طلا، مخمل و همه جواهرات'],
+ toP:n=>`${fa(n)} امتیازی`,arS:n=>n===50?'بازی کوتاه، ۱۵ پوینت':'بازی کامل، ۳۰ پوینت',arE:'ورودی',arF:'نفر اول می‌گیرد',arNote:'نفر دوم ورودی خود را پس می‌گیرد و نفر سوم چیزی نمی‌گیرد. اگر در میان بازی بیرون شوید، سکه شما برنمی‌گردد.',arLog:'بازی با سکه حساب گوگل می‌خواهد. حساب شما با ۱٬۰۰۰ سکه آغاز می‌شود.',
+ arNm:n=>`میدان ${n}`,arL:n=>`در جستجوی بازیکن… ${n}`,arL0:'در جستجوی بازیکن…',arAll:'همه رسیدند. بازی آغاز می‌شود.',arI:(g,n)=>`${g} امتیازی، ورودی ${n} سکه`,arPc:'اگر تا پایان زمان کسی نیاید، کمپیوتر جای خالی را می‌گیرد.',arNoPc:'اینجا فقط بازیکن واقعی می‌نشیند. اگر سه نفر جمع نشود، سکه شما برمی‌گردد.',arX:'لغو و پس گرفتن سکه',arQ:'جای خالی',arQ2:'در جستجو',arR:'آماده',
+ none:'سه بازیکن جمع نشد. سکه شما برگشت.',moved:'جستجو را در جای دیگر آغاز کردید.',backC:'سکه شما برگشت.',busy:'سکه شما روی میز دیگری است. نخست آن بازی را تمام کنید یا از آن میز بیرون شوید.',busy1:'اکنون همه میزها پر است. کمی بعد دوباره کوشش کنید.',needC:n=>`سکه شما کافی نیست. ${n} سکه دیگر لازم است.`,poor1:'سکه شما کافی نیست.',reT:'بازی سکه‌ای ناتمام شما باز شد.',login1:'این میز با سکه بازی می‌شود. نخست با گوگل وارد شوید.',
+ dlyT:n=>`جایزه امروز: ${n} سکه`,dlyB:'بگیرید',dlyOk:'۱۰۰ سکه از شما شد. جایزه بعدی ۲۴ ساعت بعد است.',btH:'میز با دوستان',btL:'طول بازی',btC:'سکه',bt0:'بدون شرط',bt1:'با شرط',btW:n=>`جایزه از طرف ما: نفر اول ${n[0]} و نفر دوم ${n[1]} سکه. در روز تا ۱٬۰۰۰ سکه.`,btA:'هر نفر چند سکه بگذارد؟ خودتان بنویسید.',bt2:'نفر دوم پس می‌گیرد',btMk:'ساختن میز',btG:'بازی با سکه حساب گوگل می‌خواهد.',btR:(a,b)=>`از ${a} تا ${b} سکه`,
+ lbS:(g,n)=>`${g} امتیازی، هر نفر ${n} سکه می‌گذارد`,lbF:g=>`${g} امتیازی، بدون شرط`,lbY:n=>`قبول می‌کنم، ${n} سکه`,lbOk:'قبول کردید. اگر پیش از آغاز بیرون شوید، سکه شما برمی‌گردد.',lbA:'قبول کرد',lbN:'هنوز نه',agC:n=>`بازی دوباره، ورودی ${n}`,wPl:['شما اول شدید','شما دوم شدید','شما سوم شدید'],wGone:'بیرون شد',wSc:(a,b)=>`${a} امتیاز${b?`، ${b} پوینت`:''}`,wPcs:'همه حریفان کمپیوتر بودند: سکه می‌گیرید، ولی پوینت نه.',quitB:'اگر بیرون شوید، سکه شما برنمی‌گردد.',awayB:n=>`اتصال ${n} قطع شد. تا ۲ دقیقه فرصت دارد برگردد.`,to50:'تا ۵۰',
+ refP:'دوست نوی که با لینک شما وارد شود و ۳ بازی آنلاین را تمام کند: ۲٬۰۰۰ سکه برای شما و ۵۰۰ سکه برای او. در روز تا ۵ دوست.',pnX:'سکه زیاد از یک نفر (۷ روز)',pnXl:(a,b,c,n)=>`${a} در ${fa(c)} بازی ${n} سکه از ${b} برده است`,minus1:'کمتر',plus1:'بیشتر'});
+const COINS=n=>COINP+`<b>${money(n)}</b>`, PCS=n=>`${money(n)} ${COINP}`; let ag=50; const goalK=()=>page==='bet'?'ramji-goalf':'ramji-goal';
+const goals=k=>`<div class="seg wide gsz">${[50,100].map(g=>`<button type="button" data-ag="${g}" aria-pressed="${g===ag}"><span>${t('toP',g)}</span>${k?`<small>${t('arS',g)}</small>`:''}</button>`).join('')}</div>`;
+function arena(){
+  const u=ACC.u, c=u?u.coin||0:0;
+  html($('arb'),(u?`<span class="cn2">${COINS(c)}</span>`:`<p class="nof">${t('arLog')}</p><button class="b1 white" data-in="google"><i>${LOGO.google}</i><span>${t('lG')}</span></button>`)+goals(1)+R.ARENA.map(a=>`<button class="ar${u&&a.e>c?' no':''}" data-ar="${a.n}"><span class="tx"><b>${t('arN')[a.n-1]}</b><small>${t('arM')[a.n-1]}</small><span class="pr"><span>${t('arE')}<b>${PCS(a.e)}</b></span><span>${t('arF')}<b>${PCS(a.e*2)}</b></span></span></span><span class="im"><img src="/i/tablea${a.n}.webp" alt="" loading="lazy"></span></button>`).join('')+`<p class="nof">${t('arNote')}</p>`);
+}
+$('arb').addEventListener('click',e=>{const b=e.target.closest('[data-ar]');if(!b)return;const a=R.ARENA[b.dataset.ar-1],u=ACC.u;if(!u)return note(t('arLog'));if((u.coin||0)<a.e)return note(t('needC',money(a.e-(u.coin||0))));enter('/g/arena',{a:a.n,goal:ag})});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ag]');if(!b)return;ag=+b.dataset.ag;LS.set(goalK(),ag);if(page==='arena')arena();if(page==='bet')betUi()});
+/* جستجو: همان میز، پیش از آغاز. ساعت از سرور است */
+function find(){
+  if(!S||!S.ar)return; const n=S.ar-1, all3=S.seats.every(Boolean), l=Math.max(0,Math.ceil((S.till-now())/1000)); swap1($('fdt'),`/i/tablea${S.ar}.webp`); $('fdh').textContent=t('arNm',t('arN')[n]);
+  html($('fdb'),`<h2 role="status">${all3?t('arAll'):l?t('arL',l>59?`<bdi dir="ltr">${fa(Math.floor(l/60))}:${fa(String(l%60).padStart(2,'0'))}</bdi>`:fa(l)):t('arL0')}</h2><p>${t('arI',fa(S.goal),money(S.bet))}</p><div class="se">${[0,1,2].map(p=>{const s=S.seats[srv(p)];return s?`<div>${framed(s)}<b>${p?R.cleanName(nameOf(s)):t('meN')}</b><small>${t('arR')}</small></div>`:`<div><i class="q">?</i><b>${t('arQ')}</b><small>${t('arQ2')}</small></div>`}).join('')}</div><p>${t(R.ARENA[n].pc?'arPc':'arNoPc')}</p>`);
+  $('fdx').hidden=all3&&!!S.startAt&&S.startAt-now()<700;
+}
+setInterval(()=>{if(page==='find'&&!$('find').hidden)find()},500);
+$('fdx').addEventListener('click',async()=>{$('fdx').disabled=true;LS.set('ramji-say','backC');LS.set('ramji-to','arena');await leave()});
+/* ساختن میز دوستان: طول بازی و شرط */
+let bon=0, bn=LS.get('ramji-bet'); if(!Number.isInteger(bn)||bn<R.BET[0]||bn>R.BET[1])bn=100;
+const num1=x=>+String(x).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/\D/g,'')||0;
+function betUi(){
+  const u=ACC.u; if(!u)bon=0; const P=R.COIN[ag].map(money);
+  html($('btb'),(u?`<span class="cn2">${COINS(u.coin||0)}</span>`:'')+`<section class="bx2"><h2>${t('btL')}</h2>${goals(1)}</section><section class="bx2"><h2>${t('btC')}</h2><div class="seg wide">${[0,1].map(k=>`<button type="button" data-bon="${k}" aria-pressed="${bon===k}"${k&&!u?' disabled':''}>${t('bt'+k)}</button>`).join('')}</div>${bon?`<p>${t('btA')}</p><div class="in2"><button type="button" data-bs="-1" aria-label="${t('minus1')}">−</button><label>${COINP}<input id="btn" inputmode="numeric" autocomplete="off" maxlength="12" aria-label="${t('btA')}"></label><button type="button" data-bs="1" aria-label="${t('plus1')}">+</button></div><div class="ro"><span>${t('arF')}</span><b id="bt1st"></b></div><div class="ro"><span>${t('bt2')}</span><b id="bt2nd"></b></div>`:`<p>${u?t('btW',P):t('btG')}</p>`}</section>`);
+  if(bon){$('btn').value=money(bn);betN()} else $('mk').disabled=false;
+}
+function betN(){const ok=bn>=R.BET[0]&&bn<=R.BET[1]&&bn<=(ACC.u.coin||0);html($('bt1st'),PCS(bn*2));html($('bt2nd'),PCS(bn));$('mk').disabled=!ok}
+$('btb').addEventListener('click',e=>{const a=e.target.closest('[data-bon]'),b=e.target.closest('[data-bs]');if(a){bon=+a.dataset.bon;return betUi()}if(b){const s=bn>=20000?5000:bn>=2000?500:50;bn=Math.min(R.BET[1],Math.max(R.BET[0],+b.dataset.bs>0?(Math.floor(bn/s)+1)*s:(Math.ceil(bn/s)-1)*s));$('btn').value=money(bn);betN();betSay()}});
+$('btb').addEventListener('input',e=>{if(e.target.id!=='btn')return;bn=num1(e.target.value);e.target.value=bn?money(bn):'';betN()}); $('btb').addEventListener('change',e=>{if(e.target.id==='btn')betSay()});
+const betSay=()=>{if(bn<R.BET[0]||bn>R.BET[1])note(t('btR',money(R.BET[0]),money(R.BET[1])));else if(bn>(ACC.u.coin||0))note(t('needC',money(bn-(ACC.u.coin||0))))};
+$('mk').addEventListener('click',()=>{if(bon)LS.set('ramji-bet',bn);make1()});
+$('dly').addEventListener('click',async()=>{const b=$('dly');if(b.disabled)return;b.disabled=true;const r=await acc('daily');b.disabled=false;if(r==='got'){sfx('good');note(t('dlyOk'))}});
+/* بازی دوباره در همان میدان: ورودی تازه، جستجوی تازه */
+async function rearena(){LS.set('ramji-ar',{a:S.ar,goal:S.goal});await leave()}
+/* پایان بازی سکه‌ای: هر کس چند سکه گرفت */
+function winBet(){
+  const P=mapped(S.pay||[null,null,null]), m=P[0], ord=[0,1,2].sort((a,b)=>(P[b]?P[b].z:-1)-(P[a]?P[a].z:-1)||total[b]-total[a]); swap1($('wtb'),S.ar?`/i/tablea${S.ar}.webp`:`/i/table${S.tb||1}.webp`);
+  if(m)$('wh').textContent=t('wPl')[m.pl];
+  html($('wbet'),(m?`<p class="big"><bdi dir="ltr">${m.z?'+':''}${money(m.z||0)}</bdi>${COINP}</p>`:'')+`<div class="bx2">${ord.map(p=>{const s=CAM(p),x=P[p];return `<div class="ro">${face(s.look,s.pic).replace('class="av','class="av sq')}<span>${p||WATCH?NAMES[p]:t('meN')}<small>${t('wSc',fa(total[p]),x&&x.n?fa(x.n):'')}</small></span><b>${x?money(x.z):''}</b></div>`}).join('')}</div>`+(m&&m.one?`<p class="nof">${t('wPcs')}</p>`:''));
+}
 /* ---------- ماموریت‌ها و چالش‌ها ---------- */
 function quest(){
   const u=ACC.u, q=u&&u.q; if(!q)return; const G=t('gT'), bar=x=>`<span class="bar"><u style="width:${Math.round(x.n/x.of*100)}%"></u></span>`, frac=x=>`<em>${x.n>=x.of?`<i>${ico('ok')}</i>`:`${fa(x.n)} / ${fa(x.of)}`}</em>`;
@@ -926,7 +1027,7 @@ function prof(){
 let games=null;
 async function hist(){
   const show=()=>{const l=games; html($('histb'),l&&!l.length?`<p class="nof">${t('noHist')}</p>`:(l||[]).map(g=>{const D=x=>R.dayOf(x),d=new Date(g.at),pl=R.place(g.t),nm=s=>s.b?t('bot',s.b):s.x?t('goneN'):R.cleanName(s.name),ord=[0,1,2].sort((a,b)=>g.t[b]-g.t[a]),mi=g.l.findIndex(s=>s.me),me1=g.l[mi]||{};
-    return `<details class="hg${pl[mi]?'':' won'}"><summary><p><b>${t('dAgo',D(Date.now())-D(g.at))}، ${fa(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))}</b><small>${t('rounds',g.g.length)}</small><span>${me1.c?COINP+fa(me1.c):''}</span></p>${ord.map(i=>`<div class="hr${i===mi?' me':''}"><u>${fa(pl[i]+1)}</u>${g.l[i].b?pic1(g.l[i].b===2?14:13):face(g.l[i].look,g.l[i].pic)}<b>${nm(g.l[i])}</b><em>${fa(g.t[i])}</em></div>`).join('')}</summary><table><tr><th></th>${ord.map(i=>`<th>${nm(g.l[i])}</th>`).join('')}</tr>${g.g.map(([k,x],n)=>`<tr><td>${fa(n+1)}. ${t('rk')[k]||''}</td>${ord.map(i=>`<td dir="ltr">${x[i]>0?'+':''}${fa(x[i]).replace('-','−')}</td>`).join('')}</tr>`).join('')}</table></details>`}).join('').replace(/،/g,lang==='fa'?'،':','))};
+    return `<details class="hg${pl[mi]?'':' won'}"><summary><p><b>${t('dAgo',D(Date.now())-D(g.at))}، ${fa(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))}</b><small>${t('rounds',g.g.length)}</small><span>${me1.c?COINP+money(me1.c):''}</span></p>${ord.map(i=>`<div class="hr${i===mi?' me':''}"><u>${fa(pl[i]+1)}</u>${g.l[i].b?pic1(g.l[i].b===2?14:13):face(g.l[i].look,g.l[i].pic)}<b>${nm(g.l[i])}</b><em>${fa(g.t[i])}</em></div>`).join('')}</summary><table><tr><th></th>${ord.map(i=>`<th>${nm(g.l[i])}</th>`).join('')}</tr>${g.g.map(([k,x],n)=>`<tr><td>${fa(n+1)}. ${t('rk')[k]||''}</td>${ord.map(i=>`<td dir="ltr">${x[i]>0?'+':''}${fa(x[i]).replace('-','−')}</td>`).join('')}</tr>`).join('')}</table></details>`}).join('').replace(/،/g,lang==='fa'?'،':','))};
   show(); const r=await acc('hist'); if(Array.isArray(r)){games=r;if(page==='hist')show()}
 }
 /* ---------- گزارش و مسدود کردن ---------- */
@@ -949,7 +1050,8 @@ const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), ago=(x,n
 function panelShow(){
   const r=pn.r; html($('pnseg'),Object.entries(t('pnF')).map(([k,n])=>`<button type="button" data-pf="${k}" aria-pressed="${k===pn.f}">${n}</button>`).join('')); if(!r){for(const k of ['pns','pnt','pnl','pnp'])html($(k),'');$('pnc').textContent='';return}
   html($('pns'),Object.entries(t('pnS')).map(([k,n],i)=>`<div class="${i<4?'big':''}"><b>${fa(r.s[k])}</b><span>${n}</span></div>`).join(''));
-  html($('pnt'),r.T.length?r.T.map((x,i)=>`<div class="pt"><p><b>${t('pnTn',i+1)}</b><em class="${x.s?'on':''}">${t(x.s?'pnGo':'pnWt')}</em>${x.w?`<small>${t('pnW',x.w)}</small>`:''}</p>${x.p.map(p=>p?`<div><i class="dot${p.on?' on':''}"></i><span>${p.b?t('bot',p.b):R.cleanName(p.n)}${p.g?` <small>${t('pnG')}</small>`:''}</span>${x.s?`<b dir="ltr">${fa(p.t)}</b>`:''}</div>`:`<div class="em"><i class="dot"></i><span>${t('pnE')}</span></div>`).join('')}</div>`).join(''):`<p class="nof">${t('pnNoT')}</p>`);
+  html($('pnt'),r.T.length?r.T.map((x,i)=>`<div class="pt"><p><b>${t('pnTn',i+1)}</b><em class="${x.s?'on':''}">${t(x.s?'pnGo':'pnWt')}</em>${x.ar?`<small>${t('arNm',t('arN')[x.ar-1])}</small>`:x.bet?`<small>${t('coins',x.bet)}</small>`:''}${x.w?`<small>${t('pnW',x.w)}</small>`:''}</p>${x.p.map(p=>p?`<div><i class="dot${p.on?' on':''}"></i><span>${p.b?t('bot',p.b):R.cleanName(p.n)}${p.g?` <small>${t('pnG')}</small>`:''}</span>${x.s?`<b dir="ltr">${fa(p.t)}</b>`:''}</div>`:`<div class="em"><i class="dot"></i><span>${t('pnE')}</span></div>`).join('')}</div>`).join(''):`<p class="nof">${t('pnNoT')}</p>`);
+  html($('pnx'),(r.X||[]).length?`<h2>${t('pnX')}</h2>`+r.X.map(x=>`<p>${t('pnXl',`<b>${R.cleanName(x.w.n)}</b> <bdi dir="ltr">${nice(x.w.p)}</bdi>`,`<b>${R.cleanName(x.l.n)}</b> <bdi dir="ltr">${nice(x.l.p)}</bdi>`,x.c,money(x.n))}</p>`).join(''):'');
   $('pnc').textContent=t('pnC',r.c);
   html($('pnl'),r.L.length?r.L.map(u=>`<div class="pu"><div class="fp">${face(u.look,u.pic)}<i class="dot${u.on?' on':''}"></i></div><div><b>${R.cleanName(u.name)}</b><em class="${u.on?'on':''}">${status(u)}${u.ban?' · '+t('pnBan'):''}</em><p><bdi dir="ltr">${nice(u.pid)}</bdi></p><p>${u.em?`<bdi dir="ltr">${esc(u.em)}</bdi>`:`<i>${t(u.nets.includes('google')?'pnNoG':'pnNoF')}</i>`}</p><small>${t('pnGm',u.lv,u.gm,u.wn)}</small>${u.on?'':`<small>${t('pnSeen',ago(u.at,r.now))}</small>`}<small>${t('pnMade',ago(u.made,r.now))}</small></div></div>`).join(''):`<p class="nof">${t('pnNo')}</p>`);
   const N=Math.max(1,Math.ceil(r.c/r.pp)); html($('pnp'),N<2?'':`<button class="pill" data-pp="-1"${r.p?'':' disabled'}>${t('pnPrev')}</button><span>${t('pnPg',r.p+1,N)}</span><button class="pill" data-pp="1"${r.p<N-1?'':' disabled'}>${t('pnNext')}</button>`);
@@ -1005,7 +1107,7 @@ function winPage(){
   const pay=S.pay&&!src.near?mapped(S.pay):null, ord=[0,1,2].sort((a,b)=>total[b]-total[a]), pl=R.place(total), m=Math.max(...total), top=[0,1,2].filter(i=>total[i]===m), alone=[1,2].every(p=>CAM(p).bot);
   let mine0=pay&&pay[0], pcn=0;
   if(src.solo){pcn=[5,2,0][pl[0]];const p=pcs();if(p.at!==S.r.at)LS.set('ramji-pc',{n:p.n+pcn,gm:p.gm+1,wn:p.wn+(pl[0]?0:1),at:S.r.at})}
-  const nm=p=>p||WATCH?NAMES[p]:R.cleanName(me.name); swap1($('wtb'),`/i/table${!src.solo&&S.tb||(ACC.u?my('tb'):1)}.webp`); $('wh').textContent=top.length===1&&!top[0]&&!WATCH?t('winMe'):t('wins',top.map(nm).join(t('and')),top.length>1);
+  const nm=p=>p||WATCH?NAMES[p]:R.cleanName(me.name); swap1($('wtb'),`/i/table${!src.solo&&S.tb||(ACC.u?my('tb'):1)}.webp`); $('wh').textContent=top.length===1&&!top[0]&&!WATCH?t('winMe'):t('wins',top.map(nm).join(t('and')),top.length>1); $('win').classList.toggle('cb',!!S.bet); $('wbet').hidden=!S.bet; if(S.bet)winBet();
   $('wp').innerHTML=[ord[1],ord[0],ord[2]].map(p=>{const s=CAM(p),n=pay&&pay[p]?pay[p].n:0;return `<div>${badge(framed(s),pl[p]+1)}<b>${nm(p)}</b><span>${t('score',total[p])}</span>${src.solo||src.near?'':`<em>${pay&&pay[p]&&pay[p].uid&&n?t('plusP',n):t('noP')}</em>`}</div>`}).join('');
   const w=$('wcard'); w.innerHTML=''; const ln=(k,n)=>n?`<div class="ln"><span>${t(k)}</span><b>+${fa(n)}</b></div>`:'';
   if(src.solo)w.innerHTML=ACC.u?`<div><div class="ln"><span>${t('wPc')}</span><b>+${fa(pcn)}</b></div></div>`:'';
@@ -1013,6 +1115,7 @@ function winPage(){
   else if(WATCH)w.innerHTML='';
   else if(!ACC.u)w.innerHTML=`<div>${t('wGuest')}</div>`;
   else if(!pay)w.innerHTML=`<div>${t('wAlone')}</div>`;
+  else if(mine0&&mine0.one)w.innerHTML='';
   else if(mine0&&mine0.b>=0){const a=R.level(mine0.a),b=R.level(mine0.b),x=mine0; ACC.u.pts=Math.max(ACC.u.pts,x.b);
     w.innerHTML=`<div>${b>a?`<div class="wl">${face(me.look,ACC.u.pic,b)}<div><span>${t('newLv',b)}</span><b>${t('LVN')[b-1]}</b></div></div>`:''}${ln(x.pl?'lnS':'lnW',x.w)}${ln('lnH',x.h)}${ln('lnF',x.f)}${x.c||x.q||x.full?`<div class="cw">${x.c||x.q?`${COINP}<b>+${fa((x.c||0)+(x.q||0))}</b>`:''}<span>${[x.q?`${t('lnQ')} +${fa(x.q)}`:'',x.full?t('capF'):''].filter(Boolean).join(' · ')}</span></div>`:''}${(x.got||[]).map(g=>`<div class="gw"><span>${picD(g.w,g.x)}</span><em>${t('wonG',t('gT')[g.w],nameD(g.x),g.d)}</em></div>`).join('')}<span class="bar"><u style="width:${barOf(x.b)}%"></u></span><div class="ln"><span>${t('pt',x.b)}</span><span>${b<6?t('toGo',R.LV[b]-x.b,t('LVN')[b]):t('topLv')}</span></div>${b>a?`<div class="gw"><span><img src="/i/table${b}.webp" alt=""><img src="/i/back${b}.webp" alt="">${t('gotG')}</span><em>${t('TIT')[b-1]}</em></div>`:''}</div>`}
   $('win').hidden=false; winOn=true; $('win').scrollTop=0; wsync(); if(ACC.u&&!src.solo&&!src.near)look();
@@ -1098,13 +1201,14 @@ let seenAt=Date.now(); setInterval(()=>{if(!ACC.u||document.hidden||Date.now()-s
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ACC.u&&Date.now()-seenAt>8000){seenAt=Date.now();look()}});
 const CAM=p=>S.seats[srv(p)];
 function lobby(){
-  $('seats').innerHTML=[1,0,2].map(p=>{const s=CAM(p);return s?`<div class="${S.lead===srv(p)?'boss':''}">${framed(s)}<span class="crn">${CROWN}</span><b></b>${s.bot||p&&!s.on?`<button class="pc" data-un="${srv(p)}">${t('unpc')}</button>`:''}</div>`:`<div><i class="plus">${ico('plus')}</i><b>${t('empty')}</b><button class="pc" data-pc="${srv(p)}">${t('pc')}</button></div>`}).join('');
+  html($('seats'),[1,0,2].map(p=>{const s=CAM(p);return s?`<div class="${S.lead===srv(p)?'boss':''}">${framed(s)}<span class="crn">${CROWN}</span><b></b>${s.bot||p&&!s.on?`<button class="pc" data-un="${srv(p)}">${t('unpc')}</button>`:S.bet?`<em class="acc${s.pd?' ok':''}">${t(s.pd?'lbA':'lbN')}</em>`:''}</div>`:`<div><i class="plus">${ico('plus')}</i><b>${t('empty')}</b>${S.bet?'':`<button class="pc" data-pc="${srv(p)}">${t('pc')}</button>`}</div>`}).join(''));
   [1,0,2].forEach((p,k)=>{const s=CAM(p);if(s)$('seats').children[k].querySelector('b').textContent=p?nameOf(s):t('you',s.name)});
-  html($('lopt'),S.lead===S.you&&!src.near?swRow('open','openW','openP'):''); const n=S.seats.filter(Boolean).length; $('nadd').hidden=!(src.near&&src.host&&src.room()); if(src.near){$('count').textContent=src.host?n<3?t('seated',n):t('fullT'):t('nrWait');$('share').hidden=$('link').hidden=$('lf').hidden=true;if(!src.host)$('seats').querySelectorAll('.pc').forEach(b=>b.remove());return} $('count').textContent=n<3?t('seated',n):t('fullT'); $('share').hidden=$('link').hidden=n>2; $('lf').hidden=n>2; lobbyFriends();
+  html($('lbet'),src.near?'':`<p>${S.bet?t('lbS',fa(S.goal),money(S.bet)):t('lbF',fa(S.goal))}</p>`+(S.bet&&S.seats.filter(Boolean).length<3?`<small>${t('seated',S.seats.filter(Boolean).length)}</small>`:'')+(!S.bet?'':S.seats[S.you].pd?`<small>${t('lbOk')}</small>`:`<button class="b1 gold" data-yb="1">${t('lbY',money(S.bet))}</button>`));
+  html($('lopt'),S.lead===S.you&&!src.near?swRow('open','openW','openP'):''); const n=S.seats.filter(Boolean).length; $('nadd').hidden=!(src.near&&src.host&&src.room()); if(src.near){$('count').textContent=src.host?n<3?t('seated',n):t('fullT'):t('nrWait');$('share').hidden=$('link').hidden=$('lf').hidden=true;if(!src.host)$('seats').querySelectorAll('.pc').forEach(b=>b.remove());return} $('count').textContent=S.bet?'':n<3?t('seated',n):t('fullT'); $('share').hidden=$('link').hidden=n>2; $('lf').hidden=n>2; lobbyFriends();
 }
 async function sit(x){
   if(src)src.stop(); src=x; src.start(); await until(()=>S); if(src!==x)return; /* در این میان بازی دیگری برگزیده شد */
-  if(S.phase==='lobby'&&!src.solo){$('link').textContent=src.near?'':location.host+'/t/'+src.id;screen('lobby');lobby()}
+  if(S.phase==='lobby'&&!src.solo){$('link').textContent=src.near?'':location.host+'/t/'+src.id;if(S.ar){screen('find');find()}else{screen('lobby');lobby()}}
   await until(()=>S.phase!=='lobby');
   document.body.classList.add('play'); $('home').classList.add('bye'); setTimeout(()=>$('home').hidden=true,calm?0:600); [0,1,2].forEach(p=>KEYS[p]=''); people(null);
   for(;;){const id=S.rid;await play();await until(()=>S.rid!==id)}
@@ -1116,8 +1220,8 @@ async function enter(path,body){ /* میز نو یا نشستن سر میز دو
   try{
     const r=await api(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:me.name,look:me.look,...body})}), v=await r.json();
     if(!r.ok&&v.e==='full'&&ACC.u&&path==='/g/join'){const q=await api('/g/watch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c:body.c})}),x=await q.json();if(q.ok){LS.set('ramji-table',{c:x.c,t:x.t});sit(online(x.c,x.t));return}}
-    if(!r.ok){if(old)resume();menu();note(v.e==='ban'?t('ban',(b=>span(b>864e5?b+864e5-6e4:b))(ACC.u&&ACC.u.ban||0)):t(['full','closed','crowd'].includes(v.e)?v.e:v.e==='gone'?'gone':v.e==='slow'?'slow':'netE'));return}
-    LS.set('ramji-table',{c:v.c,t:v.t}); sit(online(v.c,v.t));
+    if(!r.ok){if(old)resume();menu();note(v.e==='ban'?t('ban',(b=>span(b>864e5?b+864e5-6e4:b))(ACC.u&&ACC.u.ban||0)):t(['full','closed','crowd','busy','busy1','login1'].includes(v.e)?v.e:v.e==='poor'?'poor1':v.e==='login'?'arLog':v.e==='gone'?'gone':v.e==='slow'?'slow':'netE'));return}
+    LS.set('ramji-table',{c:v.c,t:v.t}); if(v.re)setTimeout(()=>toast(t('reT')),1500); sit(online(v.c,v.t)); look();
   }catch(e){if(e.message==='gate'&&body.c)LS.set('ramji-inv',body.c);if(old)resume();menu();note(t('netE'))}finally{going=false}
 }
 let inv=(location.pathname.match(/^\/t\/([a-z2-9]{10})$/)||[])[1]||LS.get('ramji-inv')||''; LS.del('ramji-inv');
@@ -1126,15 +1230,17 @@ $('gbtn').addEventListener('click',()=>{
   me={name:R.cleanName(n),look:R.rand(R.LOOKS)}; LS.set('ramji-me',me); try{navigator.storage.persist()}catch(e){} if(inv){const c=inv;inv='';menu();enter('/g/join',{c})}else menu();
 });
 /* میز باز می‌شود و دوستان برگزیده همان دم دعوت می‌شوند */
-async function open1(){const l=picks;picks=[];await enter('/g/create',{});if(!src||src.solo)return;for(const id of l){sentTo.set(id,Date.now());if(await acc('invite',{id,c:src.id})==='err')sentTo.delete(id)}if(S&&!$('lobby').hidden)lobbyFriends()}
-$('create').addEventListener('click',open1);
+function open1(){go('bet')}
+async function make1(){const l=picks;await enter('/g/create',{goal:ag,bet:bon?bn:0});if(!src||src.solo)return;picks=[];for(const id of l){sentTo.set(id,Date.now());if(await acc('invite',{id,c:src.id})==='err')sentTo.delete(id)}if(S&&!$('lobby').hidden)lobbyFriends()}
+$('create').addEventListener('click',()=>go('bet'));
 $('solo').addEventListener('click',()=>{if(!going){going=true;sit(solo())}});
 $('away').addEventListener('click',()=>leave());
+$('lbet').addEventListener('click',async e=>{const b=e.target.closest('[data-yb]');if(!b)return;b.disabled=true;const x=await src.act('bet',{},2);if(x)note(t(x==='poor'?'poor1':x==='busy'?'busy':'netE'));$('lbet')._h='';lobby();look()});
 $('share').addEventListener('click',async()=>{
   const url=location.origin+'/t/'+src.id; if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:t('name'),text:t('shareX'),url});return}catch(e){if(e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);note(t('copied'))}catch(e){getSelection().selectAllChildren($('link'))}
 });
-$('seats').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;b.disabled=true;const x=b.dataset.pc?await src.act('bot',{i:+b.dataset.pc}):await src.act('unbot',{i:+b.dataset.un});if(x==='net')note(t('netE'));lobby()});
+$('seats').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;b.disabled=true;const x=b.dataset.pc?await src.act('bot',{i:+b.dataset.pc}):await src.act('unbot',{i:+b.dataset.un});if(x==='net')note(t('netE'));$('seats')._h='';lobby()});
 let ask=null; addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false}); addEventListener('appinstalled',()=>$('install').hidden=true);
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone; if(ios)$('install').hidden=false;
 $('instb').addEventListener('click',()=>{if(ask){ask.prompt();ask=null;$('install').hidden=true}else note(t('iosP'))});
@@ -1144,7 +1250,7 @@ function speak(l){
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t)); document.querySelectorAll('[data-p]').forEach(e=>e.placeholder=t(e.dataset.p)); document.querySelectorAll('[data-a]').forEach(e=>e.setAttribute('aria-label',t(e.dataset.a)));
   TP=[[102,306],[206,306],[310,306],[154,402],[258,402]].map(([x,y])=>[fl?412-x:x,y]); TP.forEach(([x,y],i)=>{const e=$('t'+i);e.style.left=x+'px';e.style.top=y+'px';e.textContent=t('hand',i)});
   $('fast').innerHTML=t('fast').map(x=>`<button type="button">${x}</button>`).join(''); $('lead').textContent=inv&&!me?t('invitedBy'):''; document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===l)));
-  vers(); if(S){people(null);if(!$('lobby').hidden)lobby()}else paint(); if(page==='gifts')gifts(true); if(page==='quest')quest(); if(page==='learn')learn(); if(page==='hist')hist(); if(page==='panel')panelShow(); if(page==='reps')reps(); if(page==='cloud')cloud(); if(winOn)winPage();
+  vers(); if(S){people(null);if(!$('lobby').hidden)lobby()}else paint(); if(page==='gifts')gifts(true); if(page==='arena')arena(); if(page==='bet')betUi(); if(page==='find'&&S)find(); if(page==='quest')quest(); if(page==='learn')learn(); if(page==='hist')hist(); if(page==='panel')panelShow(); if(page==='reps')reps(); if(page==='cloud')cloud(); if(winOn)winPage();
 }
 /* ---------- بازی بدون انترنت با دوستان ----------
    گوشی میزبان همان موتور بازی را مثل سرور اجرا می‌کند و به هر مهمان فقط آنچه حق دیدنش را دارد می‌فرستد (R.view).
@@ -1411,10 +1517,11 @@ if(me&&(alone||mineT&&navigator.onLine===false)){inv='';going=true;if(!alone)toa
 else if(mineT){inv='';lostAt=Date.now()-3500;resume();setTimeout(()=>{if(!S&&!going&&src)menu()},1500)}
 else if(!me)screen('login');
 else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEAR.home()}if(inv){const c=inv;inv='';enter('/g/join',{c})}}
+{const x=LS.get('ramji-ar'),y=LS.get('ramji-to');LS.del('ramji-ar');LS.del('ramji-to');if(!src&&me){if(x&&ACC.u)enter('/g/arena',x);else if(y==='arena')go('arena')}}
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.8.1', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.9', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator){

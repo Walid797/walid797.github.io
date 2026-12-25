@@ -97,3 +97,14 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - A phone that gets the news late no longer hops: `beat` plays every move whole, up to twice as fast, until it has caught up with the others (`RT`, `OWN`). Cards are flat (one layer each) instead of 3D. If frames come late while shuffling, heavy decoration is off for a week (`ramji-lite`).
 - After leaving a table the menu offers no way back. Someone who opens the table link again while signed in gets the own seat at once (`retake`); the cards stay untouched for a minute.
 - Tests: `node test/leave.js fa|en`, `node test/smooth.js`.
+
+## 2.9: coin arenas
+
+- Eight arenas (`ARENA` in `engine.js`: entry 100 to 200,000), each with its own table (`i/talla1..8.webp`, `i/tablea1..8.webp`) and separate queues for 50 and 100 point games. First place gets twice the entry, second gets the entry back, third nothing; equal places share. Someone who leaves loses the entry and is not counted in the ranking.
+- A search is an ordinary room in phase `lobby` with `ar` set and a row in `queue`. `/g/arena` finds or opens it in one transaction. After 30 seconds the computer takes empty seats in arenas up to 1,000; from 10,000 up it never does, and after 2 minutes without three players all entries go back. The computer there arranges better (`arrange2`), using only its own cards.
+- Coins on a table live in `bets` (one row per player and table), written in the same transaction as the room: `stake`, `refund`, `flow`, `paid` in `account.js`. A sweep every 20 seconds frees searches nobody watches and returns coins of tables that no longer exist.
+- Friends tables: 50 or 100 points, with or without a stake. With a stake (10 to 1,000,000) the game starts only after all three accepted; accepting sets the coins aside, leaving before the start returns them. If someone leaves after a game, the table goes back to the waiting page.
+- Coins: 1,000 at the start (once per account, also for accounts made before), 100 every 24 hours, 200/100/0 without stake (half in a 50 point game, at most 1,000 a day), 2,000 for inviting a new friend who finishes 3 online games and 500 for the friend (5 a day). Coins are never sold.
+- Admin panel: a list of people who won at least 5 times and 2,000 coins from the same person in 7 days. Information only.
+- Card moves are one precomputed animation per card (`film` in `app.js`), so a busy phone no longer makes them uneven. A late phone plays the same film at one steady, slightly higher speed.
+- Tests: `node test/arena-money.js`, `node test/arena-pages.js fa|en`, `node test/smooth.js`.
