@@ -4,6 +4,7 @@ const R=Ramji,$=i=>document.getElementById(i), fa=n=>lang==='fa'?String(n).repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* S آخرین وضعیت میز از سرور (یا از موتور داخل گوشی). شماره محلی ۰ همیشه خود من است */
+let AC=null; /* پخش‌کننده صدا، با نخستین لمس ساخته می‌شود */
 let S=null, skew=0, cr=0, src=null, me=LS.get('ramji-me');
 const now=()=>Date.now()+skew, loc=i=>(i-S.you+3)%3, srv=p=>(p+S.you)%3, mapped=l=>[0,1,2].map(p=>l[srv(p)]);
 const stale=()=>S&&cr&&S.rid>cr; /* دیگران به دور بعد رفته‌اند: حرکت‌های مانده بدون معطلی تمام می‌شود */
@@ -44,13 +45,13 @@ Object.assign(T.en,{awayT:n=>`${n} lost the connection. Tap their picture to let
  tableT:'Your table',lobbyP:'The game starts when three players are seated.',share:'Send table link',shareP:'Anyone with this link can take a seat',shareX:'Join my Ramji table:',copied:'Table link copied. Send it to your friends.',seated:n=>`${n} of 3 seated`,unpc:'Remove',
  gone:'This table is no longer open.',seat:'You are no longer at this table.',full:'This table already has three players.',netE:'No internet connection. Please try again.',slow:'Too many tries. Please wait a few minutes.',lost:'Reconnecting…',away:'Offline',left:n=>`${n} left. The computer plays on.`,
  minusT:(p,n)=>p?`Minus ${n} for ${NAMES[p]}`:`Minus ${n} for you`,minusP:p=>p?`${NAMES[p]} ended the round. Nobody else scores.`:'The others score 0 this round',lockedE:'Someone was faster, so minus is closed',
- micOn:'Your voice is on',micOff:'Your voice is off',micNo:'The microphone is blocked. Allow it in your browser settings.',tapHear:n=>`Tap the screen to hear ${n}.`});
+ micOn:'Your voice is on',micOff:'Your voice is off',micNo:'The microphone is blocked. Allow it in your browser settings.',sound:'Game sounds',sndOn:'Game sounds are on',sndOff:'Game sounds are off',tapHear:n=>`Tap the screen to hear ${n}.`});
 Object.assign(T.fa,{awayT:n=>`اتصال ${n} قطع شد. برای بازی کردن کامپیوتر به جای او، روی عکسش بزنید.`,subAsk:n=>`دوباره بزنید: تا برگشت ${n} کامپیوتر بازی می‌کند.`,subbed:n=>`تا برگشت ${n}، کامپیوتر به جای او بازی می‌کند.`,cameBack:n=>`${n} برگشت.`,hello:'شروع بازی',helloP:'به حساب نیاز نیست. در این گوشی فقط یک بار پرسیده می‌شود.',invitedBy:'شما به یک میز رامجی دعوت شده‌اید.',joinT:'نشستن سر میز',needName:'نخست نام خود را بنویسید',meN:'شما',bot:n=>`کامپیوتر ${fa(n)}`,guestL:'مهمان',rename:'ویرایش',save:'ذخیره',
  newT:'بازی با دوستان',newP:'میز باز کنید و لینک آن را بفرستید',solo:'بازی با کامپیوتر',soloP:'بدون اینترنت هم کار می‌کند',soloGo:'ادامه بازی شما',soloNew:'شروع بازی تازه با کامپیوتر',install:'نصب رامجی در این گوشی',iosP:'در سافاری دکمه اشتراک‌گذاری و سپس «Add to Home Screen» را بزنید.',
  tableT:'میز شما',lobbyP:'با حضور سه بازیکن، بازی آغاز می‌شود.',share:'ارسال لینک میز',shareP:'هر کس این لینک را داشته باشد می‌تواند سر میز بنشیند',shareX:'به میز رامجی من بیایید:',copied:'لینک میز کاپی شد. آن را برای دوستان خود بفرستید.',seated:n=>`${fa(n)} از ۳ بازیکن`,unpc:'برداشتن',
  gone:'این میز دیگر باز نیست.',seat:'شما دیگر سر این میز نیستید.',full:'این میز سه بازیکن دارد و پر است.',netE:'اینترنت وصل نیست. دوباره تلاش کنید.',slow:'تلاش‌ها زیاد شد. چند دقیقه صبر کنید.',lost:'در حال اتصال دوباره…',away:'آفلاین',left:n=>`${n} رفت؛ کامپیوتر به جای او بازی می‌کند.`,
  minusT:(p,n)=>p?`منفی ${fa(n)} برای ${NAMES[p]}`:`منفی ${fa(n)} برای شما`,minusP:p=>p?`${NAMES[p]} دور را پایان داد؛ دیگران امتیازی نگرفتند`:'دیگران در این دور امتیازی نگرفتند',lockedE:'دیگری زودتر آماده شد؛ منفی بسته شد',
- micOn:'صدای شما روشن است',micOff:'صدای شما خاموش است',micNo:'میکروفون اجازه ندارد. در تنظیمات مرورگر اجازه دهید.',tapHear:n=>`برای شنیدن ${n} صفحه را لمس کنید.`});
+ micOn:'صدای شما روشن است',micOff:'صدای شما خاموش است',micNo:'میکروفون اجازه ندارد. در تنظیمات مرورگر اجازه دهید.',sound:'صدای بازی',sndOn:'صدای بازی روشن است',sndOff:'صدای بازی خاموش است',tapHear:n=>`برای شنیدن ${n} صفحه را لمس کنید.`});
 Object.assign(T.en,{aId:'Your ID',aCopyId:'Copy your ID',aIdOk:'ID copied.',aFind:'Find a friend by ID',aFindP:'8-digit ID',aFindB:'Search',aBadId:'An ID has 8 digits.',aNoOne:'Nobody has this ID. Check the digits.',aSelf:'This is your own ID',aFr:'Friend',aSent2b:'Sent',aAddB:'Add friend',aG:'Continue with Google',aF:'Continue with Facebook',aWhy:'Optional: keeps your friends and shows your photo.',aPriv:'Privacy',aTitle:'Account',aWith:p=>`Signed in with ${p}`,aOwn:()=>'Your own photo',aAuto:p=>`Photo from ${p}`,aDrawn:()=>'Avatar',aLooks:'Or choose an avatar',aLook:n=>`Avatar ${n}`,aPick:'Change photo',aBack:'Use account photo',aFriends:'Friends',aLink:'Send my friend link',aLinkX:'Be my friend on Ramji:',aCopied:'Friend link copied.',aOut:'Sign out',aDel:'Delete my account',aDel2:'Tap again to delete everything',aGone:'Your account has been deleted.',aMenu:'Back',aConn:p=>`Also connect ${p}`,
  aIn:'You are signed in.',aErr:'Sign-in did not work. Please try again.',aNo:'Sign-in was cancelled.',aNeed:'Sign in to become friends.',aSaved:'Saved.',aBad:'This photo could not be used. Choose another one.',aEmpty:'No friends yet. Send your friend link.',aReqs:'Friend requests',aReq:'Wants to be your friend',aYes:'Accept',aNoB:'Decline',aUn:'Remove',aOn:'Online',aTable:'At a table',aOff:'Offline',
  aCall:'Invite online friends',aInvite:'Invite',aSent2:'Invited',aInv:'Invites you to a table',aJoin:'Join',aInvT:n=>`${n} invites you to a table.`,aReqT:n=>`${n} wants to be your friend.`,aNow:n=>`You and ${n} are now friends.`,aNow1:'You are now friends.',aAlready:'You are already friends.',aNone:'This friend link does not work.',aSent:'Friend request sent',aAdd:n=>`Add ${n} as a friend`,aAcc:n=>`Accept ${n} as a friend`,aIs:n=>`${n} is your friend`});
@@ -149,7 +150,7 @@ async function count(from,to,who,y=458){
   if(!calm)c.animate([{transform:at(x,y,0)},{transform:at(x,y,1.15),offset:.7},{transform:at(x,y,1)}],{duration:320,easing:'ease-out'});
   await wait(420);
   const step=Math.min(130,650/Math.max(1,to-from));
-  for(let n=from+1;n<=to;n++){c.textContent=fa(n);await wait(step)}
+  for(let n=from+1;n<=to;n++){c.textContent=fa(n);sfx('count');await wait(step)}
   if(!calm)c.animate([{transform:at(x,y,1)},{transform:at(x,y,1.32),offset:.35},{transform:at(x,y,1)}],{duration:380,easing:'ease-out'});
   burst(x,y,30,1.3); state(who,t('inRound',to),'lead'); mood(who,'joy'); await wait(1150);
   if(!calm)c.animate([{transform:at(x,y,1),opacity:1},{transform:at((x+hx)/2+(who?26:40),(y+hy)/2,.8),opacity:1,offset:.6},{transform:at(hx,hy+20,.22),opacity:0}],{duration:520,easing:'ease-in'}); await wait(490); c.hidden=true; burst(hx,hy+16,14); await wait(220);
@@ -163,26 +164,35 @@ const say=(b,t='')=>{$('msg').innerHTML=`<b>${b}</b>${t}`};
 const button=(t,on)=>{$('go').textContent=t;$('go').disabled=!on};
 const press=()=>new Promise(r=>$('go').addEventListener('click',r,{once:true}));
 const pile=(l,x,y,o={})=>l.forEach((c,i)=>put(c,x-i*.12,y-i*.22,{z:20+i,...o,late:(o.gap||0)*i}));
+/* صدای کارت‌ها: خاموش و روشن در گوشی می‌ماند. پیش از نخستین لمس، گوشی اجازه پخش نمی‌دهد */
+let quiet0=!!LS.get('ramji-mute'), bus=null;
+function sfx(name,late=0,n=0){
+  if(quiet0||!AC||AC.state!=='running'||document.hidden||stale())return;
+  try{if(!bus){const z=AC.createDynamicsCompressor();bus=AC.createGain();bus.gain.value=.8;bus.connect(z);z.connect(AC.destination)}RamjiSfx.play(AC,bus,name,AC.currentTime+.005+late,n)}catch(e){}
+}
+const sndUi=()=>{$('snd').classList.toggle('off',quiet0);$('snd').setAttribute('aria-pressed',String(!quiet0))};
+{const b=document.createElement('button');b.className='ic';b.id='snd';b.dataset.a='sound';b.style.left='72px';b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="m" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>';$('mic').after(b);
+b.addEventListener('click',()=>{quiet0=!quiet0;LS.set('ramji-mute',quiet0?1:0);sndUi();toast(t(quiet0?'sndOff':'sndOn'));setTimeout(()=>sfx('flip'),60)});sndUi()}
 let toastT=0; const toast=x=>{let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');$('shaker').append(e)}e.textContent=x;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,4200)};
 function fit(){if(document.activeElement&&document.activeElement.id==='text')return;const k=Math.min(innerWidth/412,innerHeight/800,1.35);$('stage').style.transform=`scale(${k}) translate(-50%,-50%)`}
 addEventListener('resize',fit); fit();
 async function mix(deck){
   say('',''); const ribbon=(l,up,o)=>l.forEach((c,i)=>{const t=i/51-.5;put(c,CX+t*318,CY+Math.sin(t*6.28)*34,{z:20+i,a:Math.cos(t*6.28)*9+3,k:.82,up,...o(i)})});
   if(round%2){ /* فیته: دسته به ترتیب پهن می‌شود، موج‌وار رو و پشت می‌شود، بعد گد می‌شود */
-    ribbon(cards,false,i=>({ms:460,late:i*7})); await wait(880); ribbon(cards,true,i=>({ms:200,late:0}));
-    cards.forEach((c,i)=>c.el.firstChild.style.transitionDelay=`${calm?0:i*9}ms`); await wait(1000); ribbon(cards,false,i=>({ms:200})); await wait(850); cards.forEach(c=>c.el.firstChild.style.transitionDelay='');
+    ribbon(cards,false,i=>({ms:460,late:i*7})); sfx('spread'); await wait(880); ribbon(cards,true,i=>({ms:200,late:0}));
+    cards.forEach((c,i)=>c.el.firstChild.style.transitionDelay=`${calm?0:i*9}ms`); sfx('spread',.12); await wait(1000); ribbon(cards,false,i=>({ms:200})); await wait(850); cards.forEach(c=>c.el.firstChild.style.transitionDelay='');
   }
-  pile(deck,CX,CY,{ms:420,gap:6}); await wait(780);
+  pile(deck,CX,CY,{ms:420,gap:6}); sfx('spread',.1); await wait(780);
   for(let t=0;t<2;t++){
     deck.forEach((c,i)=>{const l=i<26,n=i%26;put(c,CX+(l?-62:62),CY-n*.4,{z:20+n,a:l?-9:9,ms:260})});
-    await wait(330);
+    sfx('slide'); await wait(330); sfx('riffle');
     deck.forEach((c,i)=>{const n=i%26,q=n*2+(i<26?0:1);put(c,CX,CY-q*.22,{z:20+q,ms:230,late:n*15})});
     await wait(700);
   }
   if(round%2===0){ /* گل: دو حلقه باز می‌شود، می‌چرخد و جمع می‌شود */
     const petal=(spin,big,o)=>deck.forEach((c,i)=>{const out=i%2,g=i/52*360+spin*(out?1:-1),t=g*Math.PI/180,R=(out?132:78)*big;put(c,CX+Math.sin(t)*R,CY+10-Math.cos(t)*R,{z:20+i,a:g,k:.72,...o(i)})});
-    petal(0,1,i=>({ms:480,late:i*8})); await wait(900); petal(75,1.06,()=>({ms:620})); await wait(620); petal(150,.5,()=>({ms:460})); await wait(430);
-    pile([...deck].reverse(),CX,CY,{ms:380,gap:3}); await wait(640);
+    petal(0,1,i=>({ms:480,late:i*8})); sfx('spread'); await wait(900); petal(75,1.06,()=>({ms:620})); sfx('spread',.05); await wait(620); petal(150,.5,()=>({ms:460})); await wait(430);
+    pile([...deck].reverse(),CX,CY,{ms:380,gap:3}); sfx('slide',.1); sfx('snap',.42); await wait(640);
   }
 }
 
@@ -199,8 +209,9 @@ let lockMinus=()=>{}, timeUp=()=>{}, stopBuild=()=>{}, hook=()=>{}, KEEP=null, t
 /* ساعت از زمان سرور می‌خواند، نه از ساعت گوشی */
 function clock(end,secs,over){
   clearInterval(tick); $('clock').hidden=!end; if(!end)return; let done=false;
-  const show=()=>{const s=Math.max(0,Math.ceil((end()-now())/1000)),v=Math.min(s,secs);
+  let was=-1; const show=()=>{const s=Math.max(0,Math.ceil((end()-now())/1000)),v=Math.min(s,secs);
     $('clock').textContent=`${fa(Math.floor(v/60))}:${fa(String(v%60).padStart(2,'0'))}`; $('clock').className=s<=30?'hot':''; $('clock').style.setProperty('--left',v/secs);
+    if(s!==was){if(s&&s<=10&&was>0)sfx('tick');was=s}
     if(!s&&!done){done=true;clearInterval(tick);over()}};
   show(); if(!done)tick=setInterval(show,250);
 }
@@ -227,7 +238,7 @@ $('rows').addEventListener('click',e=>{const b=e.target.closest('.rd');if(b){con
 const stash=B=>LS.set('ramji-hand',{id:src.id+'/'+S.rid+'/'+S.r.at,b:B.map(h=>h.map(c=>c?c.id:-1))});
 const unstash=mine=>{const x=LS.get('ramji-hand');if(!x||x.id!==src.id+'/'+S.rid+'/'+S.r.at||!Array.isArray(x.b)||x.b.length!==5)return null;return x.b.map(h=>h.map(i=>{const c=cards[i];return c&&mine.includes(c)?c:null}))};
 function build(cards,keep){return new Promise(done=>{
-  const B=keep||TP.map(()=>[null,null,null]), home=new Map(); let now=0,bySuit=false,drag=null;
+  const B=keep||TP.map(()=>[null,null,null]), home=new Map(); let had=B.filter(h=>h.every(Boolean)&&pw(h)).length, now=0,bySuit=false,drag=null;
   const at=c=>{for(let h=0;h<5;h++){const i=B[h].indexOf(c);if(i>=0)return [h,i]}return null};
   const spot=c=>{const p=at(c);return p?[TP[p[0]][0]+(p[1]-1)*39,TP[p[0]][1],TK]:[...home.get(c),.8]};
   const sort=()=>{const l=[...cards].sort((a,b)=>bySuit?a.s-b.s||b.r-a.r:b.r-a.r||a.s-b.s);l.forEach((c,i)=>home.set(c,[CX+(i%9-4)*42,i<9?502:572]));$('sortb').textContent=t(bySuit?'byRank':'bySuit')};
@@ -241,7 +252,7 @@ function build(cards,keep){return new Promise(done=>{
     const moved=settle(); KEEP=B; stash(B);
     cards.forEach((c,i)=>{if(c!==skip){const [x,y,k]=spot(c);put(c,x,y,{k,z:40+i,up:true,ms:240})}});
     if(B[now].every(Boolean)){const n=B.findIndex(h=>h.includes(null));if(n>=0)now=n}
-    const full=B.map(h=>h.every(Boolean)), n=full.filter(Boolean).length, wrong=B.findIndex((h,i)=>full[i]&&!pw(h));
+    const full=B.map(h=>h.every(Boolean)), n=full.filter(Boolean).length, fine=B.filter((h,i)=>full[i]&&pw(h)).length; if(fine>had)sfx('good',.06); had=fine; if(moved)sfx('slide',.08); const wrong=B.findIndex((h,i)=>full[i]&&!pw(h));
     const part=B.findIndex((h,i)=>!full[i]&&h.some(Boolean)), need=9-B.map(h=>h.filter(Boolean).length).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b);
     B.forEach((h,i)=>$('t'+i).className='tray'+(full[i]?pw(h)?' full':' bad':i===now?' now':''));
     const ok=n>2&&wrong<0&&part<0;
@@ -257,9 +268,9 @@ function build(cards,keep){return new Promise(done=>{
   const up=e=>{
     if(!drag||e.pointerId!==drag.id)return; const {c,go}=drag; drag=null;
     if(e.type==='pointercancel')return draw();
-    if(!go){if(at(c)){now=at(c)[0];drop(c)}else{const i=B[now].indexOf(null);if(i>=0)B[now][i]=c}return draw()}
+    if(!go){if(at(c)){now=at(c)[0];drop(c);sfx('pick')}else{const i=B[now].indexOf(null);if(i>=0){B[now][i]=c;sfx('snap')}}return draw()}
     const [x,y0]=xy(e),y=y0-22,q=TP.findIndex(p=>Math.abs(p[0]-x)<61&&Math.abs(p[1]-y)<43);
-    if(q<0)drop(c);
+    sfx(q<0?'pick':'snap'); if(q<0)drop(c);
     else{const from=at(c);let i=Math.max(0,Math.min(2,Math.round((x-TP[q][0])/39)+1));
       if(B[q][i]&&B[q].includes(null)&&!(from&&from[0]===q))i=B[q].indexOf(null);
       const old=B[q][i];drop(c);B[q][i]=c;if(old&&old!==c&&from)B[from[0]][from[1]]=old}
@@ -270,8 +281,8 @@ function build(cards,keep){return new Promise(done=>{
   const ac=new AbortController(),on=(el,ev,fn)=>el.addEventListener(ev,fn,{signal:ac.signal});
   cards.forEach(c=>{c.el.classList.add('mine');on(c.el,'pointerdown',down);on(c.el,'pointermove',move);on(c.el,'pointerup',up);on(c.el,'pointercancel',up)});
   B.forEach((_,i)=>on($('t'+i),'click',()=>{now=i;draw()}));
-  on($('sortb'),'click',()=>{bySuit=!bySuit;sort();draw()});
-  on($('clear'),'click',()=>{B.forEach(h=>h.fill(null));now=0;draw()});
+  on($('sortb'),'click',()=>{bySuit=!bySuit;sort();sfx('spread');draw()});
+  on($('clear'),'click',()=>{sfx('slide');B.forEach(h=>h.fill(null));now=0;draw()});
   on(N,'click',()=>{
     if(!sure){N.className='sure';N.textContent=t('sure');tip(t('minusTip',amount));sure=setTimeout(()=>{sure=0;if(!ac.signal.aborted&&!N.disabled){N.className='';N.textContent=t('minus',amount);draw()}},4000);return}
     clearTimeout(sure);close();done(null);
@@ -388,9 +399,9 @@ async function finish(note='',title=''){
   const rid=cr; if(S.rid!==rid)return; cur=null; total=mapped(S.tot); drawList(); scores();
   const m=Math.max(...total), over=S.res.over, top=NAMES.filter((_,i)=>total[i]===m).join(t('and')), many=total.filter(x=>x===m).length>1;
   say(over?t('winner',top,many):title||t('over',round),over?num(m):note);
-  if(over){for(let i=0;i<6;i++)setTimeout(()=>burst(60+Math.random()*292,150+Math.random()*330,26,1.5,['#ecd8b4','#ff6a55','#8fe6d2','#fff']),i*320);total.forEach((x,i)=>{if(x===m)mood(i,'joy')})}
+  if(over){sfx('end',.25);for(let i=0;i<6;i++)setTimeout(()=>burst(60+Math.random()*292,150+Math.random()*330,26,1.5,['#ecd8b4','#ff6a55','#8fe6d2','#fff']),i*320);total.forEach((x,i)=>{if(x===m)mood(i,'joy')})}
   const seen=[0,0,0]; let sent=false;
-  hook=()=>{if(S.rid!==rid||!S.next)return;const n=mapped(S.next);n.forEach((x,i)=>{if(x&&!seen[i]){seen[i]=1;mood(i,'act');state(i,`${num(total[i])}${lang==='fa'?'، ':', '}${t('ready')}`,'ok')}});
+  hook=()=>{if(S.rid!==rid||!S.next)return;const n=mapped(S.next);n.forEach((x,i)=>{if(x&&!seen[i]){seen[i]=1;sfx('ready');mood(i,'act');state(i,`${num(total[i])}${lang==='fa'?'، ':', '}${t('ready')}`,'ok')}});
     if(sent||n[0]){const l=NAMES.filter((_,i)=>!n[i]);button(l.length?t('waitFor',l.join(t('and'))):t('allReady'),false)}};
   button(t(over?'again':'next'),true); hook();
   while(S.rid===rid&&!S.next[S.you]){
@@ -410,34 +421,34 @@ async function play(){
   }else{
     button(t('shuffling'),false); await mix(D.deck);
     button(t('dealing',dealer),false); state(dealer,t('dealer'),'lead');
-    pile(D.deck.slice(1).reverse(),CX-50,CY,{ms:350}); put(D.field,CX+36,CY,{z:90,up:true,ms:450});
+    pile(D.deck.slice(1).reverse(),CX-50,CY,{ms:350}); put(D.field,CX+36,CY,{z:90,up:true,ms:450}); sfx('slide'); sfx('flip',.2);
     say(t('field')); await wait(1000);
     for(let i=0;i<51;i++){
       const p=(next(dealer)+i)%3,n=Math.floor(i/3),c=D.got[p][n],[x,y,a]=p?backFan(p,n,17):myFan(n,17);
-      put(c,x,y,{a,k:p?.6:1,z:100+i,up:!p,ms:330}); await wait(i<9?150:82);
+      put(c,x,y,{a,k:p?.6:1,z:100+i,up:!p,ms:330}); sfx('slide'); await wait(i<9?150:82);
     }
     await wait(350); scores();
     slot(mine([...D.got[0]]),0); await wait(500);
     const o=D.owner,q=D.ownerCard; say(t('field'),t('fieldTo',o));
-    put(q,CX-36,CY,{z:95,up:true,ms:420}); [q,D.field].forEach(c=>c.el.classList.add('win')); mood(o,'joy'); burst(CX,CY,16); await wait(1500);
+    put(q,CX-36,CY,{z:95,up:true,ms:420}); sfx('flip',.1); sfx('good',.4); [q,D.field].forEach(c=>c.el.classList.add('win')); mood(o,'joy'); burst(CX,CY,16); await wait(1500);
     [q,D.field].forEach(c=>c.el.classList.remove('win'));
     slot(o?D.all[o]:mine([...D.all[0]]),o); await wait(500);
   }
   if(!live())return;
   if(r.four){
     const four=loc(r.four.p), F=r.four.c.map(i=>cards[i]); button(t('four'),false); say('');
-    for(const [i,c] of F.entries()){c.el.classList.add('win');put(c,CX+(i-1.5)*78,CY,{z:320+i,up:true,k:1.1,ms:380});await wait(300);burst(CX+(i-1.5)*78,CY,7,.6)}
+    for(const [i,c] of F.entries()){c.el.classList.add('win');put(c,CX+(i-1.5)*78,CY,{z:320+i,up:true,k:1.1,ms:380});sfx('flip',.1);await wait(300);burst(CX+(i-1.5)*78,CY,7,.6)}
     pile(D.deck.filter(c=>!F.includes(c)),CX,CY,{k:.7,ms:460,gap:4}); await wait(420);
     if(!calm)for(let n=0;n<=8;n++){const q=n===8?0:96;F.forEach((c,i)=>{const g=(i*90+n*45)*Math.PI/180;put(c,CX+Math.sin(g)*q,CY-Math.cos(g)*q,{z:320+i,up:true,k:n===8?.7:1,a:n===8?0:n*45+i*90-(i*90+n*45>=360?360:0),ms:150})});await wait(118)}
     await wait(130); F.forEach((c,i)=>put(c,CX+(i-1.5)*62,372+Math.abs(i-1.5)*7,{z:320+i,up:true,k:1,a:(i-1.5)*9,ms:200}));
-    slam(t('four'),3700,166); quake(); ring(); burst(CX,CY,54,2); [0,1,2].forEach(i=>i!==four&&mood(i,'sad')); await wait(800);
+    slam(t('four'),3700,166); sfx('four'); quake(); ring(); burst(CX,CY,54,2); [0,1,2].forEach(i=>i!==four&&mood(i,'sad')); await wait(800);
     await count(0,15,four,496); await wait(300);
     F.forEach(c=>c.el.classList.remove('win')); pile(D.deck,CX,CY,{k:.7,ms:420});
     return finish(t('fourP',four));
   }
   /* جور کردن */
   if(S.phase==='build')NAMES.forEach((_,i)=>state(i,t(i?'arranging':'arrangeMe')));
-  const packed=[0,0,0], laid=p=>{packed[p]=1;packs(p);D.pl[p].extra.forEach((c,i)=>put(c,CX+(i%3-1)*5,212,{k:.45,z:6+i}));state(p,t('readyWith',D.pl[p].hands.length),'ok');mood(p,'act')};
+  const packed=[0,0,0], laid=p=>{packed[p]=1;packs(p);D.pl[p].extra.forEach((c,i)=>put(c,CX+(i%3-1)*5,212,{k:.45,z:6+i}));state(p,t('readyWith',D.pl[p].hands.length),'ok');sfx('slide');sfx('ready',.1);mood(p,'act')};
   const others=()=>{if(!live())return;const n=mapped(S.ready);[1,2].forEach(p=>{if(n[p]>=0&&!packed[p]){const l=D.all[p];D.pl[p]={hands:Array.from({length:n[p]},(_,i)=>l.slice(i*3,i*3+3)),extra:l.slice(n[p]*3)};laid(p)}})};
   hook=()=>{others();if(!live()||S.phase!=='build'||S.ready[S.you]>=0)stopBuild();else if(S.lock>=0&&loc(S.lock))lockMinus(NAMES[loc(S.lock)])};
   if(live()&&S.phase==='build')clock(()=>live()?S.r.buildEnd:0,R.BUILD/1000,()=>timeUp());
@@ -454,7 +465,7 @@ async function play(){
   await until(()=>!live()||S.phase!=='build'); clock(); others(); hook=()=>{}; LS.del('ramji-hand'); if(!live())return;
   const res=S.res;
   if(res.k==='minus'){
-    const p=loc(res.p); cur.s=mapped(res.s); $('flash').animate([{opacity:.9},{opacity:0}],{duration:900}); mood(p,'sad'); state(p,num(total[p]-res.m),'lead');
+    const p=loc(res.p); cur.s=mapped(res.s); $('flash').animate([{opacity:.9},{opacity:0}],{duration:900}); mood(p,'sad'); sfx('lose'); state(p,num(total[p]-res.m),'lead');
     pile(D.deck,CX,CY,{k:.7,ms:420}); return finish(t('minusP',p),t('minusT',p,res.m));
   }
   const H=mapped(res.h).map(h=>h.map(l=>l.map(i=>cards[i]))), X=mapped(res.x).map(l=>l.map(i=>cards[i]));
@@ -472,7 +483,7 @@ async function play(){
     let best=-1;
     for(const i of open){
       mood(i,'act');
-      D.pl[i].hands[n].forEach((c,j)=>put(c,SPOT[i][0]+(j-1)*(i?47:63),SPOT[i][1],{k:i?.78:1,z:120+j,up:true,ms:380,late:j*70}));
+      D.pl[i].hands[n].forEach((c,j)=>put(c,SPOT[i][0]+(j-1)*(i?47:63),SPOT[i][1],{k:i?.78:1,z:120+j,up:true,ms:380,late:j*70})); [0,1,2].forEach(j=>sfx('flip',.12+j*.07));
       await wait(620); if(best<0||pow[i]>=pow[best])best=i;
       open.forEach(q=>D.pl[q].hands[n].forEach(c=>{const up=order.indexOf(q)<=order.indexOf(i);c.el.classList.toggle('win',up&&q===best);c.el.classList.toggle('dim',up&&q!==best)}));
       await wait(480);
@@ -482,29 +493,29 @@ async function play(){
     state(w,t('inRound',got[w]),'lead');
     say(t('hand',n),t(open.length<2?'gets':same?'tie':'won',w));
     const px=SPOT[w][0],py=SPOT[w][1]-(w?-46:66),[hx,hy]=HEAD[w],pos=(x,y,k)=>`translate(${x}px,${y}px) translate(-50%,-50%) scale(${k})`;
-    P.textContent=t('pts',n+1); P.style.transform=pos(px,py,1); P.style.opacity=1; mood(w,'joy'); open.forEach(i=>{if(i!==w)mood(i,'sad')}); burst(...SPOT[w],8+n*5,.8+n*.12);
+    P.textContent=t('pts',n+1); P.style.transform=pos(px,py,1); P.style.opacity=1; mood(w,'joy'); sfx('win',0,n); open.forEach(i=>{if(i!==w)mood(i,'sad')}); burst(...SPOT[w],8+n*5,.8+n*.12);
     if(!calm)P.animate([{transform:pos(px,py,.2)},{transform:pos(px,py-6,1.25),offset:.6},{transform:pos(px,py,1)}],{duration:460,easing:'ease-out'});
     await wait(1250);
     if(!calm)P.animate([{transform:pos(px,py,1),opacity:1},{transform:pos((px+hx)/2+24,(py+hy)/2,1.1),opacity:1,offset:.6},{transform:pos(hx,hy+20,.35),opacity:0}],{duration:450,easing:'ease-in'}); P.style.opacity=0; await wait(450);
     D.pl.forEach(p=>(p.hands[n]||[]).forEach(c=>{c.el.classList.remove('win','dim');gone.push(c)}));
-    pile(gone,CX,CY,{k:.7,ms:420}); order.forEach(i=>state(i,t('inRound',got[i]))); lead=w; await wait(480);
+    pile(gone,CX,CY,{k:.7,ms:420}); sfx('slide',.05); order.forEach(i=>state(i,t('inRound',got[i]))); lead=w; await wait(480);
   }
   if(!live())return;
-  const ham=res.k==='hammer'?loc(res.p):-1; if(ham>=0){cur.s=mapped(res.s);say('');button(t('hammer'),false);await strike();slam(t('hammer'),3300);quake();ring();burst(CX,300,46,1.9);[0,1,2].forEach(i=>i!==ham&&mood(i,'sad'));await wait(620);await count(15,20,ham)}
+  const ham=res.k==='hammer'?loc(res.p):-1; if(ham>=0){cur.s=mapped(res.s);say('');button(t('hammer'),false);await strike();sfx('hammer');slam(t('hammer'),3300);quake();ring();burst(CX,300,46,1.9);[0,1,2].forEach(i=>i!==ham&&mood(i,'sad'));await wait(620);await count(15,20,ham)}
   return finish(ham>=0?t('hammerP',ham):'');
 }
 /* ---------- ایموجی، پیام، صدا ---------- */
 const FACES=R.FACES, HEAD=[[206,650],[343,46],[69,46]];
 let to=1, unread=0; const say1=[0,0,0];
 function throwFace(e,from,dest){
-  const el=document.createElement('div'); el.className='fly'; el.textContent=e; $('shaker').append(el);
+  const el=document.createElement('div'); el.className='fly'; el.textContent=e; $('shaker').append(el); sfx('pop');
   const [a,b]=HEAD[from],[x,y]=HEAD[dest], at=(u,v,k)=>`translate(${u}px,${v}px) translate(-50%,-50%) scale(${k})`, my=(b+y)/2;
   el.animate(calm?[{transform:at(x,y+10,1)},{transform:at(x,y+10,1)}]:[{transform:at(a,b,.4),offset:0},{transform:at((a+x)/2+30,my,1.35),offset:.22},{transform:at(x,y+10,1.15),offset:.42},{transform:at(x,y+2,1.3),offset:.55},{transform:at(x,y+10,1.1),offset:.7},{transform:at(x,y+10,1.1),opacity:1,offset:.9},{transform:at(x,y-14,.8),opacity:0,offset:1}],{duration:2300,easing:'ease-out'}).onfinish=()=>el.remove();
 }
 function message(i,x,quiet){
   const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'); b.textContent=NAMES[i]; s.textContent=x; s.dir='auto'; d.append(b,s); if(!i)d.className='me';
   $('msgs').append(d); while($('msgs').children.length>100)$('msgs').firstChild.remove(); $('msgs').scrollTop=1e6;
-  if(!i||quiet)return;
+  if(!i||quiet)return; sfx('pop');
   if($('talk').hidden){$('new').hidden=false;$('new').textContent=fa(++unread);
     const s=$('b'+i); s.textContent=x; s.hidden=false; clearTimeout(say1[i]); say1[i]=setTimeout(()=>s.hidden=true,4500)}
 }
@@ -534,8 +545,8 @@ const gathered=pc=>pc.iceGatheringState==='complete'?0:new Promise(r=>{const f=(
 const drop=(l,p)=>{if(l[p]){l[p].onconnectionstatechange=null;l[p].close();l[p]=null}};
 function hush(p){drop(inn,p);if(aud[p])aud[p].srcObject=null}
 /* گوشی‌ها پخش صدا را فقط پس از لمس اجازه می‌دهند: با هر لمس، پخش‌های بندمانده باز می‌شود */
-let AC=null; const wake=()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){} for(const a of aud)if(a&&a.srcObject&&a.paused)a.play().catch(()=>{})};
-for(const e of ['touchend','click'])addEventListener(e,()=>{if(!src||!src.solo)wake()},{capture:true,passive:true});
+const wake=()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){} for(const a of aud)if(a&&a.srcObject&&a.paused)a.play().catch(()=>{})};
+for(const e of ['touchend','click'])addEventListener(e,()=>wake(),{capture:true,passive:true});
 /* ---- راه دوم صدا، از سرور: ۸ کیلوهرتز، ۴ بیت (حدود ۴ کیلوبایت در ثانیه، فقط هنگام حرف زدن) ---- */
 const IDX=[-1,-1,-1,-1,2,4,6,8], STEP=[7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
 const RATE=8000, PART=4800, lim=(x,a,b)=>x<a?a:x>b?b:x;

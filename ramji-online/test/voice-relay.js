@@ -1,7 +1,7 @@
 // voice when the network blocks phone to phone: it must pass through the server; and one listener direct, one blocked
 const {B,open,phone,hello}=require('./browser.js');let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL relay',m)};
 (async()=>{const b=await open(),[p,q,r]=await Promise.all(['A','B','C'].map(n=>phone(b,n)));
-const spy=()=>{window.H=[];const s=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(t){const d=this.buffer.getChannelData(0);let e=0;for(const v of d)e+=v*v;H.push({rms:Math.sqrt(e/d.length),late:t-this.context.currentTime,at:Date.now(),dur:this.buffer.duration,t});return s.call(this,t)}};
+const spy=()=>{window.H=[];const s=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(t){if(this.loop)return s.apply(this,arguments);/* card sounds are looped noise, voice is not */const d=this.buffer.getChannelData(0);let e=0;for(const v of d)e+=v*v;H.push({rms:Math.sqrt(e/d.length),late:t-this.context.currentTime,at:Date.now(),dur:this.buffer.duration,t});return s.call(this,t)}};
 const block=()=>{const O=RTCPeerConnection;window.RTCPeerConnection=function(c){return new O({iceServers:[],iceTransportPolicy:'relay'})}};
 for(const x of [p,q,r])await x.addInitScript(spy);await p.addInitScript(()=>{window.PCS=[]});await q.addInitScript(block);
 let up=0,upB=0;p.on('request',x=>{if(x.method()==='POST'&&x.url().includes('/g/v?')){up++;upB+=(x.postDataBuffer()||'').length}});

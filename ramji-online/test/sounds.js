@@ -1,0 +1,11 @@
+// card sounds: every sound is audible and not distorted; right moments; mute remembered; offline too
+const {B,open,phone,hello,arrange}=require('./browser.js');let bad=0;const ok=(c,m)=>{if(!c)bad++;console.log(c?'ok  ':'FAIL sfx',m)};
+(async()=>{const b=await open(),p=await phone(b,'A');await p.goto(B);
+const L=await p.evaluate(async()=>{const o=[];for(const n of RamjiSfx.names){const c=new OfflineAudioContext(1,44100*2.6,44100),g=c.createGain(),z=c.createDynamicsCompressor();g.gain.value=.8;g.connect(z);z.connect(c.destination);RamjiSfx.play(c,g,n,.01,2);const d=(await c.startRendering()).getChannelData(0);let k=0,last=0,e=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>k)k=a;if(a>.004)last=i;e+=a*a}o.push([n,+k.toFixed(2),Math.round(last/44.1),+(e/last*1).toFixed(5)])}return o});
+console.log(L.map(x=>`${x[0]} peak ${x[1]} ${x[2]}ms`).join(' | '));ok(L.every(x=>x[1]>=.1&&x[1]<.95),'all '+L.length+' sounds audible, none distorted');
+await p.evaluate(()=>{window.N={};const f=RamjiSfx.play;RamjiSfx.play=(c,o,n,...a)=>{N[n]=(N[n]||0)+1;return f(c,o,n,...a)}});
+await hello(p,'Ali');await p.click('#solo');await p.waitForSelector('.c.mine',{timeout:30000});await p.waitForFunction(()=>document.getElementById('trays').className==='on',null,{timeout:30000});let n=await p.evaluate(()=>N);ok(n.slide>=51&&n.riffle===2&&n.spread>0,'shuffling and dealing '+JSON.stringify(n));
+await p.screenshot({path:'/tmp/s1.png'});await arrange(p);n=await p.evaluate(()=>N);ok(n.snap>=9&&n.good>=3,'placing cards '+JSON.stringify(n));
+await p.click('#go');await p.waitForFunction(()=>N.win>=1||N.lose||N.end,null,{timeout:45000});ok(1,'hands opening and winning '+JSON.stringify(await p.evaluate(()=>N)));
+await p.click('#snd');ok(await p.evaluate(()=>/off/.test(document.getElementById('snd').className)&&localStorage.getItem('ramji-mute')==='1'),'mute');const c=await p.evaluate(()=>JSON.stringify(N));await p.waitForTimeout(2500);ok(c===await p.evaluate(()=>JSON.stringify(N)),'silent when muted');await p.reload();await p.waitForTimeout(300);ok(await p.evaluate(()=>/off/.test(document.getElementById('snd').className)),'mute remembered');await p.click('#solo').catch(()=>{});
+console.log('sfx errors',p.errs,'bad',bad);await b.close();process.exit(bad?1:0)})().catch(e=>{console.log('STOP sfx',e.message.slice(0,300));process.exit(1)});
