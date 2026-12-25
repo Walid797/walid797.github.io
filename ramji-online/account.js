@@ -44,7 +44,7 @@ const cookie=(rq,n)=>{const m=('; '+(rq.headers.cookie||'')).split('; '+N(n)+'='
 const setc=(n,v,age)=>`${N(n)}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${SC}`;
 const go=(s,to,cookies)=>{s.writeHead(302,{...HEAD,Location:to,'Cache-Control':'no-store',...(cookies?{'Set-Cookie':cookies}:{})});s.end()};
 const YEAR=400*86400;
-function user(rq){const c=cookie(rq,'rs');if(!/^[\w-]{43}$/.test(c))return null;const h=hash(c),s=one('SELECT uid,at FROM sess WHERE h=?',h);if(!s)return null;if(Date.now()-s.at>86400e3)run('UPDATE sess SET at=? WHERE h=?',Date.now(),h);return one('SELECT * FROM users WHERE id=?',s.uid)||null}
+function user(rq){const c=cookie(rq,'rs');if(!/^[\w-]{43}$/.test(c))return null;const h=hash(c),s=one('SELECT uid,at FROM sess WHERE h=?',h);if(!s)return null;if(Date.now()-s.at>86400e3){run('UPDATE sess SET at=? WHERE h=?',Date.now(),h);if(rq.out&&!rq.out.headersSent)rq.out.setHeader('Set-Cookie',setc('rs',c,YEAR))/* هر روز استفاده، ورود را دوباره ۴۰۰ روز تازه می‌کند */}return one('SELECT * FROM users WHERE id=?',s.uid)||null}
 /* ava: خودش آواتار خواسته. flat: عکس حساب فقط دایره رنگی با حرف نام است، پس آواتار نشان داده می‌شود */
 const real=u=>u.accpic!==u.flat?u.accpic:'', picOf=u=>u.ava?'':u.ownpic||real(u);
 const net=async(u,o={})=>{const r=await fetch(u,{redirect:'error',...o,signal:AbortSignal.timeout(9000)});if(!r.ok)throw new Error('http '+r.status+' '+new URL(u).hostname);return r};

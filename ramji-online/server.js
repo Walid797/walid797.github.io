@@ -123,7 +123,7 @@ function file(rq,s,p){
   if((rq.headers['if-none-match']||'').replace(/^W\//,'').replace(/-gzip"$/,'"')===f.tag){s.writeHead(304,h);return s.end()}
   let b=f.b; if(f.g&&/\bgzip\b/.test(rq.headers['accept-encoding']||'')){b=f.g;h['Content-Encoding']='gzip'} h['Content-Length']=b.length; s.writeHead(200,h); s.end(rq.method==='HEAD'?undefined:b);
 }
-const server=http.createServer(async(rq,s)=>{
+const server=http.createServer(async(rq,s)=>{rq.out=s;
   try{
     const u=new URL(rq.url,'http://x'),p=u.pathname;
     if(p==='/g/v'&&(rq.method==='POST'||rq.method==='GET'))return await voice(rq,s,u.searchParams);
