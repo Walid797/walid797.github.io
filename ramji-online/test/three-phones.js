@@ -1,0 +1,23 @@
+// three phones, one table: link, guest join, start, only own cards, ready, reveal, next round, chat, emoji, reload
+const {B,open,phone,hello,arrange}=require('./browser.js');const ok=(c,m)=>console.log(c?'ok  ':'FAIL',m);
+(async()=>{const b=await open();const [p,q,r]=await Promise.all(['A','B','C'].map(n=>phone(b,n)));let bytes=0;const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');cdp.on('Network.loadingFinished',e=>bytes+=e.encodedDataLength);
+await p.goto(B);await hello(p,'Walid');await p.click('#create');await p.waitForSelector('#lobby:not([hidden])');const link=B+'/t/'+(await p.textContent('#link')).split('/t/')[1];
+await q.goto(link);ok(/invited/.test(await q.textContent('#lead')),'invite text');await hello(q,'بهرام');await q.waitForSelector('#lobby:not([hidden])');await p.waitForFunction(()=>/2 of 3/.test(document.getElementById('count').textContent));await p.waitForTimeout(700);await p.screenshot({path:'/tmp/o1.png'});
+await r.goto(link);await hello(r,'Karim');const t0=Date.now();
+const d=await phone(b,'D');await d.goto(link);await hello(d,'Late');await d.waitForSelector('#note:not([hidden])');ok(/already/.test(await d.textContent('#note')),'fourth refused, back in menu');await d.close();
+const all=[p,q,r];await Promise.all(all.map(x=>x.waitForSelector('body.play',{timeout:9000})));ok(1,'all started');
+await Promise.all(all.map(x=>x.waitForSelector('#trays.on',{state:'attached',timeout:24000})));console.log('arranging after',Date.now()-t0);
+const mineOf=x=>x.evaluate(()=>[...document.querySelectorAll('.c')].map((e,i)=>e.classList.contains('mine')?i:-1).filter(i=>i>=0));const hs=await Promise.all(all.map(mineOf));ok(new Set(hs.flat()).size===52&&hs.flat().length===52,'52 different cards over 3 phones '+hs.map(h=>h.length));
+bytes=0;const tb=Date.now();
+await q.click('#chat');await q.fill('#text','سلام <b>x</b>');await q.press('#text','Enter');await q.click('#talk .x');await p.waitForSelector('#b1:not([hidden]),#b2:not([hidden])');ok(/سلام bx\/b/.test(await p.textContent('#stage')),'chat arrives');
+await p.click('#face');await p.click('#who button[data-i="0"]');await p.click('#faces button');await r.waitForSelector('.fly');ok(1,'emoji arrives');
+await arrange(p);await p.waitForTimeout(300);await p.reload();await p.waitForSelector('#trays.on',{state:'attached',timeout:8000});await p.waitForTimeout(600);ok(await p.isEnabled('#go'),'after reload the arrangement is still there: '+await p.textContent('#go'));await p.screenshot({path:'/tmp/o2.png'});
+await Promise.all([arrange(q),arrange(r)]);await p.click('#go');await q.waitForFunction(()=>/closed/.test(document.getElementById('neg').textContent));ok(1,'minus closed for others');await q.waitForTimeout(500);await q.screenshot({path:'/tmp/o3.png'});
+console.log('data while arranging',Math.round(bytes/1024*60000/(Date.now()-tb)),'KB/min (with one reload)');
+await q.click('#go');await r.click('#go');await p.waitForTimeout(6000);await p.screenshot({path:'/tmp/o4.png'});
+await Promise.all(all.map(x=>x.waitForFunction(()=>/Ready for/.test(document.getElementById('go').textContent),null,{timeout:40000})));
+const tot=await Promise.all(all.map(x=>x.evaluate(()=>[0,1,2].map(i=>document.querySelector('#s'+i+' .tag').textContent))));console.log(tot);
+const nums=tot.map(l=>l.map(s=>+(s.match(/(−?\d+) point/)||[])[1]).sort().join());ok(new Set(nums).size===1,'same scores on all phones');
+for(const x of all)await x.click('#go');await Promise.all(all.map(x=>x.waitForFunction(()=>/Shuff|deal/i.test(document.getElementById('go').textContent),null,{timeout:9000})));ok(1,'round 2 starts');
+await r.click('#open');await r.click('#quit');await r.click('#quit');await r.waitForSelector('#menu:not([hidden])');ok(1,'left to menu, no login');await p.waitForFunction(()=>/Computer/.test(document.getElementById('stage').textContent),null,{timeout:6000});ok(1,'computer took the seat');
+console.log('errors',all.flatMap(x=>x.errs));await b.close()})().catch(e=>{console.log('STOP',e.message.slice(0,400));process.exit(1)});

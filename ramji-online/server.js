@@ -1,0 +1,113 @@
+'use strict';
+const http=require('http'),fs=require('fs'),path=require('path'),os=require('os'),zlib=require('zlib'),crypto=require('crypto');
+const {DatabaseSync}=require('node:sqlite');
+const R=require('./public/engine.js');
+
+/* داده بیرون از پوشه برنامه می‌ماند تا با هر نسخه نو پاک نشود */
+const dir=process.env.DATA_DIR||path.join(os.homedir(),'ramji-data'); fs.mkdirSync(dir,{recursive:true,mode:0o700});
+const db=new DatabaseSync(path.join(dir,'ramji.db'));
+db.exec(`PRAGMA busy_timeout=4000;PRAGMA journal_mode=WAL;PRAGMA synchronous=NORMAL;
+CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY,v INTEGER NOT NULL,due INTEGER NOT NULL,upd INTEGER NOT NULL,data TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS seen(code TEXT NOT NULL,seat INTEGER NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(code,seat)) STRICT;`);
+const q={get:db.prepare('SELECT v,due,data FROM rooms WHERE code=?'),head:db.prepare('SELECT v,due FROM rooms WHERE code=?'),
+  ins:db.prepare('INSERT INTO rooms VALUES(?,1,?,?,?)'),put:db.prepare('UPDATE rooms SET v=v+1,due=?,upd=?,data=? WHERE code=?'),
+  seen:db.prepare('INSERT INTO seen VALUES(?,?,?) ON CONFLICT(code,seat) DO UPDATE SET at=excluded.at'),on:db.prepare('SELECT seat,at FROM seen WHERE code=?'),
+  old:db.prepare('DELETE FROM rooms WHERE upd<?'),oldSeen:db.prepare('DELETE FROM seen WHERE at<?'),n:db.prepare('SELECT count(*) n FROM rooms')};
+/* هر تغییر در یک تراکنش: حتی اگر هاست چند پروسه اجرا کند، دو حرکت روی هم نمی‌افتد */
+function edit(code,fn){
+  db.exec('BEGIN IMMEDIATE');
+  try{const row=q.get.get(code);if(!row){db.exec('ROLLBACK');return null}
+    const r=JSON.parse(row.data),now=Date.now();let ch=R.advance(r,now);const out=fn(r,now);if(out.ch)ch=true;
+    if(ch)q.put.run(R.due(r),now,JSON.stringify(r),code);
+    db.exec('COMMIT');return out}
+  catch(e){try{db.exec('ROLLBACK')}catch(_){}throw e}
+}
+const hash=t=>crypto.createHash('sha256').update(t).digest('hex');
+const seatOf=(r,tok)=>{const h=hash(tok);return r.seats.findIndex(s=>s&&s.tok===h)};
+const ABC='abcdefghjkmnpqrstuvwxyz23456789', newCode=()=>Array.from({length:10},()=>ABC[crypto.randomInt(ABC.length)]).join('');
+const isCode=c=>typeof c==='string'&&/^[a-z2-9]{10}$/.test(c), isTok=t=>typeof t==='string'&&/^[\w-]{43}$/.test(t);
+
+/* سقف درخواست */
+const hits=new Map(); setInterval(()=>hits.clear(),600000).unref();
+const over=(k,max)=>{const n=(hits.get(k)||0)+1;hits.set(k,n);return n>max};
+const ipOf=q=>String(q.headers['x-forwarded-for']||q.socket.remoteAddress||'').split(',')[0].trim();
+
+const HEAD={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), geolocation=(), microphone=(self)',
+  'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"};
+function json(q,s,code,o){
+  if(s.destroyed||s.writableEnded)return; let b=Buffer.from(JSON.stringify(o)); const h={'X-Content-Type-Options':'nosniff','Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'};
+  if(b.length>700&&/\bgzip\b/.test(q.headers['accept-encoding']||'')){b=zlib.gzipSync(b);h['Content-Encoding']='gzip'}
+  h['Content-Length']=b.length; s.writeHead(code,h); s.end(b);
+}
+const body=q=>new Promise((ok,no)=>{let n=0;const l=[];q.on('data',c=>{n+=c.length;if(n>12000){no(Object.assign(new Error('big'),{code:413}));q.destroy()}else l.push(c)});q.on('end',()=>{try{const o=JSON.parse(Buffer.concat(l).toString()||'{}');if(!o||typeof o!=='object')throw 0;ok(o)}catch(e){no(Object.assign(new Error('json'),{code:400}))}});q.on('error',no)});
+
+const present=(code,now)=>{const o=[0,0,0];for(const x of q.on.all(code))if(now-x.at<R.OFFLINE)o[x.seat]=1;return o};
+const touched=new Map(); setInterval(()=>touched.clear(),3600000).unref();
+
+/* هیچ درخواستی نگه داشته نمی‌شود: هاست اشتراکی با چند اتصالِ منتظر گیر می‌کند (آزمایش شد). گوشی هر w میلی‌ثانیه می‌پرسد */
+const pace=(r,now)=>r.phase==='lobby'?(r.startAt?700:1500):r.ev.length&&now-r.ev[r.ev.length-1].at<15000?1000:r.phase==='build'&&r.ready.some(Boolean)?1400:2000;
+function state(code,seat,tok,u,known){
+  const now=Date.now(); let h=q.head.get(code); if(!h)return [404,{e:'gone'}];
+  const last=touched.get(code+seat)||0; if(now-last>8000){touched.set(code+seat,now);q.seen.run(code,seat,now)}
+  if(h.due&&now>=h.due){edit(code,()=>({}));h=q.head.get(code)}
+  const r=JSON.parse(q.get.get(code).data), i=seatOf(r,tok); if(i<0)return [403,{e:'seat'}];
+  const on=present(code,now), k=h.v+'.'+on.join(''), w=pace(r,now);
+  return [200,k===known?{k,w,same:1,now}:{k,w,...R.view(r,i,now,{on,g:+u.g,n:+u.n,m:+u.m})}];
+}
+function poll(rq,s,u){
+  const code=u.get('c'),tok=(rq.headers.authorization||'').slice(7); if(!isCode(code)||!isTok(tok))return json(rq,s,400,{e:'bad'});
+  const row=q.get.get(code); if(!row)return json(rq,s,404,{e:'gone'});
+  const seat=seatOf(JSON.parse(row.data),tok); if(seat<0)return json(rq,s,403,{e:'seat'});
+  json(rq,s,...state(code,seat,tok,{g:u.get('g'),n:u.get('n'),m:u.get('m')},u.get('k')||''));
+}
+async function post(rq,s,p){
+  if(!/^application\/json/.test(rq.headers['content-type']||''))return json(rq,s,415,{e:'type'});
+  const ip=ipOf(rq), d=await body(rq);
+  if(p==='/g/create'||p==='/g/join'){
+    if(over('n'+ip,200))return json(rq,s,429,{e:'slow'});
+    const name=R.cleanName(d.name); if(!name)return json(rq,s,400,{e:'name'});
+    const tok=crypto.randomBytes(32).toString('base64url'), who={name,tok:hash(tok),want:d.look};
+    if(p==='/g/create'){
+      const now=Date.now(); q.old.run(now-2*864e5); q.oldSeen.run(now-2*864e5); if(q.n.get().n>5000)return json(rq,s,503,{e:'busy'});
+      const r=R.room(); R.sit(r,0,who); const code=newCode(); q.ins.run(code,0,now,JSON.stringify(r)); q.seen.run(code,0,now); return json(rq,s,200,{c:code,t:tok});
+    }
+    if(!isCode(d.c))return json(rq,s,404,{e:'gone'});
+    const o=edit(d.c,(r,now)=>{const i=r.phase==='lobby'?r.seats.indexOf(null):-1;if(i<0)return{e:'full'};R.sit(r,i,who);R.seated(r,now);return{ch:1,i}});
+    if(!o)return json(rq,s,404,{e:'gone'}); if(o.e)return json(rq,s,409,{e:o.e});
+    q.seen.run(d.c,o.i,Date.now()); return json(rq,s,200,{c:d.c,t:tok});
+  }
+  if(p==='/g/act'){
+    const tok=(rq.headers.authorization||'').slice(7); if(!isCode(d.c)||!isTok(tok))return json(rq,s,400,{e:'bad'});
+    if(over('a'+hash(tok),1500)||((d.k==='msg'||d.k==='emo')&&over('m'+hash(tok),150)))return json(rq,s,429,{e:'slow'});
+    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat'};const e=R.act(r,i,d.k,d.d,now);return e?{e,i}:{ch:1,i}});
+    if(!o)return json(rq,s,404,{e:'gone'}); if(o.e==='seat')return json(rq,s,403,{e:'seat'}); if(d.k==='leave'&&!o.e)return json(rq,s,200,{ok:1});
+    const [c,v]=state(d.c,o.i,tok,d.u||{},''); return json(rq,s,c,o.e?{...v,e:o.e}:{...v,ok:1});
+  }
+  json(rq,s,404,{e:'path'});
+}
+/* فایل‌ها یک بار خوانده و فشرده می‌شود */
+const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const files=new Map(), pub=path.join(__dirname,'public');
+(function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);if(e.isDirectory())walk(f);else{const b=fs.readFileSync(f),x=path.extname(f),t=TYPE[x];if(t)files.set('/'+path.relative(pub,f).split(path.sep).join('/'),{b,t,x,g:/html|js|css|svg|mani/.test(x)?zlib.gzipSync(b,{level:9}):null,tag:'"'+crypto.createHash('sha1').update(b).digest('base64url')+'"'})}}})(pub);
+const VER=crypto.createHash('sha1').update([...files].filter(([p])=>p!=='/sw.js').map(([p,f])=>p+f.tag).sort().join()).digest('hex').slice(0,12);
+{const f=files.get('/sw.js');if(f){f.b=Buffer.from(f.b.toString().replace('__VER__',VER));f.g=zlib.gzipSync(f.b,{level:9});f.tag='"'+VER+'"'}}
+function file(rq,s,p){
+  if(p==='/'||/^\/t\/[a-z2-9]{10}$/.test(p))p='/index.html'; const f=files.get(p); if(!f){s.writeHead(404,{...HEAD,'Content-Type':'text/plain'});return s.end('Not found')}
+  const h={...HEAD,'Content-Type':f.t,ETag:f.tag,Vary:'Accept-Encoding','Cache-Control':f.x==='.woff2'||f.x==='.png'?'public, max-age=31536000, immutable':'no-cache'};
+  if((rq.headers['if-none-match']||'').replace(/^W\//,'').replace(/-gzip"$/,'"')===f.tag){s.writeHead(304,h);return s.end()}
+  let b=f.b; if(f.g&&/\bgzip\b/.test(rq.headers['accept-encoding']||'')){b=f.g;h['Content-Encoding']='gzip'} h['Content-Length']=b.length; s.writeHead(200,h); s.end(rq.method==='HEAD'?undefined:b);
+}
+const server=http.createServer(async(rq,s)=>{
+  try{
+    const u=new URL(rq.url,'http://x'),p=u.pathname;
+    if(rq.method==='POST')return await post(rq,s,p);
+    if(rq.method!=='GET'&&rq.method!=='HEAD'){s.writeHead(405,HEAD);return s.end()}
+    if(p==='/g/s')return await poll(rq,s,u.searchParams);
+    if(p==='/g/ok'){s.writeHead(302,{...HEAD,Location:'/','Cache-Control':'no-store'});return s.end()}
+    if(p==='/g/health')return json(rq,s,200,{ok:1,pid:process.pid,up:Math.round(process.uptime()),mb:Math.round(process.memoryUsage().rss/1048576),node:process.version});
+    file(rq,s,p);
+  }catch(e){if(!e.code||e.code>599||typeof e.code!=='number')console.error(e);json(rq,s,typeof e.code==='number'?e.code:500,{e:'server'})}
+});
+server.keepAliveTimeout=65000;
+server.listen(process.env.PORT||3000,()=>console.log('ramji on',process.env.PORT||3000));
+for(const x of ['SIGTERM','SIGINT'])process.on(x,()=>{server.close();setTimeout(()=>process.exit(0),300).unref()});

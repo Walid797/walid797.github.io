@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>Ramji</title>
+<meta name="description" content="Ramji, a card game for three. Play friends with a table link, or the computer without internet.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04161c">
+<meta property="og:title" content="Ramji"><meta property="og:description" content="Three players, one table, first to 100"><meta property="og:image" content="https://ramji.hoshmand.net/i/512.png">
+<link rel="icon" href="/i/192.png" type="image/png"><link rel="apple-touch-icon" href="/i/180.png"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/app.css">
+<script src="/engine.js" defer></script><script src="/app.js" defer></script>
+</head>
+<body>
+<div id="air" aria-hidden="true"><i></i><i></i></div>
+<div id="view"><main id="stage"><div id="shaker">
+<div id="felt"></div>
+<div class="seat" id="s0"></div><div class="seat" id="s1"></div><div class="seat" id="s2"></div>
+<div id="msg" aria-live="polite"></div>
+<button id="open" aria-haspopup="dialog" data-t="scores"></button>
+<div id="list" role="dialog" aria-modal="true" aria-labelledby="lh" hidden><div id="sheet"><h2 id="lh" data-t="listT"></h2><p data-t="listP"></p><div class="ro hd"><span></span><span id="h0"></span><span id="h1"></span><span id="h2"></span></div><div id="rows"></div><div class="ro sum" id="sum"></div><footer><button id="shut" data-t="close"></button><button id="quit" data-t="quit"></button></footer></div></div>
+<div id="clock" role="timer" data-a="time" hidden></div>
+<div id="trays"></div>
+<div id="pts"></div>
+<button id="go" disabled></button>
+<button id="neg" hidden></button>
+<button class="ic" id="mic" style="left:14px" data-a="voice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<button class="ic" id="face" style="left:292px" data-a="emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c2 2.7 6 2.7 8 0M9 9.5v.1M15 9.5v.1"/></svg></button>
+<button class="ic" id="chat" style="left:350px" data-a="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg><span id="new" hidden></span></button>
+<div class="say" id="b1" hidden></div><div class="say" id="b2" hidden></div><div id="big" hidden></div><div id="coin" aria-live="polite" hidden></div>
+</div></main></div><div id="flash"></div>
+<section id="home">
+<div id="login" hidden><div class="fan3" aria-hidden="true"><span><b>5</b><i>♠︎</i></span><span class="red"><b>3</b><i>♥︎</i></span><span class="red"><b>2</b><i>♦︎</i></span></div><h1 data-t="name"></h1><p id="lead" data-t="lead"></p><form id="guest"><input id="gname" maxlength="14" autocomplete="nickname" data-p="yourName" data-a="yourName"><button class="gold" id="gbtn" data-t="hello"></button></form><small data-t="helloP"></small><button class="lang"></button></div>
+<div id="menu" hidden><div class="top"><img src="/i/192.png" width="92" height="92" alt=""><div><h1 data-t="name"></h1><p data-t="lead"></p></div></div>
+<div class="who"><span id="myface"></span><div><b id="myname"></b><small data-t="guestL"></small></div><button id="rename" data-t="rename"></button></div>
+<form id="nameform" hidden><input id="nname" maxlength="14" autocomplete="nickname" data-p="yourName" data-a="yourName"><button class="gold" data-t="save"></button></form>
+<button class="big gold" id="create"><b data-t="newT"></b><span data-t="newP"></span></button>
+<button class="big" id="solo"><b data-t="solo"></b><span data-t="soloP"></span></button><button class="alt" id="fresh" data-t="soloNew" hidden></button>
+<button class="alt" id="install" data-t="install" hidden></button><button class="lang"></button></div>
+<div id="lobby" hidden><h1 data-t="tableT"></h1><p data-t="lobbyP"></p><div id="tbl"><div id="seats"></div><b id="count" aria-live="polite"></b></div><button class="big gold" id="share"><b data-t="share"></b><span data-t="shareP"></span></button><bdi id="link" dir="ltr"></bdi><button class="alt" id="away" data-t="quit"></button><button class="lang"></button></div>
+<p id="note" role="status" hidden></p>
+</section>
+<div id="net" role="status" data-t="lost" hidden></div>
+<section class="pan" id="emo" role="dialog" data-a="emoji" hidden><header><h2 data-t="emojiFor"></h2><button class="x" data-t="close"></button></header><div id="who"></div><div id="faces"></div></section>
+<section class="pan" id="talk" role="dialog" data-a="msgs" hidden><header><h2 data-t="msgs"></h2><button class="x" data-t="close"></button></header><div id="msgs" aria-live="polite"></div><div id="fast"></div><form id="form"><input id="text" maxlength="120" autocomplete="off" data-p="write" data-a="write"><button data-t="send"></button></form></section>
+</body>
+</html>
