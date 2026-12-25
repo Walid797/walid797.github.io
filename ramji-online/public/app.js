@@ -12,8 +12,10 @@ const stale=()=>S&&cr&&S.rid>cr; /* دیگران به دور بعد رفته‌�
 /* ساعت سرور: هر پاسخ یک بازه می‌دهد که ساعت درست حتماً در آن است؛ نمونه‌ای که کم‌ترین معطلی را داشته بهترین است */
 let CK=null; const tell=(n,a,b)=>{const r=b-a;if(!(r>=0)||!Number.isFinite(n))return;if(!CK||r<=CK.r*1.1||skew<n-b-5||skew>n-a+5||b-CK.t>120000||b<CK.t){skew=Math.round(n-(a+b)/2);CK={r,t:b}}};
 /* خط زمانی مشترک: هر حرکت سر وقت سرور آغاز می‌شود، نه پس از پایان حرکت پیشین در این گوشی. پس گوشی کند یا دیررسیده جا نمی‌ماند؛ خودش را می‌رساند */
-const LEAD=500; let BT=0; const mark=x=>{BT=src.solo?now():x}, lag=()=>!BT||src.solo?0:Math.max(0,now()-BT);
-const beat=ms=>{if(stale()||src.solo&&calm)return wait(ms);BT=(src.solo?Math.max(BT,now()-250):BT)+ms;return new Promise(r=>setTimeout(r,Math.max(0,BT-now())))};
+const LEAD=900; let BT=0, RT=1, OWN=0; const mark=x=>{BT=src.solo?now():x;RT=1;OWN=0}, lag=()=>!BT||src.solo?0:Math.max(0,now()-BT);
+const beat=ms=>{if(stale()||src.solo&&calm)return wait(ms);if(src.solo){BT=Math.max(BT,now()-250)+ms;return new Promise(r=>setTimeout(r,Math.max(0,BT-now())))}
+  /* گوشی‌ای که خبر دیرتر به آن رسیده نمی‌پرد: همه حرکت‌ها را کمی تندتر، ولی روان و کامل نشان می‌دهد تا آرام به دیگران برسد */
+  const g=lag(), n=now(); BT+=ms; RT=g<=80?1:g>5000?.2:Math.max(.5,1-g/2000); OWN=Math.max(BT,(n-OWN<400?OWN:n)+ms*RT); return new Promise(r=>setTimeout(r,Math.max(0,OWN-n)))};
 const wait=ms=>new Promise(r=>setTimeout(r,stale()?0:calm?Math.min(ms,ms>900?ms:60):ms));
 const SU=['♠','♥','♣','♦'], RK={11:'J',12:'Q',13:'K',14:'A'}, NAMES=['','',''];
 /* ===== زبان‌ها: پیش‌فرض انگلیسی. همه نوشته‌های بازی فقط همین‌جاست ===== */
@@ -104,8 +106,8 @@ Object.assign(T.en,{secL:'From levels',secS:'Special, with coins',shop:'Shop',mG
  today:'Today’s missions',tW:'This week',tM:'30-day challenge',tS:'Days in a row',capS:(a,b)=>`Coins today: ${money(a)} of ${money(b)}`,qgm:n=>`Finish ${n} online game${n>1?'s':''}`,qwn:n=>`Win ${n} online game${n>1?'s':''}`,qhm:n=>n>1?`Make ${n} hammers`:'Make a hammer',qst:n=>`Play ${n} days in a row`,forD:(g,s,n)=>`${s} ${g.toLowerCase()}, ${n} days`,howC:'Coins come only from online games with at least two people: 50 for a win, 20 for second, 10 for third. They can never be bought with money.',ends:x=>`ends in ${x}`,dH:(d,h)=>d?`${d} day${d>1?'s':''}`:h?`${h} hour${h>1?'s':''}`:'less than an hour',lnC:'Coins',lnQ:'Missions',capF:'You reached today’s coin limit.',wonG:(g,s,n)=>`Challenge won: ${s} ${g.toLowerCase()} for ${n} days`,misL:(a,b)=>`Today’s missions: ${a} of ${b}`,frW:'This week',frA:'All time',weekP:'Starts again every Saturday'});
 Object.assign(T.fa,{secL:'با لیول',secS:'ویژه، با سکه',shop:'فروشگاه',mGifts:'جایزه‌ها و فروشگاه',mQuest:'ماموریت‌ها',SPN:['گلاب','مروارید','یاقوت بنفش','زمرد سیاه','الماس','طاووس'],coins:n=>`${money(n)} سکه`,forever:'برای همیشه',days:n=>`${fa(n)} روز`,left:x=>`${x} مانده`,sure:'برای خرید دوباره بزنید',poor:n=>`${money(n)} سکه دیگر لازم است`,bought:'از شما شد و همین حالا استفاده می‌شود.',stale:'سکه شما همین حالا تغییر کرد. ببینید و دوباره بزنید.',rentS:x=>`${x} دیگر از شماست`,mineS:'برای همیشه از شماست',
  today:'ماموریت‌های امروز',tW:'چالش هفته',tM:'چالش ۳۰ روزه',tS:'روزهای پشت سر هم',capS:(a,b)=>`سکه امروز: ${money(a)} از ${money(b)}`,qgm:n=>`${fa(n)} بازی آنلاین را تمام کنید`,qwn:n=>n>1?`${fa(n)} بازی آنلاین ببرید`:'یک بازی آنلاین ببرید',qhm:n=>n>1?`${fa(n)} چکش بزنید`:'یک چکش بزنید',qst:n=>`${fa(n)} روز پشت سر هم بازی کنید`,forD:(g,s,n)=>`${g} ${s}، ${fa(n)} روز`,howC:'سکه فقط از بازی آنلاین با دست‌کم دو آدم می‌آید: برد ۵۰، مقام دوم ۲۰، مقام سوم ۱۰. سکه هیچ‌وقت با پول خریده نمی‌شود.',ends:x=>`${x} تا پایان`,dH:(d,h)=>d?`${fa(d)} روز`:h?`${fa(h)} ساعت`:'کمتر از یک ساعت',lnC:'سکه',lnQ:'ماموریت‌ها',capF:'به سقف سکه امروز رسیدید.',wonG:(g,s,n)=>`چالش را بردید: ${g} ${s} برای ${fa(n)} روز`,misL:(a,b)=>`ماموریت‌های امروز: ${fa(a)} از ${fa(b)}`,frW:'این هفته',frA:'همه وقت',weekP:'هر شنبه از نو آغاز می‌شود'});
-Object.assign(T.en,{seatT:'Table',watch:'Watch',watching:'Watching',openW:'Friends may watch',openP:'Friends of the players, up to five. They never see hidden cards.',mixW:'Everyone talks together',mixP:'Off: watchers talk only among themselves.',noW:'Nobody is watching',crowdT:n=>`Watching: ${n}`,seatHim:'Give a seat',seatOff:'Cancel seat',seatNo:'No free seat',nextSit:'Sits down next round',micY:'Allow voice',micN:'Stop voice',kickB:'Send out',muteB:n=>`Mute ${n} for me`,unmuteB:n=>`Unmute ${n}`,giveB:n=>`Make ${n} the leader`,giveS:n=>`Asked ${n}. The answer comes within 30 seconds.`,giveQ:n=>`${n} wants to make you the leader of the table.`,leadIs:n=>`${n} leads the table.`,leadMe:'You lead the table now.',leader:'Leader',askSeat:'I want to play',askMic:'Let me talk',askS:'Sent to the leader.',askW:'Please wait a little before asking again.',askF:'There is no free seat now.',qSeat:n=>`${n} wants to play.`,qMic:n=>`${n} wants to talk.`,micOk:'You may talk now. Tap the microphone.',micOffd:'The leader closed your voice.',micAsk:'The leader has to allow your voice. Tap again to ask.',sitSoon:'You take a seat when the next round starts.',come:n=>`${n} is watching.`,goneW:n=>`${n} stopped watching.`,free:n=>`${n}’s seat is free. Tap the eye to seat a watcher.`,kicked:'The leader ended your watching.',closed:'This table is closed for watching.',crowd:'Five people are already watching.',faded:'The connection was lost, so watching ended.',outW:'Stop watching',backT:'Your last table',backS:'The game is still going',backB:'Return',yesB:'Yes',noB:'No'});
-Object.assign(T.fa,{seatT:'میز',watch:'تماشا',watching:'در حال تماشا',openW:'دوستان تماشا کنند',openP:'دوستان بازیکن‌ها، تا پنج نفر. کارت پنهان را نمی‌بینند.',mixW:'همه با هم گپ بزنند',mixP:'خاموش: تماشاچی‌ها فقط میان خود گپ می‌زنند.',noW:'هنوز کسی تماشا نمی‌کند',crowdT:n=>`تماشاچی‌ها: ${fa(n)}`,seatHim:'بنشیند',seatOff:'لغو نشستن',seatNo:'جای خالی نیست',nextSit:'از دور بعد می‌نشیند',micY:'اجازه صدا',micN:'بستن صدا',kickB:'بیرون کردن',muteB:n=>`صدای ${n} را نشنوم`,unmuteB:n=>`صدای ${n} را بشنوم`,giveB:n=>`لیدری را به ${n} بدهید`,giveS:n=>`از ${n} پرسیده شد. تا ۳۰ ثانیه جواب می‌آید.`,giveQ:n=>`${n} می‌خواهد لیدری میز را به شما بدهد.`,leadIs:n=>`لیدر میز اکنون ${n} است.`,leadMe:'اکنون شما لیدر میز هستید.',leader:'لیدر',askSeat:'می‌خواهم بازی کنم',askMic:'می‌خواهم گپ بزنم',askS:'به لیدر فرستاده شد.',askW:'کمی صبر کنید و بعد دوباره بپرسید.',askF:'اکنون جای خالی نیست.',qSeat:n=>`${n} می‌خواهد بازی کند.`,qMic:n=>`${n} می‌خواهد گپ بزند.`,micOk:'اجازه صدا دارید. میکروفون را بزنید.',micOffd:'لیدر صدای شما را بست.',micAsk:'لیدر باید اجازه صدا بدهد. برای درخواست دوباره بزنید.',sitSoon:'با آغاز دور بعد سر میز می‌نشینید.',come:n=>`${n} تماشا می‌کند.`,goneW:n=>`${n} از تماشا رفت.`,free:n=>`جای ${n} خالی شد. با دکمه چشم، یک تماشاچی را بنشانید.`,kicked:'لیدر تماشای شما را پایان داد.',closed:'تماشای این میز بسته است.',crowd:'پنج نفر این میز را تماشا می‌کنند و جا نیست.',faded:'انترنت قطع شد و تماشا پایان یافت.',outW:'پایان تماشا',backT:'میز قبلی شما',backS:'بازی هنوز ادامه دارد',backB:'برگشت',yesB:'بله',noB:'نه'});
+Object.assign(T.en,{seatT:'Table',watch:'Watch',watching:'Watching',openW:'Friends may watch',openP:'Friends of the players, up to five. They never see hidden cards.',mixW:'Everyone talks together',mixP:'Off: watchers talk only among themselves.',noW:'Nobody is watching',crowdT:n=>`Watching: ${n}`,seatHim:'Give a seat',seatOff:'Cancel seat',seatNo:'No free seat',nextSit:'Sits down next round',micY:'Allow voice',micN:'Stop voice',kickB:'Send out',muteB:n=>`Mute ${n} for me`,unmuteB:n=>`Unmute ${n}`,giveB:n=>`Make ${n} the leader`,giveS:n=>`Asked ${n}. The answer comes within 30 seconds.`,giveQ:n=>`${n} wants to make you the leader of the table.`,leadIs:n=>`${n} leads the table.`,leadMe:'You lead the table now.',leader:'Leader',askSeat:'I want to play',askMic:'Let me talk',askS:'Sent to the leader.',askW:'Please wait a little before asking again.',askF:'There is no free seat now.',qSeat:n=>`${n} wants to play.`,qMic:n=>`${n} wants to talk.`,micOk:'You may talk now. Tap the microphone.',micOffd:'The leader closed your voice.',micAsk:'The leader has to allow your voice. Tap again to ask.',sitSoon:'You take a seat when the next round starts.',come:n=>`${n} is watching.`,goneW:n=>`${n} stopped watching.`,free:n=>`${n}’s seat is free. Tap the eye to seat a watcher.`,kicked:'The leader ended your watching.',closed:'This table is closed for watching.',crowd:'Five people are already watching.',faded:'The connection was lost, so watching ended.',outW:'Stop watching',yesB:'Yes',noB:'No'});
+Object.assign(T.fa,{seatT:'میز',watch:'تماشا',watching:'در حال تماشا',openW:'دوستان تماشا کنند',openP:'دوستان بازیکن‌ها، تا پنج نفر. کارت پنهان را نمی‌بینند.',mixW:'همه با هم گپ بزنند',mixP:'خاموش: تماشاچی‌ها فقط میان خود گپ می‌زنند.',noW:'هنوز کسی تماشا نمی‌کند',crowdT:n=>`تماشاچی‌ها: ${fa(n)}`,seatHim:'بنشیند',seatOff:'لغو نشستن',seatNo:'جای خالی نیست',nextSit:'از دور بعد می‌نشیند',micY:'اجازه صدا',micN:'بستن صدا',kickB:'بیرون کردن',muteB:n=>`صدای ${n} را نشنوم`,unmuteB:n=>`صدای ${n} را بشنوم`,giveB:n=>`لیدری را به ${n} بدهید`,giveS:n=>`از ${n} پرسیده شد. تا ۳۰ ثانیه جواب می‌آید.`,giveQ:n=>`${n} می‌خواهد لیدری میز را به شما بدهد.`,leadIs:n=>`لیدر میز اکنون ${n} است.`,leadMe:'اکنون شما لیدر میز هستید.',leader:'لیدر',askSeat:'می‌خواهم بازی کنم',askMic:'می‌خواهم گپ بزنم',askS:'به لیدر فرستاده شد.',askW:'کمی صبر کنید و بعد دوباره بپرسید.',askF:'اکنون جای خالی نیست.',qSeat:n=>`${n} می‌خواهد بازی کند.`,qMic:n=>`${n} می‌خواهد گپ بزند.`,micOk:'اجازه صدا دارید. میکروفون را بزنید.',micOffd:'لیدر صدای شما را بست.',micAsk:'لیدر باید اجازه صدا بدهد. برای درخواست دوباره بزنید.',sitSoon:'با آغاز دور بعد سر میز می‌نشینید.',come:n=>`${n} تماشا می‌کند.`,goneW:n=>`${n} از تماشا رفت.`,free:n=>`جای ${n} خالی شد. با دکمه چشم، یک تماشاچی را بنشانید.`,kicked:'لیدر تماشای شما را پایان داد.',closed:'تماشای این میز بسته است.',crowd:'پنج نفر این میز را تماشا می‌کنند و جا نیست.',faded:'انترنت قطع شد و تماشا پایان یافت.',outW:'پایان تماشا',yesB:'بله',noB:'نه'});
 const ORD=['اول','دوم','سوم','چهارم','پنجم'];
 let lang=LS.get('ramji-lang')==='fa'?'fa':'en';
 const SEATK=new Set(['dealing','fieldTo','fourP','minusP','hammerP','minusT','opens','gets','tie','won']);
@@ -125,11 +127,11 @@ for(let s=0;s<4;s++)for(let r=2;r<15;r++){
   $('shaker').append(el); cards.push({s,r,el});
 }
 function put(c,x,y,o={}){
-  const {k=1,a=0,z=10,ms=380,up=false,late=0}=o, d=calm?0:lag()>450?Math.min(ms,110):ms;
+  const {k=1,a=0,z=10,ms=380,up=false,late:l0=0,fl=0}=o, d=calm?0:ms*RT, late=l0*RT, lite=document.body.classList.contains('lite');
   c.el.style.transition=`transform ${d}ms cubic-bezier(.22,.8,.3,1) ${calm?0:late}ms`;
-  c.el.style.zIndex=z; c.el.classList.toggle('up',up);
+  c.el.style.zIndex=z; if(up!==c.el.classList.contains('up')){const F=calm||!ms?0:300*RT,w=calm?0:fl*RT;c.el.style.setProperty('--fl',w+F/2+'ms');c.el.classList.toggle('up',up);if(F)c.el.firstChild.animate([{transform:'scaleX(1)'},{transform:'scaleX(.03)',offset:.5},{transform:'scaleX(1)'}],{duration:F,delay:w,easing:'ease-in-out'})}
   c.el.style.transform=`translate(${x}px,${y}px) rotate(${a}deg) scale(${k})`;
-  if(d>300&&c.x!==undefined&&Math.hypot(x-c.x,y-c.y)>70)c.el.firstChild.animate([{scale:1},{scale:1.2,offset:.35},{scale:1}],{duration:d,delay:late,easing:'ease-out'}); /* در راه کمی بلند می‌شود */
+  if(d>300&&!lite&&c.x!==undefined&&Math.hypot(x-c.x,y-c.y)>70)c.el.firstChild.animate([{scale:1},{scale:1.2,offset:.35},{scale:1}],{duration:d,delay:late,easing:'ease-out'}); /* در راه کمی بلند می‌شود */
   c.x=x; c.y=y; c.k=k; c.a=a; c.z=z;
 }
 
@@ -139,7 +141,7 @@ const pic1=(n,p,f)=>`<span class="av${p?' ph':''}${f?' fr1 f'+f:''}"><img src="/
 const face=(look,pic,f)=>pic1((look>=0&&look<R.LOOKS?look:0)+1,pic,f), avatar=s=>s.bot?pic1(s.bot===2?14:13):face(s.look,s.pic,s.fr), framed=s=>s.bot?pic1(s.bot===2?14:13,'',s.bot):face(s.look,s.pic,s.fr||1), nameOf=s=>s.bot?t('bot',s.bot):s.name;
 const mood=(i,m)=>{const e=$('s'+i);e.classList.remove('joy','sad','act');void e.offsetWidth;e.classList.add(m)};
 function burst(x,y,n=16,pow=1,cols=['#ecd8b4','#ff6a55','#fff']){
-  if(calm)return; for(let i=0;i<n;i++){
+  if(calm)return; if(document.body.classList.contains('lite'))n=Math.ceil(n/3); for(let i=0;i<n;i++){
     const e=document.createElement('div'),a=Math.random()*7,d=(50+Math.random()*95)*pow,u=x+Math.cos(a)*d,v=y+Math.sin(a)*d; e.className='spark'+(i%3?'':' bar'); e.style.background=cols[i%cols.length]; $('shaker').append(e);
     e.animate([{transform:`translate(${x}px,${y}px) scale(.3)`,opacity:1},{transform:`translate(${u}px,${v}px) rotate(${a*90}deg) scale(1)`,opacity:1,offset:.55,easing:'ease-in'},{transform:`translate(${u}px,${v+70*pow}px) rotate(${a*200}deg) scale(.4)`,opacity:0}],{duration:900+Math.random()*600,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=()=>e.remove();
   }
@@ -184,7 +186,7 @@ const pile=(l,x,y,o={})=>l.forEach((c,i)=>put(c,x-i*.12,y-i*.22,{z:20+i,...o,lat
 /* صدای کارت‌ها: خاموش و روشن در گوشی می‌ماند. پیش از نخستین لمس، گوشی اجازه پخش نمی‌دهد */
 let quiet0=!!LS.get('ramji-mute'), bus=null;
 function sfx(name,late=0,n=0){
-  if(quiet0||!AC||AC.state!=='running'||document.hidden||stale()||lag()>450)return;
+  if(quiet0||!AC||AC.state!=='running'||document.hidden||stale()||lag()>2000)return;
   try{if(!bus){const z=AC.createDynamicsCompressor();bus=AC.createGain();bus.gain.value=.8;bus.connect(z);z.connect(AC.destination)}RamjiSfx.play(AC,bus,name,AC.currentTime+.005+late,n)}catch(e){}
 }
 const sndUi=()=>{$('snd').classList.toggle('off',quiet0);$('snd').setAttribute('aria-pressed',String(!quiet0))};
@@ -198,8 +200,7 @@ addEventListener('resize',()=>{fit();fitTop()}); fit();
 async function mix(deck){
   say('',''); const ribbon=(l,up,o)=>l.forEach((c,i)=>{const t=i/51-.5;put(c,CX+t*318,CY+Math.sin(t*6.28)*34,{z:20+i,a:Math.cos(t*6.28)*9+3,k:.82,up,...o(i)})});
   if(round%2){ /* فیته: دسته به ترتیب پهن می‌شود، موج‌وار رو و پشت می‌شود، بعد گد می‌شود */
-    ribbon(cards,false,i=>({ms:460,late:i*7})); sfx('spread'); await beat(880); ribbon(cards,true,i=>({ms:200,late:0}));
-    cards.forEach((c,i)=>c.el.firstChild.style.transitionDelay=`${calm?0:i*9}ms`); sfx('spread',.12); await beat(1000); ribbon(cards,false,i=>({ms:200})); await beat(850); cards.forEach(c=>c.el.firstChild.style.transitionDelay='');
+    ribbon(cards,false,i=>({ms:460,late:i*7})); sfx('spread'); await beat(880); ribbon(cards,true,i=>({ms:200,late:0,fl:i*9})); sfx('spread',.12); await beat(1000); ribbon(cards,false,i=>({ms:200,fl:i*9})); await beat(850);
   }
   pile(deck,CX,CY,{ms:420,gap:6}); sfx('spread',.1); await beat(780);
   for(let t=0;t<2;t++){
@@ -384,7 +385,7 @@ const api=async(path,o)=>{
 const ENDS=['seat','out','kicked','closed','faded'];
 function online(c,tok){
   let k='',timer=0,fails=0,busy=false,stop=false,again=false,poke1=false; const H={authorization:'Bearer '+tok};
-  const kick=e=>{stop=true;if(e==='out'&&S)LS.set('ramji-back',{c,at:Date.now()});LS.del('ramji-table');LS.set('ramji-say',e);location.replace('/')};
+  const kick=e=>{stop=true;LS.del('ramji-table');LS.set('ramji-say',e);location.replace('/')};
   const poll=async()=>{
     if(stop||busy)return; clearTimeout(timer); busy=true; const poked=poke1; poke1=false; let w=2000;
     try{
@@ -422,8 +423,11 @@ function solo(again){
   return {id:'solo',solo:true,start(){skew=0;push();run()},stop(){clearTimeout(timer)},quit(){dead=true;clearTimeout(timer);LS.del('ramji-solo')},async act(a,d){const e=R.act(r,0,a,d,Date.now());if(!e){push();run()}return e}};
 }
 function quitTable(x){if(x)LS.set('ramji-left',[...(LS.get('ramji-left')||[]).slice(-4),x]);LS.del('ramji-table')}
-async function leave(){micOff(true);if(src.near){src.quit();await wait(350);return location.replace('/')}if(!src.solo){const x=LS.get('ramji-table');if(S&&!WATCH&&S.phase!=='lobby'&&S.seats.some((s,i)=>i!==S.you&&s&&!s.bot))LS.set('ramji-back',{c:src.id,at:Date.now()});if(await src.act('leave',{},2)==='net')quitTable(x);LS.del('ramji-table')}else src.quit();src.stop();location.replace('/')}
+async function leave(){micOff(true);if(src.near){src.quit();await wait(350);return location.replace('/')}if(!src.solo){const x=LS.get('ramji-table');if(await src.act('leave',{},2)==='net')quitTable(x);LS.del('ramji-table')}else src.quit();src.stop();location.replace('/')}
 
+/* گوشی ضعیف: اگر هنگام بر زدن قاب‌ها دیر می‌رسد، زینت‌های سنگین برای یک هفته خاموش می‌شود. حرکت‌ها همان است */
+const frames=()=>{let n=0,bad=0,p=0,on=true;const f=x=>{if(p){n++;if(x-p>34)bad++}p=x;if(on)requestAnimationFrame(f)};requestAnimationFrame(f);return()=>{on=false;if(n>40&&bad/n>.2&&!document.hidden){LS.set('ramji-lite',Date.now());document.body.classList.add('lite')}}};
+if(Date.now()-(LS.get('ramji-lite')||0)<6048e5)document.body.classList.add('lite');
 /* ---------- یک دور ---------- */
 const THEM=()=>WATCH?[0,1,2]:[1,2]; /* کسانی که کارت‌شان را نمی‌بینم */
 let D;
@@ -465,7 +469,7 @@ async function play(){
     if(done){pile(D.deck,CX,CY,{k:.7,ms:0});const x=S.res,p=loc(x.p<0?0:x.p);return finish(x.k==='minus'?t('minusP',p):x.k==='four'?t('fourP',p):x.k==='hammer'?t('hammerP',p):'',x.k==='minus'?t('minusT',p,x.m):'')}
     [1,2].forEach(p=>slot(D.all[p],p)); slot(mine([...D.all[0]]),0); await wait(250);
   }else{
-    button(t('shuffling'),false); mark(r.at+LEAD); await beat(0); await mix(D.deck);
+    button(t('shuffling'),false); mark(r.at+LEAD); pile(D.deck,CX,CY,{k:.82,ms:460}); document.body.classList.add('moving'); const film=frames(); await beat(0); await mix(D.deck); film();
     button(t('dealing',dealer),false); state(dealer,t('dealer'),'lead');
     pile(D.deck.slice(1).reverse(),CX-50,CY,{ms:350}); put(D.field,CX+36,CY,{z:90,up:true,ms:450}); sfx('slide'); sfx('flip',.2);
     say(t('field')); await beat(1000);
@@ -480,7 +484,7 @@ async function play(){
     [q,D.field].forEach(c=>c.el.classList.remove('win'));
     slot(o?D.all[o]:mine([...D.all[0]]),o); await beat(500);
   }
-  if(!live())return;
+  document.body.classList.remove('moving'); if(!live())return;
   if(r.four){
     const four=loc(r.four.p), F=r.four.c.map(i=>cards[i]); button(t('four'),false); say('');
     for(const [i,c] of F.entries()){c.el.classList.add('win');put(c,CX+(i-1.5)*78,CY,{z:320+i,up:true,k:1.1,ms:380});sfx('flip',.1);await beat(300);burst(CX+(i-1.5)*78,CY,7,.6)}
@@ -516,7 +520,7 @@ async function play(){
     pile(D.deck,CX,CY,{k:.7,ms:420}); return finish(t('minusP',p),t('minusT',p,res.m));
   }
   const H=mapped(res.h).map(h=>h.map(l=>l.map(i=>cards[i]))), X=mapped(res.x).map(l=>l.map(i=>cards[i]));
-  mark(S.showAt);
+  mark(S.showAt+LEAD-400);
   if(!packed[0]){D.pl[0]={hands:H[0],extra:X[0]};laid(0)} await beat(420);
   /* حالا کارت واقعی دیگران رسید: بی‌صدا جای کارت‌های پشت‌رو می‌نشیند */
   const geo=THEM().flatMap(p=>{const l=[...D.pl[p].hands.flat(),...D.pl[p].extra];return [...H[p].flat(),...X[p]].map((c,i)=>{const q=l[i];return [c,q.x,q.y,{k:q.k,a:q.a,z:q.z,ms:0}]})}); geo.forEach(g=>put(...g));
@@ -852,8 +856,7 @@ function paint(){
   [0,1].forEach(k=>{const x=near.find(f=>f.id===picks[k]);html($('p'+(k+1)),x?`<button data-pickf="${x.id}">${face(x.look,x.pic,x.fr)}</button><span></span>`:`<button class="plus" data-seat="1" aria-label="${t('seatE')}">${ico('plus')}</button><span></span>`);$('p'+(k+1)).lastChild.textContent=x?R.cleanName(x.name):t('seatE')});
   $('create').firstChild.textContent=t(picks.length?'newN':'newT'); $('create').lastChild.textContent=t('newP');
   $('onl').hidden=!near.length; html($('onlr'),near.map(x=>`<button data-pickf="${x.id}" aria-pressed="${picks.includes(x.id)}"><span class="fp">${face(x.look,x.pic)}<i class="dot on"></i></span>${R.cleanName(x.name)}</button>`).join(''));
-  const bk=LS.get('ramji-back'); if(bk&&Date.now()-bk.at>900000)LS.del('ramji-back');
-  html($('invs'),(bk&&Date.now()-bk.at<900000?row({look:me.look,pic:u&&u.pic,name:t('backT'),plain:1},t('backS'),`<button class="pill gold" data-rejoin="${bk.c}">${t('backB')}</button>`):'')+(u?u.inv.map(x=>row(x,t('aInv'),`<button class="pill gold" data-join="${x.c}" data-f="${x.id}">${t('aJoin')}</button>`)).join(''):''));
+  html($('invs'),(u?u.inv.map(x=>row(x,t('aInv'),`<button class="pill gold" data-join="${x.c}" data-f="${x.id}">${t('aJoin')}</button>`)).join(''):''));
   {const q=u&&u.q,m=$('mis');const fresh=!LS.get('ramji-learn')&&(!u||!u.gm)&&!pcs().gm; m.hidden=!q&&!fresh; m.dataset.go=fresh?'learn':'quest'; if(fresh)html(m,`<i>${ico('book')}</i><b>${t('learnS')}</b><i>${ico('fwd')}</i>`); else if(q){const n=q.d.filter(x=>x.n>=x.of).length;html(m,`<i>${ico('flag')}</i><b>${t('misL',n,q.d.length)}</b><span class="pips">${q.d.map(x=>`<u class="${x.n>=x.of?'on':''}"></u>`).join('')}</span><i>${ico('fwd')}</i>`)}}
   fitTop(); const nb=$('nav').querySelector('b'); nb.hidden=!(u&&u.reqs.length); if(u)nb.textContent=fa(u.reqs.length);
   /* من */
@@ -1059,7 +1062,7 @@ document.addEventListener('click',async e=>{
   if(d.pickf){picks=picks.includes(d.pickf)?picks.filter(x=>x!==d.pickf):[...picks.slice(-1),d.pickf];return paint()}
   if(d.rep){const x=ACC.u.friends.find(f=>f.id===d.rep);return x&&openRep(x.id,x.name)} if(d.ublk){b.disabled=true;await acc('unblock',{id:d.ublk});return blk()} if(d.j){b.disabled=true;return reps({i:+d.i,x:d.j})}
   if(d.call){picks=[d.call];return open1()}
-  if(d.watch)return enter('/g/watch',{id:d.watch}); if(d.rejoin){LS.del('ramji-back');return enter('/g/join',{c:d.rejoin})}
+  if(d.watch)return enter('/g/watch',{id:d.watch});
   if(d.join){acc('uninv',{id:d.f});return enter('/g/join',{c:d.join})}
   if(d.add){b.disabled=true;const r=await acc('add',{x:d.add});asked(r);if(r==='err')b.disabled=false;else b.textContent=t(r==='friends'||r==='already'?'aFr':'aSent2b');return}
   if(d.yes){b.disabled=true;return acc('yes',{id:d.yes})} if(d.no){b.disabled=true;return acc('no',{id:d.no})}
@@ -1106,6 +1109,7 @@ async function sit(x){
   document.body.classList.add('play'); $('home').classList.add('bye'); setTimeout(()=>$('home').hidden=true,calm?0:600); [0,1,2].forEach(p=>KEYS[p]=''); people(null);
   for(;;){const id=S.rid;await play();await until(()=>S.rid!==id)}
 }
+LS.del('ramji-back'); /* کسی که خودش از میز رفته، دیگر پیشنهاد بازگشت نمی‌بیند */
 let going=false;
 async function enter(path,body){ /* میز نو یا نشستن سر میز دوست */
   if(going)return; going=true; const old=src; if(old){old.stop();src=null}
@@ -1410,7 +1414,7 @@ else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEA
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.8', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.8.1', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator){

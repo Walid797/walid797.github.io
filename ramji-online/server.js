@@ -126,7 +126,8 @@ async function post(rq,s,p){
       /* همان نام با مرورگر یا گوشی دیگر، وقتی جای قبلی‌اش قطع است: به جای خودش برمی‌گردد */
       const on=present(d.c,now), same=r.seats.findIndex((s,j)=>s&&s.tok&&(s.uid?acc&&s.uid===acc.id:!on[j]&&s.name.toLowerCase()===name.toLowerCase())); if(same>=0){r.seats[same].tok=who.tok;delete r.seats[same].bot;if(acc)Object.assign(r.seats[same],A.seat(acc),{look:acc.look,name});return{ch:1,i:same}}
       if(acc&&A.shut(acc.id,r))return{e:'full'};
-      if(r.phase!=='lobby'){ /* کسی که از همین بازی رفته بود: تا پایان این دور تماشا می‌کند و دور بعد سر جای خودش است */
+      if(r.phase!=='lobby'){ /* کسی که از همین بازی رفته بود: اگر با لینک یا دعوت دوباره بیاید، با حساب خودش همان لحظه سر جایش است. مهمان تا دور بعد تماشا می‌کند */
+        const b=r.seats.findIndex((x,j)=>R.freeSeat(r,j)&&x.was&&acc&&x.was.uid===acc.id); if(b>=0){R.retake(r,b,who);return{ch:1,i:b}}
         const m=(r.sp||[]).find(x=>acc&&x.uid===acc.id), j=r.seats.findIndex((x,j)=>R.freeSeat(r,j)&&x.was&&(x.was.uid?acc&&x.was.uid===acc.id:!acc&&x.was.name===name)); if(j>=0||m){if(m){m.tok=who.tok;if(j>=0){r.sp.forEach(x=>{if(x.to===j)delete x.to});m.to=j}return{ch:1,i:m.n}}const n=R.watchIn(r,who,j,now,j);return n<0?{e:'full'}:{ch:1,i:n}}}
       const i=r.phase==='lobby'?r.seats.indexOf(null):-1;if(i<0)return{e:'full'};R.sit(r,i,who);R.seated(r,now);return{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e)return json(rq,s,409,{e:o.e});
