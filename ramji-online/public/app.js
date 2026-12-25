@@ -5,6 +5,7 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* S آخرین وضعیت میز از سرور (یا از موتور داخل گوشی). شماره محلی ۰ همیشه خود من است */
 let AC=null; /* پخش‌کننده صدا، با نخستین لمس ساخته می‌شود */
+let WATCH=0; /* شماره تماشاچی، اگر خودم فقط تماشا می‌کنم */
 let S=null, skew=0, cr=0, src=null, me=LS.get('ramji-me');
 const now=()=>Date.now()+skew, loc=i=>(i-S.you+3)%3, srv=p=>(p+S.you)%3, mapped=l=>[0,1,2].map(p=>l[srv(p)]);
 const stale=()=>S&&cr&&S.rid>cr; /* دیگران به دور بعد رفته‌اند: حرکت‌های مانده بدون معطلی تمام می‌شود */
@@ -65,9 +66,12 @@ Object.assign(T.en,{lG:'Sign in with Google',lM:'Play as a guest',lWhy:'With Goo
 Object.assign(T.fa,{lG:'ورود با گوگل',lM:'ورود به عنوان مهمان',lWhy:'با گوگل، دوستان و شناسه خود را دارید.',guestN:n=>`مهمان ${fa(n)}`,nGame:'بازی',nMe:'من',onlH:'چه کسی آنلاین است؟',onlP:'بزنید تا بنشیند',fLink:'لینک دوستی',fFindP:'شناسه دوست',fMine:'شناسه من',mFace:'تغییر چهره',mGifts:'جایزه‌ها',mLang:'زبان',mGoog:'حساب گوگل',mGoogOn:'وصل است',mInst:'نصب برنامه در گوشی',mInstB:'نصب',gOut:'خروج از مهمان',seatE:'جای خالی',newN:'باز کردن و دعوت',pcB:'با کامپیوتر',pcGo:'ادامه بازی',
  LVN:['جوری','فلاش','وند','رامجی','روغن رامجی','افریل'],TIT:['تازه‌کار','بازیکن','ماهر','استاد','قهرمان','افسانه'],lvN:n=>`لیول ${fa(n)}`,pt:n=>`${fa(n)} پوینت`,toGo:(n,x)=>`${fa(n)} پوینت تا ${x}`,topLv:'به بالاترین لیول رسیدید',lvFrom:n=>`از ${fa(n)} پوینت`,here:'شما اینجا',tLv:'لیول‌ها',tFr:'دوستان',tPc:'با کامپیوتر',nG:'بازی',nW:'برد',nP:'درصد برد',nH:'چکش',pcPt:'پوینت کامپیوتر',pcWhy:'فقط خود شما می‌بینید. لیول را بالا نمی‌برد.',noFrB:'پوینت دوستان شما اینجا می‌آید.',
  gT:{fr:'قالب',ch:'چوکی',tb:'میز',bk:'کارت',ti:'عنوان'},use:'استفاده از این',used:'در حال استفاده',shopS:'ویژه',shopT:'به زودی در فروشگاه سکه',SPN:['گلاب','مروارید','یاقوت بنفش','زمرد سیاه'],lockT:n=>`در لیول ${fa(n)} باز می‌شود`,inv1:'دعوت به میز',un1:'حذف از دوستان',un2:'برای حذف دوباره بزنید',wins:(n,m)=>m?`${n} بردند!`:`${n} برد!`,winMe:'شما بردید!',score:n=>`امتیاز بازی ${fa(n)}`,plusP:n=>`${fa(n)}+ پوینت`,noP:'بدون پوینت',lnW:'برد بازی',lnS:'مقام دوم',lnH:'چکش',lnF:'چهاروالی',newLv:n=>`لیول نو: ${fa(n)}`,gotG:'جایزه‌های نو',wMenu:'منو',wGuest:'برای گرفتن پوینت و لیول، با گوگل وارد شوید.',wAlone:'برای پوینت، دست‌کم دو آدم باید سر میز باشند.',wPc:'پوینت کامپیوتر',offH:'آفلاین',onH:'آنلاین'});
+Object.assign(T.en,{seatT:'Table',watch:'Watch',watching:'Watching',openW:'Friends may watch',openP:'Friends of the players, up to five. They never see hidden cards.',mixW:'Everyone talks together',mixP:'Off: watchers talk only among themselves.',noW:'Nobody is watching',crowdT:n=>`Watching: ${n}`,seatHim:'Give a seat',seatOff:'Cancel seat',seatNo:'No free seat',nextSit:'Sits down next round',micY:'Allow voice',micN:'Stop voice',kickB:'Send out',muteB:n=>`Mute ${n} for me`,unmuteB:n=>`Unmute ${n}`,giveB:n=>`Make ${n} the leader`,giveS:n=>`Asked ${n}. The answer comes within 30 seconds.`,giveQ:n=>`${n} wants to make you the leader of the table.`,leadIs:n=>`${n} leads the table.`,leadMe:'You lead the table now.',leader:'Leader',askSeat:'I want to play',askMic:'Let me talk',askS:'Sent to the leader.',askW:'Please wait a little before asking again.',askF:'There is no free seat now.',qSeat:n=>`${n} wants to play.`,qMic:n=>`${n} wants to talk.`,micOk:'You may talk now. Tap the microphone.',micOffd:'The leader closed your voice.',micAsk:'The leader has to allow your voice. Tap again to ask.',sitSoon:'You take a seat when the next round starts.',come:n=>`${n} is watching.`,goneW:n=>`${n} stopped watching.`,free:n=>`${n}’s seat is free. Tap the eye to seat a watcher.`,kicked:'The leader ended your watching.',closed:'This table is closed for watching.',crowd:'Five people are already watching.',faded:'The connection was lost, so watching ended.',outW:'Stop watching',backT:'Your last table',backS:'The game is still going',backB:'Return',yesB:'Yes',noB:'No'});
+Object.assign(T.fa,{seatT:'میز',watch:'تماشا',watching:'در حال تماشا',openW:'دوستان تماشا کنند',openP:'دوستان بازیکن‌ها، تا پنج نفر. کارت پنهان را نمی‌بینند.',mixW:'همه با هم گپ بزنند',mixP:'خاموش: تماشاچی‌ها فقط میان خود گپ می‌زنند.',noW:'هنوز کسی تماشا نمی‌کند',crowdT:n=>`تماشاچی‌ها: ${fa(n)}`,seatHim:'بنشیند',seatOff:'لغو نشستن',seatNo:'جای خالی نیست',nextSit:'از دور بعد می‌نشیند',micY:'اجازه صدا',micN:'بستن صدا',kickB:'بیرون کردن',muteB:n=>`صدای ${n} را نشنوم`,unmuteB:n=>`صدای ${n} را بشنوم`,giveB:n=>`لیدری را به ${n} بدهید`,giveS:n=>`از ${n} پرسیده شد. تا ۳۰ ثانیه جواب می‌آید.`,giveQ:n=>`${n} می‌خواهد لیدری میز را به شما بدهد.`,leadIs:n=>`لیدر میز اکنون ${n} است.`,leadMe:'اکنون شما لیدر میز هستید.',leader:'لیدر',askSeat:'می‌خواهم بازی کنم',askMic:'می‌خواهم گپ بزنم',askS:'به لیدر فرستاده شد.',askW:'کمی صبر کنید و بعد دوباره بپرسید.',askF:'اکنون جای خالی نیست.',qSeat:n=>`${n} می‌خواهد بازی کند.`,qMic:n=>`${n} می‌خواهد گپ بزند.`,micOk:'اجازه صدا دارید. میکروفون را بزنید.',micOffd:'لیدر صدای شما را بست.',micAsk:'لیدر باید اجازه صدا بدهد. برای درخواست دوباره بزنید.',sitSoon:'با آغاز دور بعد سر میز می‌نشینید.',come:n=>`${n} تماشا می‌کند.`,goneW:n=>`${n} از تماشا رفت.`,free:n=>`جای ${n} خالی شد. با دکمه چشم، یک تماشاچی را بنشانید.`,kicked:'لیدر تماشای شما را پایان داد.',closed:'تماشای این میز بسته است.',crowd:'پنج نفر این میز را تماشا می‌کنند و جا نیست.',faded:'انترنت قطع شد و تماشا پایان یافت.',outW:'پایان تماشا',backT:'میز قبلی شما',backS:'بازی هنوز ادامه دارد',backB:'برگشت',yesB:'بله',noB:'نه'});
 const ORD=['اول','دوم','سوم','چهارم','پنجم'];
 let lang=LS.get('ramji-lang')==='fa'?'fa':'en';
-const t=(k,...a)=>{const v=T[lang][k];return typeof v==='function'?v(...a):v};
+const SEATK=new Set(['dealing','fieldTo','fourP','minusP','hammerP','minusT','opens','gets','tie','won']);
+const t=(k,...a)=>{if(WATCH){if(a[0]===0&&SEATK.has(k))a[0]=-1;if(k==='winner')a[0]='\u2068'+a[0]+'\u2069'} const v=T[lang][k];return typeof v==='function'?v(...a):v};
 const CX=206, CY=378;
 const SPOT=[[206,556],[294,250],[118,250]];
 const lines=(n,a,b)=>`<svg viewBox="-100 -100 200 200" aria-hidden="true">${Array.from({length:n},(_,i)=>`<ellipse rx="${a}" ry="${b}" transform="rotate(${i*180/n})"/>`).join('')}</svg>`;
@@ -130,8 +134,9 @@ async function count(from,to,who,y=458){
   if(!calm)c.animate([{transform:at(x,y,1),opacity:1},{transform:at((x+hx)/2+(who?26:40),(y+hy)/2,.8),opacity:1,offset:.6},{transform:at(hx,hy+20,.22),opacity:0}],{duration:520,easing:'ease-in'}); await wait(490); c.hidden=true; burst(hx,hy+16,14); await wait(220);
 }
 
+const CROWN='<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 20.500L1.500 6.500l8 5L16 2l6.500 9.500 8-5L29 20.500z"/></svg>';
 const MICI='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-[0,1,2].forEach(i=>$('s'+i).innerHTML=`<img class="chr" alt=""><span class="av"></span><span class="st"></span><span class="sm">${MICI}</span><div class="tag"><b></b><span></span></div>`);
+[0,1,2].forEach(i=>$('s'+i).innerHTML=`<img class="chr" alt=""><span class="av"></span><span class="st"></span><span class="sm">${MICI}</span><span class="crn">${CROWN}</span><div class="tag"><b></b><span></span></div>`);
 const state=(i,t,cls='')=>{const e=$('s'+i);e.classList.remove('ok','lead');if(cls)e.classList.add(cls);e.querySelector('.tag span').textContent=t};
 const scores=()=>NAMES.forEach((_,i)=>state(i,num(total[i])));
 const say=(b,t='')=>{$('msg').innerHTML=`<b>${b}</b>${t}`};
@@ -175,7 +180,7 @@ async function mix(deck){
 const backFan=(p,i,n)=>{const x=SPOT[p][0],y=216;return [x+(i-(n-1)/2)*5.2,y+Math.abs(i-(n-1)/2)*.9,(i-(n-1)/2)*2.2]};
 const myFan=(i,n)=>[CX+(i-(n-1)/2)*(300/17),534+((i-(n-1)/2)**2)*.32,(i-(n-1)/2)*1.7];
 const slot=(l,p,n)=>l.forEach((c,i)=>{ if(p){const [x,y,a]=backFan(p,i,n||l.length);put(c,x,y,{a,k:.52,z:40+i,ms:300})}
-  else{const [x,y,a]=myFan(i,n||l.length);put(c,x,y,{a,z:40+i,up:true,ms:300})} });
+  else{const [x,y,a]=myFan(i,n||l.length);put(c,x,y,{a,z:40+i,up:!WATCH,ms:300})} });
 
 const packs=p=>D.pl[p].hands.forEach((h,n)=>h.forEach((c,i)=>put(c,SPOT[p][0]+(n-2)*(p?25:31)+i*2,(p?222:590)+i,{k:p?.33:.4,z:30+i,ms:360})));
 /* چیدن دستی */
@@ -290,7 +295,7 @@ let M=-1;
 function take(v){
   const ver=parseInt(v.k,10); if(S&&ver<S.ver)return; v.ver=ver; skew=v.now-Date.now();
   if(v.g!==G||v.log.n>L.length){L=[];G=v.g} L.length=v.log.n; L.push(...v.log.l);
-  const old=S; S=v; people(old); events(v,!old); if(!$('lobby').hidden)lobby(); hook();
+  const old=S; if(old&&old.me&&!v.me){LS.set('ramji-chair',1);location.reload();return} WATCH=v.me||0; S=v; if(!old||old.tb!==v.tb||old.bk!==v.bk)dress(); people(old); circle(old); events(v,!old); if(!$('lobby').hidden)lobby(); hook();
   for(const w of [...W])if(w.f()){W.splice(W.indexOf(w),1);w.r()}
 }
 const KEYS=['','',''];
@@ -299,8 +304,8 @@ function rings(){
   if(!S||S.phase==='lobby')return;
   for(let p=0;p<3;p++){
     const i=srv(p),s=S.seats[i],e=$('s'+p); if(!s||!e.firstChild)continue; let end=0,all=R.KICK;
-    if(!s.bot&&S.gone&&S.gone[i]&&p)end=S.gone[i]; else if(!s.bot&&S.kick&&!S.next[i]&&now()>=S.kick-R.LAST){end=S.kick;all=R.LAST}
-    let o=e.querySelector('.tm'); if(!end){if(o)o.remove();if(p)e.querySelector('.st').textContent=t('away');continue}
+    if(!s.bot&&S.gone&&S.gone[i]&&(p||WATCH))end=S.gone[i]; else if(!s.bot&&S.kick&&!S.next[i]&&now()>=S.kick-R.LAST){end=S.kick;all=R.LAST}
+    let o=e.querySelector('.tm'); if(!end){if(o)o.remove();if(p||WATCH)e.querySelector('.st').textContent=t('away');continue}
     if(!o){o=document.createElement('div');o.className='tm';o.innerHTML='<svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="42"/><circle class="arc" cx="46" cy="46" r="42" pathLength="100"/></svg><b></b>';e.append(o)}
     const left=Math.max(0,end-now()),z=Math.ceil(left/1000); o.classList.toggle('hot',z<=30||all===R.LAST); o.querySelector('.arc').style.strokeDashoffset=100-100*Math.min(1,left/all);
     o.querySelector('b').textContent=`${fa(Math.floor(z/60))}:${fa(String(z%60).padStart(2,'0'))}`;
@@ -309,21 +314,21 @@ function rings(){
 setInterval(()=>{if(!document.hidden)rings()},500);
 function people(old){
   for(let p=0;p<3;p++){
-    const s=S.seats[srv(p)]; if(!s)continue; const e=$('s'+p), k=[s.name,s.bot,s.look,s.pic,s.ch,lang].join('|');
+    const s=S.seats[srv(p)]; if(!s)continue; const e=$('s'+p), k=[s.name,s.bot,s.look,s.pic,s.ch,lang,WATCH].join('|');
     if(k!==KEYS[p]){
-      const was=old&&old.phase!=='lobby'&&old.seats[srv(p)]; if(was&&!was.bot&&s.bot)toast(t(s.name?'subbed':!was.on||old.kick?'outT':'left',was.name));if(was&&was.bot&&!s.bot)toast(t('cameBack',s.name));
-      KEYS[p]=k; NAMES[p]=p?R.cleanName(nameOf(s)):t('meN'); e.querySelector('.av').outerHTML=s.bot?avatar(s):face(s.look,s.pic); e.querySelector('.chr').src=`/i/chair${s.bot?s.bot:s.ch||1}.webp`; e.querySelector('.tag b').textContent=p?NAMES[p]:t('you',s.name); $('h'+p).textContent=NAMES[p]; e.querySelector('.st').textContent=t('away');
+      const was=old&&old.phase!=='lobby'&&old.seats[srv(p)]; if(was&&!was.bot&&s.bot)toast(S.lead===S.you&&!WATCH&&!src.solo&&S.sp&&S.sp.length&&!s.name?t('free',was.name):t(s.name?'subbed':!was.on||old.kick?'outT':'left',was.name));if(was&&was.bot&&!s.bot)toast(t('cameBack',s.name));
+      KEYS[p]=k; NAMES[p]=p||WATCH?R.cleanName(nameOf(s)):t('meN'); if(!p)NAMES[-1]=NAMES[0]; e.querySelector('.av').outerHTML=s.bot?avatar(s):face(s.look,s.pic); e.querySelector('.chr').src=`/i/chair${s.bot?s.bot:s.ch||1}.webp`; e.querySelector('.tag b').textContent=p||WATCH?NAMES[p]:t('you',s.name); $('h'+p).textContent=NAMES[p]; e.querySelector('.st').textContent=t('away');
     }
-    const gone=!!p&&!s.on; if(gone&&!e.classList.contains('off')&&S.phase!=='lobby'&&old)toast(t('awayT',NAMES[p])); e.classList.toggle('off',gone); e.classList.toggle('mic',!!p&&!!s.mic); if(p&&!s.mic)hush(p);
+    const gone=(!!p||!!WATCH)&&!s.on; e.classList.toggle('boss',!src.solo&&S.lead===srv(p)); if(gone&&!e.classList.contains('off')&&S.phase!=='lobby'&&old)toast(t('awayT',NAMES[p])); e.classList.toggle('off',gone); e.classList.toggle('mic',(!!p||!!WATCH)&&!!s.mic); if(p&&!s.mic)hush(p);
   }
-  rings(); const alone=[1,2].every(p=>{const s=S.seats[srv(p)];return s&&s.bot}); $('chat').hidden=$('mic').hidden=alone; if(alone&&mic)micOff();
+  rings(); const alone=[1,2].every(p=>{const s=S.seats[srv(p)];return s&&s.bot}); const quiet=!WATCH&&alone&&!(S.mix&&S.sp&&S.sp.length); $('chat').hidden=$('mic').hidden=quiet; $('face').hidden=!!WATCH; if(quiet&&mic)micOff();
 }
 function events(v,first){
-  if(M<0){M=0} for(const e of v.ev){if(e.i<=M)continue;M=e.i;const p=loc(e.f);
-    if(e.k==='m')message(p,e.x,first); else if(first)continue;
+  if(M<0){M=0} for(const e of v.ev){if(e.i<=M)continue;M=e.i;const p=e.f>2?e.f:loc(e.f);if(muted(e.f)&&e.k!=='s')continue;
+    if(e.k==='m')message(p,e.x,first,WATCH?e.f===WATCH:!p); else if(first)continue;
     else if(e.k==='e'){const to=e.to<0?[0,1,2].filter(q=>q!==p):[loc(e.to)];setTimeout(()=>to.forEach(q=>throwFace(e.x,p,q)),e.d||0)}
     else if(e.k==='s')signal(p,e.x)}
-  if(first&&!src.solo){[1,2].forEach(p=>{const s=v.seats[srv(p)];if(s&&s.mic&&!s.bot)src.act('sig',{to:srv(p),x:'{"r":1}',d:1})});if(v.seats[v.you].mic)src.act('mic',{on:0})}
+  if(first&&!src.solo&&!WATCH){[1,2].forEach(p=>{const s=v.seats[srv(p)];if(s&&s.mic&&!s.bot)src.act('sig',{to:srv(p),x:'{"r":1}',d:1})});if(v.seats[v.you].mic)src.act('mic',{on:0})}
 }
 let lostAt=0; const net=ok=>{if(ok)lostAt=0;else lostAt=lostAt||Date.now();$('net').hidden=ok||!S}; /* پیش از رسیدن میز، منو خودش می‌گوید */
 /* محافظ هاست گاهی پیش از جواب، صفحه «ربات نیستید» می‌دهد: همان صفحه باز می‌شود و بعد بازی از همان‌جا ادامه دارد */
@@ -333,14 +338,15 @@ const api=async(path,o)=>{
   return r;
 };
 /* میز آنلاین */
+const ENDS=['seat','out','kicked','closed','faded'];
 function online(c,tok){
   let k='',timer=0,fails=0,busy=false,stop=false; const H={authorization:'Bearer '+tok};
-  const kick=e=>{stop=true;LS.del('ramji-table');LS.set('ramji-say',e);location.replace('/')};
+  const kick=e=>{stop=true;if(e==='out'&&S)LS.set('ramji-back',{c,at:Date.now()});LS.del('ramji-table');LS.set('ramji-say',e);location.replace('/')};
   const poll=async()=>{
     if(stop||busy)return; clearTimeout(timer); busy=true; let w=2000;
     try{
       const r=await api(`/g/s?c=${c}&k=${k}&g=${G}&n=${L.length}&m=${Math.max(0,M)}`,{headers:H}), v=await r.json();
-      if(stop)return; if(r.status===404||r.status===403)return kick(v.e==='seat'||v.e==='out'?v.e:'gone'); if(!r.ok)throw 0;
+      if(stop)return; if(r.status===404||r.status===403)return kick(ENDS.includes(v.e)?v.e:'gone'); if(!r.ok)throw 0;
       fails=0; net(true); w=v.w||2000; if(v.same)skew=v.now-Date.now(); else{k=v.k;take(v)}
     }catch(e){if(e instanceof TypeError&&!/fetch|network|load/i.test(e.message))console.error(e);fails++;if(fails>1)net(false);w=Math.min(8000,600*2**fails)}
     finally{busy=false;if(!stop)timer=setTimeout(poll,document.hidden?Math.max(w,5000):w)}
@@ -351,7 +357,7 @@ function online(c,tok){
       for(let i=0;i<tries;i++){
         try{
           const r=await api('/g/act',{method:'POST',headers:{...H,'content-type':'application/json'},body:JSON.stringify({c,k:a,d,u:{g:G,n:L.length,m:Math.max(0,M)}})}), v=await r.json();
-          if(r.status===404||r.status===403){kick(v.e==='seat'||v.e==='out'?v.e:'gone');return 'gone'} if(r.status===429)return 'slow'; if(!r.ok)throw 0;
+          if(r.status===404||r.status===403){kick(ENDS.includes(v.e)?v.e:'gone');return 'gone'} if(r.status===429)return 'slow'; if(!r.ok)throw 0;
           if(v.k){k=v.k;take(v)} net(true); return v.e||'';
         }catch(e){if(i+1<tries){net(false);await new Promise(r=>setTimeout(r,Math.min(6000,800*2**i)))}}
       }
@@ -373,17 +379,18 @@ function solo(again){
   return {id:'solo',solo:true,start(){push();run()},stop(){clearTimeout(timer)},quit(){dead=true;clearTimeout(timer);LS.del('ramji-solo')},async act(a,d){const e=R.act(r,0,a,d,Date.now());if(!e){push();run()}return e}};
 }
 function quitTable(x){if(x)LS.set('ramji-left',[...(LS.get('ramji-left')||[]).slice(-4),x]);LS.del('ramji-table')}
-async function leave(){micOff(true);if(!src.solo){const x=LS.get('ramji-table');if(await src.act('leave',{},2)==='net')quitTable(x);LS.del('ramji-table')}else src.quit();src.stop();location.replace('/')}
+async function leave(){micOff(true);if(!src.solo){const x=LS.get('ramji-table');if(S&&!WATCH&&S.phase!=='lobby'&&S.seats.some((s,i)=>i!==S.you&&s&&!s.bot))LS.set('ramji-back',{c:src.id,at:Date.now()});if(await src.act('leave',{},2)==='net')quitTable(x);LS.del('ramji-table')}else src.quit();src.stop();location.replace('/')}
 
 /* ---------- یک دور ---------- */
+const THEM=()=>WATCH?[0,1,2]:[1,2]; /* کسانی که کارت‌شان را نمی‌بینم */
 let D;
 /* کارت دیگران را نمی‌دانیم: تا پایان، پشت کارت‌ها نشان داده می‌شود و روی آن‌ها کارت‌های تصادفی است */
 function lay(r){
-  const own=r.got, fours=r.four?r.four.c:[], owner=loc(r.owner), got=[[...own],[],[]];
+  const own=r.got||[], fours=r.four?r.four.c:[], owner=loc(r.owner), got=[[...own],[],[]];
   const free=R.shuffle(cards.map(c=>c.id).filter(i=>i!==r.field&&!own.includes(i)));
-  const give=(p,i)=>{const k=free.indexOf(i);if(p&&k>=0){free.splice(k,1);got[p].push(i)}};
+  const give=(p,i)=>{const k=free.indexOf(i);if((p||WATCH)&&k>=0){free.splice(k,1);got[p].push(i)}};
   give(owner,r.key); if(r.four)fours.forEach(i=>give(loc(r.four.p),i));
-  for(const p of [1,2]){while(got[p].length<17)got[p].push(free.pop());R.shuffle(got[p])}
+  for(const p of THEM()){while(got[p].length<17)got[p].push(free.pop());R.shuffle(got[p])}
   const g=got.map(l=>l.map(i=>cards[i])), field=cards[r.field], first=next(loc(r.dealer));
   return {field,owner,ownerCard:cards[r.key],got:g,all:g.map((l,p)=>p===owner?[...l,field]:l),deck:[field,...Array.from({length:51},(_,i)=>g[(first+i)%3][Math.floor(i/3)])],pl:[null,null,null]};
 }
@@ -394,13 +401,13 @@ async function finish(note='',title=''){
   say(over?t('winner',top,many):title||t('over',round),over?num(m):note);
   if(over){sfx('end',.25);for(let i=0;i<6;i++)setTimeout(()=>burst(60+Math.random()*292,150+Math.random()*330,26,1.5,['#ecd8b4','#ff6a55','#8fe6d2','#fff']),i*320);total.forEach((x,i)=>{if(x===m)mood(i,'joy')})}
   const seen=[0,0,0]; let sent=false, rested=false, shown=false;
-  const rc=()=>{if(S.rid!==rid)return;const last=now()>=S.restEnd;if(last&&!S.kick){rested=true;return clock()}if(last)shown=true;clock(()=>S.rid===rid?(last?S.kick:S.restEnd):0,(last?R.LAST:R.REST)/1000,()=>{if(last)return;rested=true;if(S.kick&&!S.next[S.you])toast(t('lastMin'));rc()})};
+  const rc=()=>{if(S.rid!==rid)return;const last=now()>=S.restEnd;if(last&&!S.kick){rested=true;return clock()}if(last)shown=true;clock(()=>S.rid===rid?(last?S.kick:S.restEnd):0,(last?R.LAST:R.REST)/1000,()=>{if(last)return;rested=true;if(!WATCH&&S.kick&&!S.next[S.you])toast(t('lastMin'));rc()})};
   hook=()=>{if(S.rid!==rid||!S.next)return;const n=mapped(S.next);n.forEach((x,i)=>{if(x&&!seen[i]){seen[i]=1;sfx('ready');mood(i,'act');state(i,`${num(total[i])}${lang==='fa'?'، ':', '}${t('ready')}`,'ok')}});
-    if(rested&&S.kick&&!shown){shown=true;rc();if(!n[0])toast(t('lastMin'))}
-    if(sent||n[0]){const l=NAMES.filter((_,i)=>!n[i]);button(l.length?t('waitFor',l.join(t('and'))):t('allReady'),false)}};
+    if(rested&&S.kick&&!shown){shown=true;rc();if(!n[0]&&!WATCH)toast(t('lastMin'))}
+    if(sent||n[0]||WATCH){const l=NAMES.filter((_,i)=>!n[i]);button(l.length?t('waitFor',l.join(t('and'))):t('allReady'),false)}};
   button(t(over?'again':'next'),true); hook();
   rc(); if(over)setTimeout(()=>{if(S.rid===rid)winPage()},calm?300:2600);
-  while(S.rid===rid&&!S.next[S.you]){
+  while(!WATCH&&S.rid===rid&&!S.next[S.you]){
     await Promise.race([press(),until(()=>S.rid!==rid||S.next[S.you])]);
     if(S.rid!==rid||S.next[S.you])break; sent=true; hook(); const e=await src.act('next',{rid},4); if(e==='net'){sent=false;toast(t('netE'));button(t(over?'again':'next'),true);await wait(1500)}
   }
@@ -421,7 +428,7 @@ async function play(){
     say(t('field')); await wait(1000);
     for(let i=0;i<51;i++){
       const p=(next(dealer)+i)%3,n=Math.floor(i/3),c=D.got[p][n],[x,y,a]=p?backFan(p,n,17):myFan(n,17);
-      put(c,x,y,{a,k:p?.52:1,z:100+i,up:!p,ms:330}); sfx('slide'); await wait(i<9?150:82);
+      put(c,x,y,{a,k:p?.52:1,z:100+i,up:!p&&!WATCH,ms:330}); sfx('slide'); await wait(i<9?150:82);
     }
     await wait(350); scores();
     slot(mine([...D.got[0]]),0); await wait(500);
@@ -443,13 +450,14 @@ async function play(){
     return finish(t('fourP',four));
   }
   /* جور کردن */
-  if(S.phase==='build')NAMES.forEach((_,i)=>state(i,t(i?'arranging':'arrangeMe')));
+  if(S.phase==='build')NAMES.forEach((_,i)=>state(i,t(i||WATCH?'arranging':'arrangeMe')));
   const packed=[0,0,0], laid=p=>{packed[p]=1;packs(p);D.pl[p].extra.forEach((c,i)=>put(c,CX+(i%3-1)*5,222,{k:.4,z:6+i}));state(p,t('readyWith',D.pl[p].hands.length),'ok');sfx('slide');sfx('ready',.1);mood(p,'act')};
-  const others=()=>{if(!live())return;const n=mapped(S.ready);[1,2].forEach(p=>{if(n[p]>=0&&!packed[p]){const l=D.all[p];D.pl[p]={hands:Array.from({length:n[p]},(_,i)=>l.slice(i*3,i*3+3)),extra:l.slice(n[p]*3)};laid(p)}})};
+  const others=()=>{if(!live())return;const n=mapped(S.ready);THEM().forEach(p=>{if(n[p]>=0&&!packed[p]){const l=D.all[p];D.pl[p]={hands:Array.from({length:n[p]},(_,i)=>l.slice(i*3,i*3+3)),extra:l.slice(n[p]*3)};laid(p)}})};
   hook=()=>{others();if(!live()||S.phase!=='build'||S.ready[S.you]>=0)stopBuild();else if(S.lock>=0&&loc(S.lock))lockMinus(NAMES[loc(S.lock)])};
   if(live()&&S.phase==='build')clock(()=>live()?S.r.buildEnd:0,R.BUILD/1000,()=>timeUp());
   KEEP=unstash(D.all[0]); let late=null;
-  while(live()&&S.phase==='build'&&S.ready[S.you]<0){
+  if(WATCH){hook();if(S.phase==='build')button(t('watching'),false)}
+  while(!WATCH&&live()&&S.phase==='build'&&S.ready[S.you]<0){
     const x=await build(D.all[0],KEEP); if(x==='stop')break; let e;
     button(t('waiting'),false);
     if(!x){e=await src.act('minus',{rid},5);if(e==='locked')toast(t('lockedE'))}
@@ -457,7 +465,7 @@ async function play(){
     if(e&&e!=='locked'&&e!=='old'&&e!=='done'){toast(t('netE'));await wait(1200)}
   }
   if(live()&&S.mine){const id=l=>l.map(i=>cards[i]);D.pl[0]={hands:S.mine.h.map(id),extra:id(S.mine.x)};if(!packed[0])laid(0)}
-  stopBuild(); if(S.phase==='build'&&live()){button(t('waiting'),false);say(t(late?'timeUp':'waiting'),late?t('kept',late.hands.length):'')}
+  stopBuild(); if(!WATCH&&S.phase==='build'&&live()){button(t('waiting'),false);say(t(late?'timeUp':'waiting'),late?t('kept',late.hands.length):'')}
   await until(()=>!live()||S.phase!=='build'); clock(); others(); hook=()=>{}; LS.del('ramji-hand'); if(!live())return;
   const res=S.res;
   if(res.k==='minus'){
@@ -467,7 +475,7 @@ async function play(){
   const H=mapped(res.h).map(h=>h.map(l=>l.map(i=>cards[i]))), X=mapped(res.x).map(l=>l.map(i=>cards[i]));
   if(!packed[0]){D.pl[0]={hands:H[0],extra:X[0]};laid(0)} await wait(420);
   /* حالا کارت واقعی دیگران رسید: بی‌صدا جای کارت‌های پشت‌رو می‌نشیند */
-  const geo=[1,2].flatMap(p=>{const l=[...D.pl[p].hands.flat(),...D.pl[p].extra];return [...H[p].flat(),...X[p]].map((c,i)=>{const q=l[i];return [c,q.x,q.y,{k:q.k,a:q.a,z:q.z,ms:0}]})}); geo.forEach(g=>put(...g));
+  const geo=THEM().flatMap(p=>{const l=[...D.pl[p].hands.flat(),...D.pl[p].extra];return [...H[p].flat(),...X[p]].map((c,i)=>{const q=l[i];return [c,q.x,q.y,{k:q.k,a:q.a,z:q.z,ms:0}]})}); geo.forEach(g=>put(...g));
   D.pl=H.map((h,p)=>({hands:h,extra:X[p]})); await wait(60);
   D.pl.forEach(p=>pile(p.extra,CX,CY,{k:.7})); button(t('waiting'),false); say(t('allReady')); await wait(900);
   const got=[0,0,0], gone=D.pl.flatMap(p=>p.extra); NAMES.forEach((_,i)=>state(i,t('inRound',0)));
@@ -508,21 +516,22 @@ function throwFace(e,from,dest){
   const [a,b]=HEAD[from],[x,y]=HEAD[dest], at=(u,v,k)=>`translate(${u}px,${v}px) translate(-50%,-50%) scale(${k})`, my=(b+y)/2;
   el.animate(calm?[{transform:at(x,y+10,1)},{transform:at(x,y+10,1)}]:[{transform:at(a,b,.4),offset:0},{transform:at((a+x)/2+30,my,1.35),offset:.22},{transform:at(x,y+10,1.15),offset:.42},{transform:at(x,y+2,1.3),offset:.55},{transform:at(x,y+10,1.1),offset:.7},{transform:at(x,y+10,1.1),opacity:1,offset:.9},{transform:at(x,y-14,.8),opacity:0,offset:1}],{duration:2300,easing:'ease-out'}).onfinish=()=>el.remove();
 }
-function message(i,x,quiet){
-  const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'); b.textContent=NAMES[i]; s.textContent=x; s.dir='auto'; d.append(b,s); if(!i)d.className='me';
+const nameP=p=>p>2?((S.sp||[]).find(s=>s.n===p)||{}).name||t('watching'):NAMES[p];
+function message(i,x,quiet,own){
+  const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'); b.textContent=own&&WATCH?t('meN'):nameP(i); s.textContent=x; s.dir='auto'; d.append(b,s); if(own)d.className='me';else if(i>2)d.className='sp';
   $('msgs').append(d); while($('msgs').children.length>100)$('msgs').firstChild.remove(); $('msgs').scrollTop=1e6;
-  if(!i||quiet)return; sfx('pop');
+  if(own||quiet)return; sfx('pop');
   if($('talk').hidden){$('new').hidden=false;$('new').textContent=fa(++unread);
-    const s=$('b'+i); s.textContent=x; s.hidden=false; clearTimeout(say1[i]); say1[i]=setTimeout(()=>s.hidden=true,4500)}
+    const s=$('b'+i); if(!s)return toast(nameP(i)+': '+x); s.textContent=x; s.hidden=false; clearTimeout(say1[i]); say1[i]=setTimeout(()=>s.hidden=true,4500)}
 }
 const targets=()=>{$('who').innerHTML=[t('all'),NAMES[1],NAMES[2]].map((n,i)=>`<button data-i="${i}" aria-pressed="${i===to}">${n}</button>`).join('');befriend()};
-const panel=(id,on)=>{for(const p of ['emo','talk'])$(p).hidden=!(on&&p===id); if(on&&id==='talk'){unread=0;$('new').hidden=true;$('b1').hidden=$('b2').hidden=true;$('msgs').scrollTop=1e6}};
+const panel=(id,on)=>{for(const p of ['emo','talk','room'])$(p).hidden=!(on&&p===id); if(on&&id==='room')table2(); if(on&&id==='talk'){unread=0;$('new').hidden=true;$('b1').hidden=$('b2').hidden=true;$('msgs').scrollTop=1e6}};
 const faceTo=i=>{to=i;targets();panel('emo',true)};
 $('faces').innerHTML=FACES.map(e=>`<button>${e}</button>`).join('');
 $('face').addEventListener('click',()=>$('emo').hidden?faceTo(to):panel());
 $('chat').addEventListener('click',()=>panel('talk',$('talk').hidden));
 let subAt=0; [1,2].forEach(i=>$('s'+i).addEventListener('click',async()=>{
-  if(!$('s'+i).classList.contains('off'))return faceTo(i);
+  if(WATCH)return panel('room',true); if(!$('s'+i).classList.contains('off'))return faceTo(i);
   if(Date.now()-subAt>6000){subAt=Date.now();return toast(t('subAsk',NAMES[i]))} subAt=0; const e=await src.act('sub',{i:srv(i)},2); if(e==='net')toast(t('netE'));
 }));
 document.querySelectorAll('.x').forEach(b=>b.addEventListener('click',()=>panel()));
@@ -535,7 +544,7 @@ $('text').addEventListener('blur',()=>setTimeout(fit,250));
 addEventListener('keydown',e=>{if(e.key==='Escape')panel()});
 /* صدا: مستقیم بین گوشی‌ها می‌رود، از سرور ما نمی‌گذرد. فقط کسی که میکروفون را روشن کند صدایش می‌رود؛ دیگران می‌شنوند */
 const RTC={iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}]};
-let mic=null; const out=[null,null,null], inn=[null,null,null], aud=[null,null,null];
+let mic=null; const out=[null,null,null], inn=[null,null,null], aud=[null,null,null]; const eight=()=>[0,0,0,0,0,0,0,0,0,0,0,0];
 const human=p=>{const s=S&&S.seats[srv(p)];return s&&!s.bot};
 const gathered=pc=>pc.iceGatheringState==='complete'?0:new Promise(r=>{const f=()=>{if(pc.iceGatheringState==='complete')r()};pc.addEventListener('icegatheringstatechange',f);pc.addEventListener('icecandidate',e=>{if(e.candidate&&/ srflx /.test(e.candidate.candidate))setTimeout(r,300)});setTimeout(r,5000)});
 const drop=(l,p)=>{if(l[p]){l[p].onconnectionstatechange=null;l[p].close();l[p]=null}};
@@ -553,7 +562,7 @@ function pack(f){const st={p:Math.round(f[0]*32767)|0,i:packI},o=new Uint8Array(
   packI=st.i;return o}
 function unpack(b){const st={p:(b[0]|b[1]<<8)<<16>>16,i:Math.min(b[2],88)},f=new Float32Array((b.length-4)*2);for(let k=0;k<f.length;k++){const y=b[4+(k>>1)];f[k]=step(st,k&1?y>>4:y&15)/32768}return f}
 const direct=(l,p)=>!!l[p]&&l[p].connectionState==='connected';
-const needRelay=()=>[1,2].some(p=>human(p)&&S.seats[srv(p)].on&&!direct(out,p));
+const needRelay=()=>WATCH||S.mix&&S.sp.length||[1,2].some(p=>human(p)&&S.seats[srv(p)].on&&!direct(out,p));
 let tap=null, sending=0;
 function relayOn(){ /* میکروفون -> تکه‌های ۰٫۶ ثانیه‌ای */
   relayOff(); if(!AC||!mic)return; const from=AC.createMediaStreamSource(mic),low=AC.createBiquadFilter(),sp=AC.createScriptProcessor(4096,1,1); low.type='lowpass';low.frequency.value=3400;low.Q.value=.7;
@@ -565,17 +574,17 @@ function relayOn(){ /* میکروفون -> تکه‌های ۰٫۶ ثانیه‌�
 }
 function relayOff(){if(tap){tap[2].onaudioprocess=null;tap.forEach(x=>x.disconnect());tap=null}}
 async function push(b){sending++;const ac=new AbortController(),z=setTimeout(()=>ac.abort(),4000);try{await fetch('/g/v?c='+src.id,{method:'POST',headers:{authorization:'Bearer '+src.tok,'content-type':'application/octet-stream'},body:b,signal:ac.signal})}catch(e){}finally{clearTimeout(z);sending--}}
-const at=[0,0,0]; let heard=0, last=0, hint=0;
+const at=eight(); let heard=0, last=0, hint=0;
 function play1(p,f){ /* به ۲۴ کیلوهرتز، چون بعضی گوشی‌ها ۸ را نمی‌پذیرند */
-  if(!AC||AC.state!=='running'){if(Date.now()-hint>15000){hint=Date.now();toast(t('tapHear',NAMES[p]))}return} const o=AC.createBuffer(1,f.length*3,RATE*3),d=o.getChannelData(0);for(let i=0;i<f.length;i++){const a=f[i],b=i+1<f.length?f[i+1]:a;d[i*3]=a;d[i*3+1]=a+(b-a)/3;d[i*3+2]=a+(b-a)*2/3}
+  if(!AC||AC.state!=='running'){if(Date.now()-hint>15000){hint=Date.now();toast(t('tapHear',nameP(p)))}return} const o=AC.createBuffer(1,f.length*3,RATE*3),d=o.getChannelData(0);for(let i=0;i<f.length;i++){const a=f[i],b=i+1<f.length?f[i+1]:a;d[i*3]=a;d[i*3+1]=a+(b-a)/3;d[i*3+2]=a+(b-a)*2/3}
   const n=AC.currentTime; if(at[p]<n+.02)at[p]=n+.3; if(at[p]>n+2.6)return; const s=AC.createBufferSource();s.buffer=o;s.connect(AC.destination);s.start(at[p]);at[p]+=o.duration;
 }
 (async function listen(){for(;;){
   let gap=700; try{
-    if(src&&!src.solo&&S&&[1,2].some(p=>{const s=S.seats[srv(p)];return s&&!s.bot&&s.mic&&!direct(inn,p)})){
+    if(src&&!src.solo&&S&&(((!WATCH||S.mix)&&THEM().some(p=>{const s=S.seats[srv(p)];return s&&!s.bot&&s.mic&&!direct(inn,p)}))||((WATCH||S.mix)&&(S.sp||[]).some(s=>s.on&&s.n!==WATCH)))){
       if(!mic&&navigator.audioSession)try{navigator.audioSession.type='playback'}catch(e){}
       const ac=new AbortController(),z=setTimeout(()=>ac.abort(),5000); let r; try{r=await fetch('/g/v?c='+src.id+'&a='+last,{cache:'no-store',headers:{authorization:'Bearer '+src.tok},signal:ac.signal});
-      if(r.status===200&&/octet/.test(r.headers.get('content-type')||'')){const b=new Uint8Array(await r.arrayBuffer());heard=Date.now();for(let i=0;i+7<=b.length;){const v=new DataView(b.buffer,i,7),len=v.getUint16(5,true),p=loc(b[i+4]);last=v.getUint32(0,true);if(!direct(inn,p))play1(p,unpack(b.subarray(i+7,i+7+len)));i+=7+len}}}finally{clearTimeout(z)}
+      if(r.status===200&&/octet/.test(r.headers.get('content-type')||'')){const b=new Uint8Array(await r.arrayBuffer());heard=Date.now();for(let i=0;i+7<=b.length;){const v=new DataView(b.buffer,i,7),len=v.getUint16(5,true),p=b[i+4]>2?b[i+4]:loc(b[i+4]);last=v.getUint32(0,true);if(!direct(inn,p)&&!muted(b[i+4]))play1(p,unpack(b.subarray(i+7,i+7+len)));i+=7+len}}}finally{clearTimeout(z)}
       gap=Date.now()-heard<8000?450:1000;
     }
   }catch(e){gap=1500} await new Promise(r=>setTimeout(r,gap));
@@ -590,7 +599,7 @@ async function signal(p,x){
   try{
     const m=JSON.parse(x); if(m.r)return call(p);
     if(m.a){if(out[p]&&out[p].signalingState==='have-local-offer')await out[p].setRemoteDescription({type:'answer',sdp:m.a});return}
-    if(!m.o)return; hush(p); const pc=inn[p]=new RTCPeerConnection(RTC); const a=aud[p]||(aud[p]=new Audio()); a.autoplay=true;
+    if(!m.o)return; hush(p); const pc=inn[p]=new RTCPeerConnection(RTC); const a=aud[p]||(aud[p]=new Audio()); a.autoplay=true; a.muted=muted(srv(p));
     pc.ontrack=e=>{a.srcObject=new MediaStream([e.track]);a.play().catch(()=>{})};
     await pc.setRemoteDescription({type:'offer',sdp:m.o}); await pc.setLocalDescription(); await gathered(pc); if(inn[p]!==pc)return;
     src.act('sig',{to:srv(p),x:JSON.stringify({a:pc.localDescription.sdp.replace('useinbandfec=1','useinbandfec=1;usedtx=1')}),d:1},3); /* هنگام سکوت تقریباً هیچ نمی‌فرستد */
@@ -599,11 +608,60 @@ async function signal(p,x){
 function micOff(quiet){if(!mic)return;mic.getTracks().forEach(x=>x.stop());mic=null;[1,2].forEach(p=>drop(out,p));relayOff();$('mic').classList.remove('on');$('mic').setAttribute('aria-pressed','false');if(!quiet){src.act('mic',{on:0},3);toast(t('micOff'))}}
 let asking=false;
 $('mic').addEventListener('click',async()=>{
-  if(asking)return; if(mic)return micOff(); asking=true; wake(); if(navigator.audioSession)try{navigator.audioSession.type='play-and-record'}catch(e){}
+  if(asking)return; if(mic)return micOff(); if(WATCH&&!(mySp()||{}).mic)return askMic(); asking=true; wake(); if(navigator.audioSession)try{navigator.audioSession.type='play-and-record'}catch(e){}
   try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){toast(t('micNo'));return}finally{asking=false}
   mic.getAudioTracks().forEach(x=>x.onended=()=>{if(mic)micOff()}); /* زنگ تلفن میکروفون را می‌گیرد: دکمه راست بگوید */
-  mic.getAudioTracks()[0].onended=()=>micOff(); $('mic').classList.add('on'); $('mic').setAttribute('aria-pressed','true'); toast(t('micOn')); relayOn(); await src.act('mic',{on:1},3); [1,2].forEach(p=>human(p)&&call(p));
+  mic.getAudioTracks()[0].onended=()=>micOff(); $('mic').classList.add('on'); $('mic').setAttribute('aria-pressed','true'); toast(t('micOn')); relayOn(); await src.act('mic',{on:1},3); if(!WATCH)[1,2].forEach(p=>human(p)&&call(p));
 });
+
+/* ---------- لیدر و تماشاچی ---------- */
+const boss=()=>S&&!src.solo&&!WATCH&&S.lead===S.you, mySp=()=>S&&WATCH?(S.sp||[]).find(s=>s.n===WATCH):null;
+const MUTES=new Set(Array.isArray(LS.get('ramji-mutes'))?LS.get('ramji-mutes'):[]), whoAt=i=>S&&(i>2?(S.sp||[]).find(s=>s.n===i):S.seats[i]), muteKey=s=>s.uid||'g:'+s.name;
+const muted=i=>{const s=whoAt(i);return !!s&&!s.bot&&MUTES.has(muteKey(s))};
+/* بی‌صدا کردن فقط در همین گوشی است و کسی از آن خبر نمی‌شود */
+function mute(i){const s=whoAt(i);if(!s)return;const k=muteKey(s);if(!MUTES.delete(k))MUTES.add(k);LS.set('ramji-mutes',[...MUTES].slice(-200));[1,2].forEach(p=>{if(aud[p])aud[p].muted=muted(srv(p))})}
+const EYE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/><path class="no" d="M4 4l16 16"/></svg>';
+{const b=document.createElement('button');b.id='eye';b.hidden=true;b.dataset.a='seatT';b.innerHTML=EYE+'<b></b>';$('open').after(b);b.addEventListener('click',()=>panel('room',$('room').hidden))}
+const swRow=(k,h,p)=>`<button class="swr" role="switch" data-set="${k}" aria-checked="${!!S[k]}"><span><b>${t(h)}</b><small>${t(p)}</small></span><u></u></button>`;
+const freeS=()=>S.seats.some((s,i)=>s&&s.bot&&!s.name&&!(S.sp||[]).some(x=>x.to===i));
+function table2(){
+  if(!S||$('room').hidden)return; const l=S.sp||[], b=boss(), m=mySp(), free=freeS();
+  const L=S.lead>=0&&S.seats[S.lead];
+  html($('roomb'),(L?`<div class="ldr"><i>${CROWN}</i><span>${t('leader')}: <b>${R.cleanName(L.name)}</b></span></div>`:'')+(b?swRow('open','openW','openP')+swRow('mix','mixW','mixP'):'')+
+    `<h3>${l.length?t('crowdT',l.length):t('noW')}</h3>`+l.map(s=>{const n=R.cleanName(s.name),mine=s.n===WATCH;return `<div class="wr"><div>${face(s.look,s.pic)}<span><b>${mine?t('you',n):n}</b>${s.to!==undefined?`<small>${t('nextSit')}</small>`:''}</span>${s.on?`<i class="mk">${MICI}</i>`:''}</div>${mine?'':`<p>${b?(s.to!==undefined?`<button data-w="unseat" data-n="${s.n}">${t('seatOff')}</button>`:`<button data-w="seat" data-n="${s.n}"${free?'':' disabled'}>${t(free?'seatHim':'seatNo')}</button>`)+`<button data-w="mic" data-n="${s.n}" data-on="${s.mic?0:1}">${t(s.mic?'micN':'micY')}</button>`:''}<button data-w="mute" data-n="${s.n}">${muted(s.n)?t('unmuteB',n):t('muteB',n)}</button>${b?`<button class="red" data-w="kick" data-n="${s.n}">${t('kickB')}</button>`:''}</p>`}</div>`}).join('')+
+    (m?`<div class="wa">${m.to===undefined?`<button class="ink" data-w="req" data-x="seat"${free?'':' disabled'}>${t(free?'askSeat':'askF')}</button>`:''}${m.mic?'':`<button data-w="req" data-x="mic">${t('askMic')}</button>`}<button class="red" data-w="leave">${t('outW')}</button></div>`:''));
+}
+const setT=async k=>{const x=await src.act('set',{[k]:S[k]?0:1},2);if(x==='net')(document.body.classList.contains('play')?toast:note)(t('netE'))};
+$('lopt').addEventListener('click',e=>{const b=e.target.closest('[data-set]');if(b)setT(b.dataset.set)});
+async function ask1(x){const e=await src.act('req',{x},2);toast(t(!e?'askS':e==='wait'?'askW':e==='full'?'askF':e==='net'?'netE':'askS'))}
+let micAt=0; const askMic=()=>{if(Date.now()-micAt<6000){micAt=0;return ask1('mic')}micAt=Date.now();toast(t('micAsk'))};
+$('roomb').addEventListener('click',async e=>{
+  const b=e.target.closest('button'); if(!b)return; const d=b.dataset, n=+d.n; if(d.set)return setT(d.set);
+  if(d.w==='mute'){mute(n);return table2()} if(d.w==='leave')return leave(); if(d.w==='req'){panel();return ask1(d.x)}
+  b.disabled=true; const x=d.w==='mic'?await src.act('smic',{n,on:+d.on},2):d.w==='kick'?await src.act('kick',{n},2):await src.act('seat',d.w==='seat'?{n}:{n,off:1},2); if(x)toast(t(x==='net'?'netE':'seatNo')); $('roomb')._h='';table2();
+});
+/* کارت پرسش: درخواست تماشاچی برای لیدر، یا پیشنهاد لیدری */
+let card1=''; const cardUi=()=>{
+  let q=null; if(S&&!src.solo){const live=a=>now()-a<R.ASK, g=S.give; if(g&&g.to===S.you&&!WATCH&&live(g.at))q={k:'g'+g.at,s:S.seats[S.lead],x:'giveQ',yes:()=>src.act('take',{y:1},2),no:()=>src.act('take',{y:0},2)};
+    else if(boss()){const s=(S.sp||[]).find(s=>s.q&&live(s.q.at)&&!DONE.has(s.n+'.'+s.q.at));if(s)q={k:s.n+'.'+s.q.at,s,x:s.q.x==='mic'?'qMic':'qSeat',yes:()=>src.act('ans',{n:s.n,y:1},2),no:()=>src.act('ans',{n:s.n,y:0},2)}}
+    if(q&&DONE.has(q.k))q=null}
+  const k=q?q.k+lang:''; if(k===card1)return; card1=k; $('reqc').hidden=!q; if(!q)return; sfx('pop');
+  $('reqc').innerHTML=`${face(q.s.look,q.s.pic)}<p>${t(q.x,R.cleanName(q.s.name))}</p><button class="ink">${t('yesB')}</button><button>${t('noB')}</button>`; const [y,n]=$('reqc').querySelectorAll('button');
+  const end=async f=>{DONE.add(q.k);cardUi();const e=await f();if(e)toast(t(e==='net'?'netE':e==='full'?'seatNo':'netE'))}; y.onclick=()=>end(q.yes); n.onclick=()=>end(q.no);
+}; const DONE=new Set(); setInterval(()=>{if(S&&!document.hidden)cardUi()},1000);
+/* خبر آمدن و رفتن تماشاچی، لیدر نو، اجازه صدا */
+function circle(old){
+  if(src.solo||!S.sp)return; const l=S.sp, e=$('eye'), m=mySp();
+  e.hidden=!(boss()||WATCH||l.length)||S.phase==='lobby'; e.classList.toggle('shut',!S.open&&!l.length); e.querySelector('b').textContent=l.length?fa(l.length):'';
+  $('mic').classList.toggle('lk',!!WATCH&&!(m&&m.mic)); document.body.classList.toggle('watch',!!WATCH);
+  if(m&&!m.mic&&mic)micOff(true);
+  if(old&&old.sp&&S.phase!=='lobby'){
+    const a=l.find(s=>s.n!==WATCH&&!old.sp.some(o=>o.n===s.n&&o.name===s.name)), g=old.sp.find(s=>s.n!==WATCH&&!l.some(o=>o.n===s.n)&&!S.seats.some(x=>x&&x.name===s.name));
+    const was=m&&old.sp.find(s=>s.n===WATCH);
+    if(old.lead!==S.lead&&S.lead>=0)toast(boss()?t('leadMe'):t('leadIs',R.cleanName(S.seats[S.lead].name))); else if(was&&was.mic!==m.mic)toast(t(m.mic?'micOk':'micOffd')); else if(m&&m.to!==undefined&&was&&was.to===undefined)toast(t('sitSoon')); else if(a)toast(t('come',R.cleanName(a.name))); else if(g)toast(t('goneW',R.cleanName(g.name)));
+  }else if(!old&&m&&m.to!==undefined)setTimeout(()=>toast(t('sitSoon')),1500);
+  table2(); cardUi(); if(!$('emo').hidden)befriend();
+}
 
 /* ---------- حساب، عکس، دوستان، دعوت ---------- */
 if(/[?&]fb=1\b/.test(location.search)){LS.set('ramji-fb',1);history.replaceState(null,'',location.pathname)} const FBT=!!LS.get('ramji-fb');
@@ -626,7 +684,7 @@ const ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=e.dataset.i==='goog'?LOGO.google:ico(e.dataset.i));
 document.querySelectorAll('.lang2').forEach(e=>e.innerHTML='<button type="button" data-l="en" lang="en">English</button><button type="button" data-l="fa" lang="fa">فارسی</button>');
 /* میز و پشت کارت بازی: همانی که خود شخص پوشیده */
-const dress=()=>{const r=document.documentElement.style,u=ACC.u;r.setProperty('--felt',`url(/i/tall${u?my('tb'):1}.webp)`);r.setProperty('--back',`url(/i/back${u?my('bk'):1}.webp)`)};
+const dress=()=>{const r=document.documentElement.style,u=S&&src&&!src.solo&&S.tb?{tb:S.tb,bk:S.bk}:ACC.u&&{tb:my('tb'),bk:my('bk')};r.setProperty('--felt',`url(/i/tall${u?u.tb:1}.webp)`);r.setProperty('--back',`url(/i/back${u?u.bk:1}.webp)`)};
 const myLv=()=>ACC.u?R.level(ACC.u.pts||0):1, my=k=>ACC.u&&ACC.u[k]||1, myFace=(f=my('fr'))=>face(me?me.look:0,ACC.u&&ACC.u.pic,ACC.u?f:0);
 const inPage=()=>!$('home').hidden&&!$('home').classList.contains('bye');
 function menu(){$('backs').hidden=!src; if(!me)return screen('login'); screen('menu'); paint()}
@@ -692,7 +750,8 @@ function paint(){
   [0,1].forEach(k=>{const x=near.find(f=>f.id===picks[k]);html($('p'+(k+1)),x?`<button data-pickf="${x.id}">${face(x.look,x.pic,x.fr)}</button><span></span>`:`<button class="plus" data-seat="1" aria-label="${t('seatE')}">${ico('plus')}</button><span></span>`);$('p'+(k+1)).lastChild.textContent=x?R.cleanName(x.name):t('seatE')});
   $('create').firstChild.textContent=t(picks.length?'newN':'newT'); $('create').lastChild.textContent=t('newP');
   $('onl').hidden=!near.length; html($('onlr'),near.map(x=>`<button data-pickf="${x.id}" aria-pressed="${picks.includes(x.id)}"><span class="fp">${face(x.look,x.pic)}<i class="dot on"></i></span>${R.cleanName(x.name)}</button>`).join(''));
-  html($('invs'),u?u.inv.map(x=>row(x,t('aInv'),`<button class="pill gold" data-join="${x.c}" data-f="${x.id}">${t('aJoin')}</button>`)).join(''):'');
+  const bk=LS.get('ramji-back'); if(bk&&Date.now()-bk.at>900000)LS.del('ramji-back');
+  html($('invs'),(bk&&Date.now()-bk.at<900000?row({look:me.look,pic:u&&u.pic,name:t('backT'),plain:1},t('backS'),`<button class="pill gold" data-rejoin="${bk.c}">${t('backB')}</button>`):'')+(u?u.inv.map(x=>row(x,t('aInv'),`<button class="pill gold" data-join="${x.c}" data-f="${x.id}">${t('aJoin')}</button>`)).join(''):''));
   fitTop(); const nb=$('nav').querySelector('b'); nb.hidden=!(u&&u.reqs.length); if(u)nb.textContent=fa(u.reqs.length);
   /* من */
   html($('aface'),myFace()); $('aname').textContent=who; $('atitle').textContent=u?t('TIT')[my('ti')-1]:''; html($('pickf'),myFace(0)); looks();
@@ -706,7 +765,7 @@ function paint(){
   /* دوستان */
   html($('areqs'),u.reqs.map(x=>row(x,t('aReq'),`<button class="rd1 yes" data-yes="${x.id}" aria-label="${t('aYes')}">${ico('ok')}</button><button class="rd1" data-no="${x.id}" aria-label="${t('aNoB')}">${ico('x')}</button>`)).join(''));
   const off=u.friends.filter(x=>!x.on);
-  html($('afr'),(near.length?`<h2>${t('onH')}</h2><div class="fg">`+near.map(x=>`<div class="fc"><button data-prof="${x.id}">${badge(face(x.look,x.pic,x.fr),x.lv)}<span><b>${R.cleanName(x.name)}</b><small class="${x.on===2?'at':''}">${status(x)}</small></span></button><button class="pill" data-call="${x.id}">${t('aInvite')}</button></div>`).join('')+'</div>':'')+(off.length?`<h2 class="off">${t('offH')}</h2><div class="fo">`+off.map(x=>`<button data-prof="${x.id}">${face(x.look,x.pic)}${R.cleanName(x.name)}</button>`).join('')+'</div>':'')||`<p class="nof">${t('aEmpty')}</p>`);
+  html($('afr'),(near.length?`<h2>${t('onH')}</h2><div class="fg">`+near.map(x=>`<div class="fc"><button data-prof="${x.id}">${badge(face(x.look,x.pic,x.fr),x.lv)}<span><b>${R.cleanName(x.name)}</b><small class="${x.on===2?'at':''}">${status(x)}</small></span></button>${x.w?`<button class="pill gold" data-watch="${x.id}">${t('watch')}</button>`:`<button class="pill" data-call="${x.id}">${t('aInvite')}</button>`}</div>`).join('')+'</div>':'')+(off.length?`<h2 class="off">${t('offH')}</h2><div class="fo">`+off.map(x=>`<button data-prof="${x.id}">${face(x.look,x.pic)}${R.cleanName(x.name)}</button>`).join('')+'</div>':'')||`<p class="nof">${t('aEmpty')}</p>`);
   $('alinkt').textContent=location.host+'/f/'+u.link;
   if(page==='level')level(); if(page==='prof')prof();
 }
@@ -737,7 +796,7 @@ $('guse').addEventListener('click',async()=>{const w=gk,x=gs[gk];$('guse').disab
 let pf='', un=0;
 function prof(){
   const x=ACC.u&&ACC.u.friends.find(f=>f.id===pf); if(!x)return go('friends'); $('ptb').src=`/i/table${x.lv}.webp`;
-  html($('pbody'),`<div class="ptop">${badge(face(x.look,x.pic,x.fr),x.lv)}<h1>${R.cleanName(x.name)}</h1><span><em>${t('TIT')[x.ti-1]}</em><small>${status(x)}</small></span></div><div class="box"><img src="/i/hand${x.lv}.webp" alt=""><div><small>${t('lvN',x.lv)}</small><b>${t('LVN')[x.lv-1]}</b><small>${t('pt',x.pts)}</small></div></div><div class="nums">${nums([[fa(x.gm),'nG'],[fa(x.wn),'nW'],[pct(x.wn,x.gm),'nP'],[fa(x.hm),'nH']])}</div><div class="pend"><button class="b1 gold" data-call="${x.id}">${t('inv1')}</button><button class="b1 line" data-un="${x.id}">${t('un1')}</button></div>`);
+  html($('pbody'),`<div class="ptop">${badge(face(x.look,x.pic,x.fr),x.lv)}<h1>${R.cleanName(x.name)}</h1><span><em>${t('TIT')[x.ti-1]}</em><small>${status(x)}</small></span></div><div class="box"><img src="/i/hand${x.lv}.webp" alt=""><div><small>${t('lvN',x.lv)}</small><b>${t('LVN')[x.lv-1]}</b><small>${t('pt',x.pts)}</small></div></div><div class="nums">${nums([[fa(x.gm),'nG'],[fa(x.wn),'nW'],[pct(x.wn,x.gm),'nP'],[fa(x.hm),'nH']])}</div><div class="pend">${x.w?`<button class="b1 gold" data-watch="${x.id}">${t('watch')}</button>`:''}<button class="b1 ${x.w?'teal':'gold'}" data-call="${x.id}">${t('inv1')}</button><button class="b1 line" data-un="${x.id}">${t('un1')}</button></div>`);
 }
 /* ---------- پایان بازی ---------- */
 let winOn=false;
@@ -745,10 +804,11 @@ function winPage(){
   const pay=S.pay?mapped(S.pay):null, ord=[0,1,2].sort((a,b)=>total[b]-total[a]), pl=R.place(total), m=Math.max(...total), top=[0,1,2].filter(i=>total[i]===m), alone=[1,2].every(p=>CAM(p).bot);
   let mine0=pay&&pay[0], pcn=0;
   if(src.solo){pcn=[5,2,0][pl[0]];const p=pcs();if(p.at!==S.r.at)LS.set('ramji-pc',{n:p.n+pcn,gm:p.gm+1,wn:p.wn+(pl[0]?0:1),at:S.r.at})}
-  $('wtb').src=`/i/table${ACC.u?my('tb'):1}.webp`; $('wh').textContent=top.length===1&&!top[0]?t('winMe'):t('wins',top.map(i=>i?NAMES[i]:R.cleanName(me.name)).join(t('and')),top.length>1);
-  $('wp').innerHTML=[ord[1],ord[0],ord[2]].map(p=>{const s=CAM(p),n=pay&&pay[p]?pay[p].n:0;return `<div>${badge(avatar(s),pl[p]+1)}<b>${p?NAMES[p]:R.cleanName(me.name)}</b><span>${t('score',total[p])}</span>${src.solo?'':`<em>${pay&&pay[p]&&pay[p].uid&&n?t('plusP',n):t('noP')}</em>`}</div>`}).join('');
+  const nm=p=>p||WATCH?NAMES[p]:R.cleanName(me.name); $('wtb').src=`/i/table${!src.solo&&S.tb||(ACC.u?my('tb'):1)}.webp`; $('wh').textContent=top.length===1&&!top[0]&&!WATCH?t('winMe'):t('wins',top.map(nm).join(t('and')),top.length>1);
+  $('wp').innerHTML=[ord[1],ord[0],ord[2]].map(p=>{const s=CAM(p),n=pay&&pay[p]?pay[p].n:0;return `<div>${badge(avatar(s),pl[p]+1)}<b>${nm(p)}</b><span>${t('score',total[p])}</span>${src.solo?'':`<em>${pay&&pay[p]&&pay[p].uid&&n?t('plusP',n):t('noP')}</em>`}</div>`}).join('');
   const w=$('wcard'); w.innerHTML=''; const ln=(k,n)=>n?`<div class="ln"><span>${t(k)}</span><b>+${fa(n)}</b></div>`:'';
   if(src.solo)w.innerHTML=ACC.u?`<div><div class="ln"><span>${t('wPc')}</span><b>+${fa(pcn)}</b></div></div>`:'';
+  else if(WATCH)w.innerHTML='';
   else if(!ACC.u)w.innerHTML=`<div>${t('wGuest')}</div>`;
   else if(!pay)w.innerHTML=`<div>${t('wAlone')}</div>`;
   else if(mine0&&mine0.b>=0){const a=R.level(mine0.a),b=R.level(mine0.b),x=mine0; ACC.u.pts=Math.max(ACC.u.pts,x.b);
@@ -765,7 +825,10 @@ function lobbyFriends(){
 }
 /* در پنجره ایموجی: دوست شدن با همان کسی که انتخاب شده */
 const addB=document.createElement('button'); addB.id='addf'; addB.hidden=true; $('who').after(addB);
+const acts2=document.createElement('div'); acts2.id='acts2'; addB.after(acts2);
+acts2.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const i=srv(to);if(b.dataset.m){mute(i);return befriend()}const n=NAMES[to];panel();const x=await src.act('give',{i},2);toast(x?t('netE'):t('giveS',n))});
 function befriend(){
+  {const s=S&&to&&!src.solo&&S.seats[srv(to)];html(acts2,s&&!s.bot?`<button data-m="1">${t(muted(srv(to))?'unmuteB':'muteB',NAMES[to])}</button>${boss()&&s.on?`<button data-g="1">${t('giveB',NAMES[to])}</button>`:''}`:'')}
   const s=S&&to&&S.seats[srv(to)], u=ACC.u; addB.hidden=!(u&&s&&!s.bot&&s.uid&&s.uid!==u.id); if(addB.hidden)return;
   const f=u.friends.some(x=>x.id===s.uid), o=u.out.includes(s.uid); addB.disabled=f||o; addB.textContent=t(f?'aIs':o?'aSent':u.reqs.some(x=>x.id===s.uid)?'aAcc':'aAdd',NAMES[to]);
 }
@@ -780,6 +843,7 @@ document.addEventListener('click',async e=>{
   if(d.seat){const x=ACC.u&&ACC.u.friends.find(f=>f.on&&!picks.includes(f.id));if(x){picks.push(x.id);return paint()}return $('create').click()}
   if(d.pickf){picks=picks.includes(d.pickf)?picks.filter(x=>x!==d.pickf):[...picks.slice(-1),d.pickf];return paint()}
   if(d.call){picks=[d.call];return open1()}
+  if(d.watch)return enter('/g/watch',{id:d.watch}); if(d.rejoin){LS.del('ramji-back');return enter('/g/join',{c:d.rejoin})}
   if(d.join){acc('uninv',{id:d.f});return enter('/g/join',{c:d.join})}
   if(d.add){b.disabled=true;const r=await acc('add',{x:d.add});asked(r);if(r==='err')b.disabled=false;else b.textContent=t(r==='friends'||r==='already'?'aFr':'aSent2b');return}
   if(d.yes){b.disabled=true;return acc('yes',{id:d.yes})} if(d.no){b.disabled=true;return acc('no',{id:d.no})}
@@ -815,9 +879,9 @@ let seenAt=Date.now(); setInterval(()=>{if(!ACC.u||document.hidden||Date.now()-s
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ACC.u&&Date.now()-seenAt>8000){seenAt=Date.now();look()}});
 const CAM=p=>S.seats[srv(p)];
 function lobby(){
-  $('seats').innerHTML=[1,0,2].map(p=>{const s=CAM(p);return s?`<div>${avatar(s)}<b></b>${s.bot||p&&!s.on?`<button class="pc" data-un="${srv(p)}">${t('unpc')}</button>`:''}</div>`:`<div><i class="plus">${ico('plus')}</i><b>${t('empty')}</b><button class="pc" data-pc="${srv(p)}">${t('pc')}</button></div>`}).join('');
+  $('seats').innerHTML=[1,0,2].map(p=>{const s=CAM(p);return s?`<div class="${S.lead===srv(p)?'boss':''}">${avatar(s)}<span class="crn">${CROWN}</span><b></b>${s.bot||p&&!s.on?`<button class="pc" data-un="${srv(p)}">${t('unpc')}</button>`:''}</div>`:`<div><i class="plus">${ico('plus')}</i><b>${t('empty')}</b><button class="pc" data-pc="${srv(p)}">${t('pc')}</button></div>`}).join('');
   [1,0,2].forEach((p,k)=>{const s=CAM(p);if(s)$('seats').children[k].querySelector('b').textContent=p?nameOf(s):t('you',s.name)});
-  const n=S.seats.filter(Boolean).length; $('count').textContent=n<3?t('seated',n):t('fullT'); $('share').hidden=$('link').hidden=n>2; $('lf').hidden=n>2; lobbyFriends();
+  html($('lopt'),S.lead===S.you?swRow('open','openW','openP'):''); const n=S.seats.filter(Boolean).length; $('count').textContent=n<3?t('seated',n):t('fullT'); $('share').hidden=$('link').hidden=n>2; $('lf').hidden=n>2; lobbyFriends();
 }
 async function sit(x){
   if(src)src.stop(); src=x; src.start(); await until(()=>S); if(src!==x)return; /* در این میان بازی دیگری برگزیده شد */
@@ -831,7 +895,8 @@ async function enter(path,body){ /* میز نو یا نشستن سر میز دو
   if(going)return; going=true; const old=src; if(old){old.stop();src=null}
   try{
     const r=await api(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:me.name,look:me.look,...body})}), v=await r.json();
-    if(!r.ok){if(old)resume();menu();note(t(v.e==='full'?'full':v.e==='gone'?'gone':v.e==='slow'?'slow':'netE'));return}
+    if(!r.ok&&v.e==='full'&&ACC.u&&path==='/g/join'){const q=await api('/g/watch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({c:body.c})}),x=await q.json();if(q.ok){LS.set('ramji-table',{c:x.c,t:x.t});sit(online(x.c,x.t));return}}
+    if(!r.ok){if(old)resume();menu();note(t(['full','closed','crowd'].includes(v.e)?v.e:v.e==='gone'?'gone':v.e==='slow'?'slow':'netE'));return}
     LS.set('ramji-table',{c:v.c,t:v.t}); sit(online(v.c,v.t));
   }catch(e){if(e.message==='gate'&&body.c)LS.set('ramji-inv',body.c);if(old)resume();menu();note(t('netE'))}finally{going=false}
 }
@@ -891,7 +956,7 @@ $('ask2').addEventListener('click',()=>{const k=asking2;choose('');if(k!=='lost'
 $('ask3').addEventListener('click',()=>{choose('');quitTable(LS.get('ramji-table'));flush();if(src.solo)return;src.stop();if(S&&canOpen())return location.replace('/');src=null;menu()});
 setInterval(async()=>{
   if(document.hidden||!src)return;
-  if(!src.solo){if(!lostAt){waits=false;if(asking2==='lost')choose('')}else if(!waits&&!asking2&&!going&&Date.now()-lostAt>7000)choose('lost');return}
+  if(!src.solo){if(!lostAt){waits=false;if(asking2==='lost')choose('')}else if(!waits&&!asking2&&!going&&!WATCH&&Date.now()-lostAt>7000)choose('lost');return}
   const x=LS.get('ramji-table'); if(!x||told||navigator.onLine===false||Date.now()-tried<20000)return; tried=Date.now();
   try{const r=await api(`/g/s?c=${x.c}&k=&g=0&n=0&m=0`,{headers:{authorization:'Bearer '+x.t}});if(r.status===404||r.status===403){const v=await r.json();LS.del('ramji-table');toast(t(v.e==='out'?'out':'gone'));return}if(r.ok&&!told){told=true;choose('back')}}catch(e){}
 },700);
@@ -902,10 +967,10 @@ if(me&&(alone||mineT&&navigator.onLine===false)){inv='';going=true;if(!alone)toa
 else if(mineT){inv='';lostAt=Date.now()-3500;resume();setTimeout(()=>{if(!S&&!going&&src)menu()},1500)}
 else if(!me)screen('login');
 else{menu();if(inv){const c=inv;inv='';enter('/g/join',{c})}}
-if(said&&T.en[said])note(t(said)); if(ret&&RET[ret])note(t(RET[ret]));
+LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret])note(t(RET[ret]));
 if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.1', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.2', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator){

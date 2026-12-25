@@ -14,20 +14,22 @@ CREATE TABLE IF NOT EXISTS seen(code TEXT NOT NULL,seat INTEGER NOT NULL,at INTE
 const q={get:db.prepare('SELECT v,due,data FROM rooms WHERE code=?'),head:db.prepare('SELECT v,due FROM rooms WHERE code=?'),
   ins:db.prepare('INSERT INTO rooms VALUES(?,1,?,?,?)'),put:db.prepare('UPDATE rooms SET v=v+1,due=?,upd=?,data=? WHERE code=?'),
   seen:db.prepare('INSERT INTO seen VALUES(?,?,?) ON CONFLICT(code,seat) DO UPDATE SET at=excluded.at'),on:db.prepare('SELECT seat,at FROM seen WHERE code=?'),
-  vput:db.prepare('INSERT INTO voice(code,seat,at,data) VALUES(?,?,?,?)'),vget:db.prepare('SELECT id,seat,data FROM voice WHERE code=? AND id>? AND at>? AND seat<>? ORDER BY id LIMIT 12'),vold:db.prepare('DELETE FROM voice WHERE at<?'),
+  vput:db.prepare('INSERT INTO voice(code,seat,at,data) VALUES(?,?,?,?)'),vget:db.prepare('SELECT id,seat,data FROM voice WHERE code=? AND id>? AND at>? AND seat<>? ORDER BY id LIMIT 48'),vold:db.prepare('DELETE FROM voice WHERE at<?'),
   old:db.prepare('DELETE FROM rooms WHERE upd<?'),oldSeen:db.prepare('DELETE FROM seen WHERE at<?'),n:db.prepare('SELECT count(*) n FROM rooms')};
 /* هر تغییر در یک تراکنش: حتی اگر هاست چند پروسه اجرا کند، دو حرکت روی هم نمی‌افتد */
 function edit(code,fn,pre){
   db.exec('BEGIN IMMEDIATE');
   try{const row=q.get.get(code);if(!row){db.exec('ROLLBACK');return null}
-    const r=JSON.parse(row.data),now=Date.now();if(pre)pre(r,now);let ch=R.advance(r,now)||!!pre;const out=fn(r,now);if(out.ch)ch=true;if(r.owe&&r.owe.length){A.paid(r);ch=true}
+    const r=JSON.parse(row.data),now=Date.now();if(pre)pre(r,now);let ch=R.advance(r,now)||!!pre;const out=fn(r,now);if(out.ch)ch=true;if(r.owe&&r.owe.length){A.paid(r);ch=true}if(ch)R.order(r);
     if(ch)q.put.run(R.due(r),now,JSON.stringify(r),code);
     db.exec('COMMIT');return out}
   catch(e){try{db.exec('ROLLBACK')}catch(_){}throw e}
 }
 const hash=t=>crypto.createHash('sha256').update(t).digest('hex');
 const seatOf=(r,tok)=>{const h=hash(tok);return r.seats.findIndex(s=>s&&s.tok===h)};
-const lost=(r,tok)=>(r.outs||[]).includes(hash(tok))?'out':'seat';
+/* جای این گوشی: ۰ تا ۲ بازیکن، ۳ به بالا تماشاچی */
+const whoOf=(r,tok)=>{const i=seatOf(r,tok);if(i>=0)return i;const h=hash(tok),s=(r.sp||[]).find(x=>x.tok===h);return s?s.n:-1};
+const lost=(r,tok)=>((r.xo||[]).find(x=>x.t===hash(tok))||{}).e||((r.outs||[]).includes(hash(tok))?'out':'seat');
 const ABC='abcdefghjkmnpqrstuvwxyz23456789', newCode=()=>Array.from({length:10},()=>ABC[crypto.randomInt(ABC.length)]).join('');
 const isCode=c=>typeof c==='string'&&/^[a-z2-9]{10}$/.test(c), isTok=t=>typeof t==='string'&&/^[\w-]{43}$/.test(t);
 
@@ -46,8 +48,8 @@ function json(q,s,code,o){
 const text=(q,max)=>new Promise((ok,no)=>{let n=0;const l=[];q.on('data',c=>{n+=c.length;if(n>max){no(Object.assign(new Error('big'),{code:413}));q.destroy()}else l.push(c)});q.on('end',()=>{ok(Buffer.concat(l).toString())});q.on('error',no)});
 const body=async(q,max=12000)=>{const x=await text(q,max);try{const o=JSON.parse(x||'{}');if(!o||typeof o!=='object')throw 0;return o}catch(e){throw Object.assign(new Error('json'),{code:400})}};
 
-const A=require('./account.js')({db,R,json,HEAD,hash,isCode,over,seats:c=>{const r=q.get.get(c);return r?JSON.parse(r.data).seats.map(s=>s&&s.uid||''):[]}});
-const present=(code,now)=>{const o=[0,0,0];for(const x of q.on.all(code))if(now-x.at<R.OFFLINE)o[x.seat]=1;return o};
+const A=require('./account.js')({db,R,json,HEAD,hash,isCode,over,seats:c=>{const r=q.get.get(c);return r?JSON.parse(r.data).seats.map(s=>s&&s.uid||''):[]},room:c=>{const r=q.get.get(c);return r?JSON.parse(r.data):null}});
+const present=(code,now)=>{const o=[0,0,0];for(const x of q.on.all(code))if(x.seat<3&&now-x.at<R.OFFLINE)o[x.seat]=1;return o};
 const touched=new Map(); setInterval(()=>touched.clear(),3600000).unref();
 
 /* هیچ درخواستی نگه داشته نمی‌شود: هاست اشتراکی با چند اتصالِ منتظر گیر می‌کند (آزمایش شد). گوشی هر w میلی‌ثانیه می‌پرسد */
@@ -55,18 +57,22 @@ const pace=(r,now)=>r.phase==='lobby'?(r.startAt?700:1500):r.ev.length&&now-r.ev
 function state(code,seat,tok,u,known){
   const now=Date.now(); let h=q.head.get(code); if(!h)return [404,{e:'gone'}];
   const empty=!present(code,now).some(Boolean), last=touched.get(code+seat)||0; if(now-last>8000){touched.set(code+seat,now);q.seen.run(code,seat,now)}
-  if(empty){edit(code,()=>({}),R.wake);h=q.head.get(code)}else if(h.due&&now>=h.due){edit(code,()=>({}));h=q.head.get(code)}
-  let r=JSON.parse(q.get.get(code).data), i=seatOf(r,tok); if(i<0)return [403,{e:lost(r,tok)}];
-  if(r.seats[i].bot){edit(code,x=>{const j=seatOf(x,tok);return{ch:j>=0&&R.back(x,j)}});h=q.head.get(code);r=JSON.parse(q.get.get(code).data);i=seatOf(r,tok);if(i<0)return [403,{e:'seat'}]}
-  if(now-last>8000&&r.seats[i].uid)A.atTable(r.seats[i].uid);
-  const on=present(code,now); if(R.watch(r,on,now)){edit(code,x=>({ch:R.watch(x,on,now)}));h=q.head.get(code);r=JSON.parse(q.get.get(code).data);i=seatOf(r,tok);if(i<0)return [403,{e:lost(r,tok)}]}
+  if(empty&&seat<3){edit(code,()=>({}),R.wake);h=q.head.get(code)}else if(h.due&&now>=h.due){edit(code,()=>({}));h=q.head.get(code)}
+  let r,i; const read=()=>{h=q.head.get(code);r=JSON.parse(q.get.get(code).data);i=whoOf(r,tok);return i<0};
+  if(read())return [403,{e:lost(r,tok)}];
+  if(i<3&&r.seats[i].bot){edit(code,x=>{const j=seatOf(x,tok);return{ch:j>=0&&R.back(x,j)}});if(read())return [403,{e:'seat'}]}
+  const uid=i<3?r.seats[i].uid:(R.spec(r,i)||{}).uid; if(now-last>8000&&uid)A.atTable(uid,code);
+  const on=present(code,now);
+  /* تا هیچ بازیکنی وصل نیست (برق رفته)، پرسش تماشاچی مهلت کسی را تمام نمی‌کند */
+  if((i<3||on.some(Boolean))&&R.watch(r,on,now)){edit(code,x=>({ch:R.watch(x,on,now)}));if(read())return [403,{e:lost(r,tok)}]}
+  if(R.crowd(r).length){const seen={};for(const x of q.on.all(code))seen[x.seat]=x.at;if(R.fading(r,seen,now).length){edit(code,x=>{const l=R.fading(x,seen,now);l.forEach(s=>R.dismiss(x,s,'faded'));return{ch:l.length>0}});if(read())return [403,{e:lost(r,tok)}]}}
   const k=h.v+'.'+on.join(''), w=pace(r,now);
   return [200,k===known?{k,w,same:1,now}:{k,w,...R.view(r,i,now,{on,g:+u.g,n:+u.n,m:+u.m})}];
 }
 function poll(rq,s,u){
   const code=u.get('c'),tok=(rq.headers.authorization||'').slice(7); if(!isCode(code)||!isTok(tok))return json(rq,s,400,{e:'bad'});
   const row=q.get.get(code); if(!row)return json(rq,s,404,{e:'gone'});
-  const now0=JSON.parse(row.data), seat=seatOf(now0,tok); if(seat<0)return json(rq,s,403,{e:lost(now0,tok)});
+  const now0=JSON.parse(row.data), seat=whoOf(now0,tok); if(seat<0)return json(rq,s,403,{e:lost(now0,tok)});
   json(rq,s,...state(code,seat,tok,{g:u.get('g'),n:u.get('n'),m:u.get('m')},u.get('k')||''));
 }
 /* صدای پشتیبان: وقتی شبکه موبایل راه مستقیم گوشی به گوشی را می‌بندد، تکه‌های کوتاه صدا از این‌جا می‌گذرد. چند ثانیه بعد پاک می‌شود و هیچ‌جا ضبط نمی‌ماند */
@@ -74,30 +80,38 @@ const raw=(q,max)=>new Promise((ok,no)=>{let n=0;const l=[];q.on('data',c=>{n+=c
 let swept=0;
 async function voice(rq,s,u){
   const code=u.get('c'),tok=(rq.headers.authorization||'').slice(7); if(!isCode(code)||!isTok(tok))return json(rq,s,400,{e:'bad'});
-  const row=q.get.get(code), seat=row?seatOf(JSON.parse(row.data),tok):-1; if(seat<0)return json(rq,s,row?403:404,{e:row?'seat':'gone'}); const now=Date.now();
+  const row=q.get.get(code), rm=row&&JSON.parse(row.data), seat=row?whoOf(rm,tok):-1; if(seat<0)return json(rq,s,row?403:404,{e:row?'seat':'gone'}); const now=Date.now();
   if(rq.method==='POST'){
-    if(over('v'+hash(tok),1600))return json(rq,s,429,{e:'slow'}); const b=await raw(rq,4000); if(b.length<8)return json(rq,s,400,{e:'bad'});
+    if(seat>2&&!R.spec(rm,seat).mic)return json(rq,s,403,{e:'no'}); if(over('v'+hash(tok),1600))return json(rq,s,429,{e:'slow'}); const b=await raw(rq,4000); if(b.length<8)return json(rq,s,400,{e:'bad'});
     q.vput.run(code,seat,now,b); if(now-swept>5000){swept=now;q.vold.run(now-12000)} s.writeHead(204,{'Cache-Control':'no-store'}); return s.end();
   }
-  const l=q.vget.all(code,Math.max(0,+u.get('a')||0),now-3500,seat), h={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}; if(!l.length){s.writeHead(204,h);return s.end()}
+  const l=q.vget.all(code,Math.max(0,+u.get('a')||0),now-3500,seat).filter(x=>R.hears(rm,seat,x.seat)).slice(0,12), h={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}; if(!l.length){s.writeHead(204,h);return s.end()}
   const out=Buffer.concat(l.flatMap(x=>{const k=Buffer.alloc(7);k.writeUInt32LE(x.id,0);k[4]=x.seat;k.writeUInt16LE(x.data.length,5);return [k,Buffer.from(x.data)]})); s.writeHead(200,{...h,'Content-Type':'application/octet-stream','Content-Length':out.length}); s.end(out);
 }
 async function post(rq,s,p){
   if(p==='/g/auth/facebook/delete')return A.fbDelete(rq,s,await text(rq,8000));
   if(!/^application\/json/.test(rq.headers['content-type']||''))return json(rq,s,415,{e:'type'});
   const ip=ipOf(rq), d=await body(rq,p==='/g/acc'?60000:12000); if(p==='/g/acc')return A.act(rq,s,d);
-  if(p==='/g/create'||p==='/g/join'){
+  if(p==='/g/create'||p==='/g/join'||p==='/g/watch'){
     if(over('n'+ip,200))return json(rq,s,429,{e:'slow'});
     const acc=A.user(rq), name=acc?acc.name:R.cleanName(d.name); if(!name)return json(rq,s,400,{e:'name'});
-    const tok=crypto.randomBytes(32).toString('base64url'), who={name,tok:hash(tok),want:d.look,...(acc?{...A.seat(acc),want:acc.look,fix:1}:{})};
+    const tok=crypto.randomBytes(32).toString('base64url'), who={name,at:Date.now(),tok:hash(tok),want:d.look,...(acc?{...A.seat(acc),want:acc.look,fix:1}:{})};
     if(p==='/g/create'){
       const now=Date.now(); q.old.run(now-2*864e5); q.oldSeen.run(now-2*864e5); if(q.n.get().n>5000)return json(rq,s,503,{e:'busy'});
       const r=R.room(); R.sit(r,0,who); const code=newCode(); q.ins.run(code,0,now,JSON.stringify(r)); q.seen.run(code,0,now); return json(rq,s,200,{c:code,t:tok});
+    }
+    /* تماشا: فقط حساب‌دار، و فقط میزی که دوستش سر آن است. نشانی میز به کسی داده نمی‌شود مگر پس از پذیرش */
+    if(p==='/g/watch'){
+      if(!acc)return json(rq,s,401,{e:'login'}); const c=isCode(d.c)?d.c:A.tableOf(acc,d.id); if(!c)return json(rq,s,404,{e:'gone'});
+      const o=edit(c,(r,now)=>{const m=r.sp&&r.sp.find(x=>x.uid===acc.id);if(m){m.tok=who.tok;return{ch:1,i:m.n}}const v=A.mayWatch(acc,r);if(v<0)return{e:'closed'};const n=R.watchIn(r,who,v,now);return n<0?{e:'crowd'}:{ch:1,i:n}});
+      if(!o)return json(rq,s,404,{e:'gone'}); if(o.e)return json(rq,s,409,{e:o.e}); q.seen.run(c,o.i,Date.now()); return json(rq,s,200,{c,t:tok});
     }
     if(!isCode(d.c))return json(rq,s,404,{e:'gone'});
     const o=edit(d.c,(r,now)=>{
       /* همان نام با مرورگر یا گوشی دیگر، وقتی جای قبلی‌اش قطع است: به جای خودش برمی‌گردد */
       const on=present(d.c,now), same=r.seats.findIndex((s,j)=>s&&s.tok&&(s.uid?acc&&s.uid===acc.id:!on[j]&&s.name.toLowerCase()===name.toLowerCase())); if(same>=0){r.seats[same].tok=who.tok;delete r.seats[same].bot;if(acc)Object.assign(r.seats[same],A.seat(acc),{look:acc.look,name});return{ch:1,i:same}}
+      if(r.phase!=='lobby'){ /* کسی که از همین بازی رفته بود: تا پایان این دور تماشا می‌کند و دور بعد سر جای خودش است */
+        const m=(r.sp||[]).find(x=>acc&&x.uid===acc.id), j=r.seats.findIndex((x,j)=>R.freeSeat(r,j)&&x.was&&(x.was.uid?acc&&x.was.uid===acc.id:!acc&&x.was.name===name)); if(j>=0||m){if(m){m.tok=who.tok;if(j>=0){r.sp.forEach(x=>{if(x.to===j)delete x.to});m.to=j}return{ch:1,i:m.n}}const n=R.watchIn(r,who,j,now,j);return n<0?{e:'full'}:{ch:1,i:n}}}
       const i=r.phase==='lobby'?r.seats.indexOf(null):-1;if(i<0)return{e:'full'};R.sit(r,i,who);R.seated(r,now);return{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e)return json(rq,s,409,{e:o.e});
     if(acc)A.drop(acc.id,d.c); q.seen.run(d.c,o.i,Date.now()); return json(rq,s,200,{c:d.c,t:tok});
@@ -105,7 +119,7 @@ async function post(rq,s,p){
   if(p==='/g/act'){
     const tok=(rq.headers.authorization||'').slice(7); if(!isCode(d.c)||!isTok(tok))return json(rq,s,400,{e:'bad'});
     if(over('a'+hash(tok),1500)||((d.k==='msg'||d.k==='emo')&&over('m'+hash(tok),150)))return json(rq,s,429,{e:'slow'});
-    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat',w:lost(r,tok)};R.back(r,i);if(d.k==='acc'){const a=A.user(rq);if(!a||r.seats.some((s,j)=>s&&j!==i&&s.uid===a.id))return{e:'no',i};Object.assign(r.seats[i],A.seat(a),{name:a.name,look:a.look});return{ch:1,i}}const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
+    const o=edit(d.c,(r,now)=>{const i=whoOf(r,tok);if(i<0)return{e:'seat',w:lost(r,tok)};if(i>2){const e=R.actS(r,i,d.k,d.d,now);return e?{e,i}:{ch:1,i}}R.back(r,i);if(d.k==='acc'){const a=A.user(rq);if(!a||r.seats.some((s,j)=>s&&j!==i&&s.uid===a.id))return{e:'no',i};Object.assign(r.seats[i],A.seat(a),{name:a.name,look:a.look});return{ch:1,i}}const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e==='seat')return json(rq,s,403,{e:o.w||'seat'}); if(d.k==='leave'&&!o.e)return json(rq,s,200,{ok:1});
     const [c,v]=state(d.c,o.i,tok,d.u||{},''); return json(rq,s,c,o.e?{...v,e:o.e}:{...v,ok:1});
   }

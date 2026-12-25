@@ -32,3 +32,11 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - `vip.json` next to `server.js` (never committed): a JSON list of 8-digit player IDs for which every design is open, for checking.
 - Pictures in `public/i/*.webp` are kept by the service worker in their own cache (`ramji-art-1`); change that name when a picture changes.
 - Tests: `node test/points.js`, `node test/menu-pages.js fa|en`.
+
+## 2.2: leader and spectators
+
+- `r.lead` is the seat of whoever opened the table; `order()` hands it to the longest-seated person when the leader is gone. The leader's table and card back are shown to everyone.
+- Spectators live in `r.sp` with numbers 3-7 and read the same `/g/s`; `view()` never gives them a hand. Only signed-in friends of a seated player may watch, through `/g/watch`, after the leader opens it.
+- Text and voice have two groups (players, spectators) until the leader mixes them. Spectator voice goes through the relay only, and needs the leader's permission.
+- A free seat changes hands at the start of a round (`enterNext`). Whoever joined for less than half of a game's rounds gets no place points.
+- Tests: `node test/leader.js`, `node test/watch-pages.js fa|en`.

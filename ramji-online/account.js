@@ -1,7 +1,7 @@
 'use strict';
 /* حساب‌ها: ورود با گوگل و فیسبوک، عکس، دوستان، دعوت. کلیدها فقط از متغیرهای محیط سرور خوانده می‌شود */
 const crypto=require('crypto');
-module.exports=({db,R,json,HEAD,hash,isCode,seats,over})=>{
+module.exports=({db,R,json,HEAD,hash,isCode,seats,room,over})=>{
 const E=process.env, BASE=(E.BASE_URL||'https://ramji.hoshmand.net').replace(/\/$/,''), TLS=BASE.startsWith('https:');
 const FBV=E.FACEBOOK_VERSION||'v26.0', X=E.OAUTH_TEST||''; /* X فقط برای آزمایش داخل کمپیوتر */
 const P={
@@ -32,6 +32,7 @@ tx(()=>{
   const cols=all('PRAGMA table_info(users)').map(c=>c.name);
   /* پوینت آنلاین، شمار بازی و برد و چکش، و چیزهایی که پوشیده (۰ = بهترین لیول خودش) */
   for(const c of ['pts','gm','wn','hm','fr','ch','tb','bk','ti'])if(!cols.includes(c))db.exec(`ALTER TABLE users ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
+  if(!cols.includes('tabl'))db.exec("ALTER TABLE users ADD COLUMN tabl TEXT NOT NULL DEFAULT ''");
   for(const u of all('SELECT id FROM users WHERE look<0'))run('UPDATE users SET look=? WHERE id=?',crypto.randomInt(R.LOOKS),u.id);
   for(const u of all("SELECT id FROM users WHERE pid=''"))run('UPDATE users SET pid=? WHERE id=?',newPid(),u.id);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_pid ON users(pid)');
@@ -123,10 +124,14 @@ function paid(r){
   r.owe=[];
 }
 const card=(u,now)=>{const w=wear(u);return {id:u.id,look:u.look,name:u.name,pic:picOf(u),lv:w.lv,fr:w.fr,ti:w.ti,pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,on:now-u.room<45000?2:now-u.at<50000?1:0}};
+/* تماشای میز دوست: باز باشد، جا داشته باشد، بازی آغاز شده باشد و لیدر او را بیرون نکرده باشد */
+const mayWatch=(u,r)=>{if(!r||!r.open||r.phase==='lobby'||(r.ban||[]).includes(u.id)||r.seats.some(s=>s&&s.uid===u.id))return -1;return r.seats.findIndex(s=>s&&!s.bot&&s.uid&&areF(u.id,s.uid))};
+const tableOf=(u,id)=>{if(typeof id!=='string'||!areF(u.id,id))return '';const x=one('SELECT tabl,room FROM users WHERE id=?',id);return x&&x.tabl&&Date.now()-x.room<45000?x.tabl:''};
+const canSee=(u,x)=>{if(x.on!==2)return x;const c=tableOf(u,x.id),r=c&&room(c);if(r&&r.seats.some(s=>s&&s.uid===x.id&&!s.bot)&&mayWatch(u,r)>=0&&(r.sp||[]).length<R.SPMAX)x.w=1;return x};
 function info(rq){
   const u=user(rq); if(!u)return {p:open,h:more,u:null}; const now=Date.now(); if(now-u.at>15000)run('UPDATE users SET at=? WHERE id=?',now,u.id);
   if(now-u.chk>6*3600e3)refresh(u).catch(e=>console.error('refresh',e.message));
-  const F=all('SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? UNION ALL SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=?',u.id,u.id).map(x=>card(x,now)).sort((a,b)=>(b.on>0)-(a.on>0)||a.name.localeCompare(b.name));
+  const F=all('SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? UNION ALL SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=?',u.id,u.id).map(x=>canSee(u,card(x,now))).sort((a,b)=>(b.on>0)-(a.on>0)||a.name.localeCompare(b.name));
   return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,look:u.look,pic:picOf(u),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,...wear(u),all:all1(u)?1:0,own:u.ownpic&&!u.ava?1:0,acc:real(u)?1:0,raw:real(u),prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
     reqs:all('SELECT u.* FROM freq q JOIN users u ON u.id=q.f WHERE q.t=? ORDER BY q.at DESC LIMIT 30',u.id).map(x=>card(x,now)),inv:all('SELECT u.*,i.c c FROM inv i JOIN users u ON u.id=i.f WHERE i.t=? AND i.at>? ORDER BY i.at DESC',u.id,now-600000).map(x=>({...card(x,now),c:x.c}))}};
 }
@@ -174,5 +179,5 @@ function fbDelete(rq,s,raw){
   json(rq,s,200,{url:BASE+'/privacy#deleted',confirmation_code:rnd(9)});
 }
 function pic(rq,s,id){const p=/^[\w-]{22}$/.test(id)&&one('SELECT type,data FROM pics WHERE id=?',id);if(!p){s.writeHead(404,HEAD);return s.end()}s.writeHead(200,{...HEAD,'Content-Type':p.type,'Content-Length':p.data.length,'Cache-Control':'private, max-age=31536000, immutable'});s.end(rq.method==='HEAD'?undefined:Buffer.from(p.data))}
-return {user,picOf,seat,paid,start,back,info,act,fbDelete,pic,atTable:id=>{const now=Date.now();run('UPDATE users SET at=?,room=? WHERE id=?',now,now,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
+return {user,picOf,seat,paid,start,back,info,act,fbDelete,pic,mayWatch,tableOf,atTable:(id,c)=>{const now=Date.now();run('UPDATE users SET at=?,room=?,tabl=? WHERE id=?',now,now,c,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
 };
