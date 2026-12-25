@@ -32,5 +32,7 @@ function before(){
   const f=path.join(dir,'version'); let old='';try{old=fs.readFileSync(f,'utf8').trim()}catch(e){} if(old===version)return;
   const used=db.prepare("SELECT 1 FROM sqlite_master WHERE name='users'").get(); if(used)make(`before-${version}.db`); fs.writeFileSync(f,version,{mode:0o600});
 }
-return {before,daily,last,start:()=>{setTimeout(daily,60000).unref();setInterval(daily,1800000).unref()}};
+/* تازه‌ترین نسخه روزانه؛ اگر هنوز هیچ نیست، همین حالا ساخته می‌شود */
+const newest=()=>{let d=list(DAILY);if(!d.length){make(`ramji-${stamp(Date.now())}.db`);d=list(DAILY)}return d.length?path.join(box,d.at(-1)):''};
+return {before,daily,last,newest,start:()=>{setTimeout(daily,60000).unref();setInterval(daily,1800000).unref()}};
 };

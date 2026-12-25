@@ -1,7 +1,7 @@
 'use strict';
 /* حساب‌ها: ورود با گوگل و فیسبوک، عکس، دوستان، دعوت. کلیدها فقط از متغیرهای محیط سرور خوانده می‌شود */
 const crypto=require('crypto');
-module.exports=({db,R,json,HEAD,hash,isCode,seats,room,over,push})=>{
+module.exports=({db,R,json,HEAD,hash,isCode,seats,room,over,push,drive})=>{
 const E=process.env, BASE=(E.BASE_URL||'https://ramji.hoshmand.net').replace(/\/$/,''), TLS=BASE.startsWith('https:');
 const FBV=E.FACEBOOK_VERSION||'v26.0', X=E.OAUTH_TEST||''; /* X فقط برای آزمایش داخل کمپیوتر */
 const P={
@@ -82,7 +82,7 @@ const who={
     const j=await(await net(P.google.token,form({code,client_id:P.google.id,client_secret:P.google.key,redirect_uri:cb,grant_type:'authorization_code',code_verifier:ver}))).json();
     const c=JSON.parse(Buffer.from(String(j.id_token).split('.')[1],'base64url').toString()); /* مستقیم از گوگل با TLS رسیده است */
     if(c.aud!==P.google.id||!['https://accounts.google.com','accounts.google.com'].includes(c.iss)||c.exp*1000<Date.now()||c.nonce!==nonce||!c.sub)throw new Error('id_token');
-    return {sub:String(c.sub),name:c.given_name||c.name,pic:c.picture,rt:j.refresh_token||''};
+    return {sub:String(c.sub),name:c.given_name||c.name,pic:c.picture,rt:j.refresh_token||'',scope:String(j.scope||'')};
   },
   async facebook(code,ver,nonce,cb){
     const j=await(await net(P.facebook.token+'?'+new URLSearchParams({code,client_id:P.facebook.id,client_secret:P.facebook.key,redirect_uri:cb}))).json(), t=String(j.access_token);
@@ -97,15 +97,22 @@ async function refresh(u){
   else{const c=await(await net(`${P.facebook.info}/${encodeURIComponent(i.sub)}/picture?`+new URLSearchParams({redirect:'0',width:'160',height:'160',access_token:P.facebook.id+'|'+P.facebook.key}))).json();if(c.data&&!c.data.is_silhouette)pic=c.data.url}
   name=R.cleanName(name); if(name&&!u.named)run('UPDATE users SET name=? WHERE id=?',name,u.id); await pull(u.id,u.prov,pic);
 }
+/* گوگل درایو صاحب بازی: فقط حساب‌های vip.json، و فقط همان حساب گوگلی که با آن وارد بازی شده‌اند. نشانی برگشت همان نشانی ورود گوگل است */
+const gsub=u=>(one("SELECT sub FROM idents WHERE uid=? AND prov='google'",u.id)||{}).sub||'';
+drive.use({owner:id=>{const u=one('SELECT * FROM users WHERE id=?',id);return !!u&&all1(u)},token:async rt=>{const j=await(await net(P.google.token,form({client_id:P.google.id,client_secret:P.google.key,refresh_token:unseal(rt),grant_type:'refresh_token'}))).json();if(!j.access_token)throw new Error('no token');return j.access_token}});
 function start(rq,s,prov){
+  const own=prov==='drive'; if(own){const u=user(rq);if(!u||!all1(u)||!gsub(u))return go(s,'/');prov='google'}
   if(!live.includes(prov))return go(s,'/?e=login'); const state=rnd(24),ver=rnd(32),nonce=rnd(16), q={client_id:P[prov].id,redirect_uri:`${BASE}/g/auth/${prov}/cb`,response_type:'code',state};
   if(prov==='google')Object.assign(q,{scope:'openid profile',nonce,code_challenge:crypto.createHash('sha256').update(ver).digest('base64url'),code_challenge_method:'S256',access_type:'offline',prompt:'consent select_account'}); else q.scope='public_profile';
-  go(s,P[prov].auth+'?'+new URLSearchParams(q),[setc('ro',[prov,state,ver,nonce].join('.'),900)]);
+  if(own)Object.assign(q,{scope:'openid profile '+drive.SCOPE,prompt:'consent',login_hint:gsub(user(rq))});
+  go(s,P[prov].auth+'?'+new URLSearchParams(q),[setc('ro',[own?'drive':prov,state,ver,nonce].join('.'),900)]);
 }
 async function back(rq,s,prov,u){
   const clear=setc('ro','',0), [p,state,ver,nonce]=cookie(rq,'ro').split('.'); const fail=e=>go(s,'/?e='+e,[clear]);
-  if(u.get('error'))return fail('nologin'); if(!live.includes(prov)||p!==prov||!state||u.get('state')!==state||!u.get('code'))return fail('login');
-  let w; try{w=await who[prov](u.get('code'),ver,nonce,`${BASE}/g/auth/${prov}/cb`)}catch(e){console.error('login',prov,e.message);return fail('login')}
+  const own=p==='drive'&&prov==='google';
+  if(u.get('error'))return fail(own?'dno':'nologin'); if(!live.includes(prov)||p!==prov&&!own||!state||u.get('state')!==state||!u.get('code'))return fail('login');
+  let w; try{w=await who[prov](u.get('code'),ver,nonce,`${BASE}/g/auth/${prov}/cb`)}catch(e){console.error('login',prov,e.message);return fail(own?'dno':'login')}
+  if(own){const o=user(rq);if(!o||!all1(o))return fail('login');if(w.sub!==gsub(o))return fail('dwho');if(!w.rt||!w.scope.split(' ').includes(drive.SCOPE))return fail('dno');drive.set(o.id,seal(w.rt));drive.run();return go(s,'/?e=dok',[clear])}
   const now=Date.now(), rt=w.rt?seal(w.rt):'', cur=user(rq), tok=rnd(32);
   const uid=tx(()=>{
     const i=one('SELECT uid FROM idents WHERE prov=? AND sub=?',prov,w.sub); let id=i&&i.uid;
@@ -207,7 +214,7 @@ function info(rq){
   const u=user(rq); if(!u)return {p:open,h:more,u:null}; const now=Date.now(); if(now-u.at>15000)run('UPDATE users SET at=? WHERE id=?',now,u.id);
   if(now-u.chk>6*3600e3)refresh(u).catch(e=>console.error('refresh',e.message));
   const F=all('SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? UNION ALL SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=?',u.id,u.id).map(x=>canSee(u,card(x,now))).sort((a,b)=>(b.on>0)-(a.on>0)||a.name.localeCompare(b.name));
-  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,look:u.look,pic:picOf(u),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,wp:tally(u.id,'w'+periods(now).w).pts,...wear(u),...wallet(u,now),all:all1(u)?1:0,ban:u.ban>now?u.ban-now:0,vk:push.pub,blk:all('SELECT u.id,u.name,u.look FROM block b JOIN users u ON u.id=b.b WHERE b.a=? ORDER BY b.at DESC',u.id).map(x=>({...x})),...(all1(u)?{rn:one('SELECT count(*) n FROM report WHERE done=0').n}:{}),own:u.ownpic&&!u.ava?1:0,acc:real(u)?1:0,raw:real(u),prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
+  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,look:u.look,pic:picOf(u),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,wp:tally(u.id,'w'+periods(now).w).pts,...wear(u),...wallet(u,now),all:all1(u)?1:0,ban:u.ban>now?u.ban-now:0,vk:push.pub,blk:all('SELECT u.id,u.name,u.look FROM block b JOIN users u ON u.id=b.b WHERE b.a=? ORDER BY b.at DESC',u.id).map(x=>({...x})),...(all1(u)?{rn:one('SELECT count(*) n FROM report WHERE done=0').n,dv:drive.info()}:{}),own:u.ownpic&&!u.ava?1:0,acc:real(u)?1:0,raw:real(u),prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
     reqs:all('SELECT u.* FROM freq q JOIN users u ON u.id=q.f WHERE q.t=? ORDER BY q.at DESC LIMIT 30',u.id).map(x=>card(x,now)),inv:all('SELECT u.*,i.c c FROM inv i JOIN users u ON u.id=i.f WHERE i.t=? AND i.at>? ORDER BY i.at DESC',u.id,now-600000).map(x=>({...card(x,now),c:x.c}))}};
 }
 function ask(u,id){ /* درخواست دوستی؛ اگر او هم خواسته باشد، همان لحظه دوست می‌شوند */
@@ -234,6 +241,7 @@ function act(rq,s,d){
   else if(d.k==='block'){if(id===u.id||!one('SELECT 1 FROM users WHERE id=?',id))return json(rq,s,400,{e:'bad'});if(one('SELECT count(*) n FROM block WHERE a=?',u.id).n<500)block(u.id,id)}
   else if(d.k==='unblock')run('DELETE FROM block WHERE a=? AND b=?',u.id,id);
   else if(d.k==='report'){r=report(u,d);if(r==='bad')return json(rq,s,400,{e:'bad'})}
+  else if(d.k==='dvoff'||d.k==='dvnow'){if(!all1(u))return json(rq,s,403,{e:'no'});if(d.k==='dvoff')drive.off();else drive.again()}
   else if(d.k==='reports'||d.k==='judge'){if(!all1(u))return json(rq,s,403,{e:'no'});if(d.k==='judge')tx(()=>judge(d));r=reports(Date.now())}
   else if(d.k==='buy'){r=buy(u,d);if(r==='bad')return json(rq,s,400,{e:'bad'})}
   else if(d.k==='flat'){if(d.x===u.accpic)run('UPDATE users SET flat=accpic WHERE id=?',u.id)}

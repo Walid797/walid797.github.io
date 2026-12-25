@@ -60,3 +60,10 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - Quick phrases travel as a number, so each player reads them in their own language.
 - Any new table with a player's id must be added to `erase` in `account.js`.
 - Tests: `node test/safety.js`, `node test/pages-2.4.js fa|en`, `node test/owner-reports.js`.
+
+## Copy in Google Drive (2.4.1)
+
+- `drive.js` sends the newest daily copy, gzipped, to the folder "Ramji backup" in the Drive of an owner account (`vip.json`), after they connect it under Me. Scope `drive.file` only; same Google sign-in client and the same redirect address. The Google Drive API must be enabled in that Google Cloud project.
+- Removed before sending: sessions, sign-in tokens, alert addresses, open tables, voice. Copies older than 30 days are deleted. State and the sealed key: `~/ramji-data/drive.json`.
+- Restore: download the file, `gunzip` it into `~/ramji-data/backup/`, then `node restore.js NAME.db`. Players sign in once more and turn alerts on again.
+- Test: `node test/drive.js`.

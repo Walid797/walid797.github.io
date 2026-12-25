@@ -49,7 +49,8 @@ function json(q,s,code,o){
 const text=(q,max)=>new Promise((ok,no)=>{let n=0;const l=[];q.on('data',c=>{n+=c.length;if(n>max){no(Object.assign(new Error('big'),{code:413}));q.destroy()}else l.push(c)});q.on('end',()=>{ok(Buffer.concat(l).toString())});q.on('error',no)});
 const body=async(q,max=12000)=>{const x=await text(q,max);try{const o=JSON.parse(x||'{}');if(!o||typeof o!=='object')throw 0;return o}catch(e){throw Object.assign(new Error('json'),{code:400})}};
 
-const A=require('./account.js')({db,R,json,HEAD,hash,isCode,over,push:require('./push.js')({db,dir,base:(process.env.BASE_URL||'https://ramji.hoshmand.net').replace(/\/$/,''),test:process.env.OAUTH_TEST}),seats:c=>{const r=q.get.get(c);return r?JSON.parse(r.data).seats.map(s=>s&&s.uid||''):[]},room:c=>{const r=q.get.get(c);return r?JSON.parse(r.data):null}});
+const V=require('./drive.js')({dir,copy:K.newest,test:process.env.OAUTH_TEST});
+const A=require('./account.js')({db,drive:V,R,json,HEAD,hash,isCode,over,push:require('./push.js')({db,dir,base:(process.env.BASE_URL||'https://ramji.hoshmand.net').replace(/\/$/,''),test:process.env.OAUTH_TEST}),seats:c=>{const r=q.get.get(c);return r?JSON.parse(r.data).seats.map(s=>s&&s.uid||''):[]},room:c=>{const r=q.get.get(c);return r?JSON.parse(r.data):null}});
 const present=(code,now)=>{const o=[0,0,0];for(const x of q.on.all(code))if(x.seat<3&&now-x.at<R.OFFLINE)o[x.seat]=1;return o};
 const touched=new Map(); setInterval(()=>touched.clear(),3600000).unref();
 
@@ -149,12 +150,12 @@ const server=http.createServer(async(rq,s)=>{rq.out=s;
     if(p==='/g/s')return await poll(rq,s,u.searchParams);
     if(p==='/g/me'){if(over('i'+ipOf(rq),3000))return json(rq,s,429,{e:'slow'});return json(rq,s,200,A.info(rq))}
     if(p.startsWith('/g/p/'))return A.pic(rq,s,p.slice(5));
-    const au=/^\/g\/auth\/(google|facebook)(\/cb)?$/.exec(p); if(au){if(over('l'+ipOf(rq),200))return json(rq,s,429,{e:'slow'});return au[2]?await A.back(rq,s,au[1],u.searchParams):A.start(rq,s,au[1])}
+    const au=/^\/g\/auth\/(google|facebook|drive)(\/cb)?$/.exec(p); if(au){if(over('l'+ipOf(rq),200))return json(rq,s,429,{e:'slow'});return au[2]&&au[1]!=='drive'?await A.back(rq,s,au[1],u.searchParams):A.start(rq,s,au[1])}
     if(p==='/g/ok'){s.writeHead(302,{...HEAD,Location:'/','Cache-Control':'no-store'});return s.end()}
     if(p==='/g/health')return json(rq,s,200,{ok:1,pid:process.pid,up:Math.round(process.uptime()),mb:Math.round(process.memoryUsage().rss/1048576),node:process.version,v:PK,bk:K.last()?Math.round((Date.now()-K.last())/36e5):-1});
     file(rq,s,p);
   }catch(e){if(!e.code||e.code>599||typeof e.code!=='number')console.error(e);json(rq,s,typeof e.code==='number'?e.code:500,{e:'server'})}
 });
-server.keepAliveTimeout=65000; K.start();
+server.keepAliveTimeout=65000; K.start(); V.start();
 server.listen(process.env.PORT||3000,()=>console.log('ramji on',process.env.PORT||3000));
 for(const x of ['SIGTERM','SIGINT'])process.on(x,()=>{server.close();setTimeout(()=>process.exit(0),300).unref()});
