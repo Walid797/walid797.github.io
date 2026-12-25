@@ -68,8 +68,8 @@ function state(code,seat,tok,u,known){
   /* تا هیچ بازیکنی وصل نیست (برق رفته)، پرسش تماشاچی مهلت کسی را تمام نمی‌کند */
   if((i<3||on.some(Boolean))&&R.watch(r,on,now)){edit(code,x=>({ch:R.watch(x,on,now)}));if(read())return [403,{e:lost(r,tok)}]}
   if(R.crowd(r).length){const seen={};for(const x of q.on.all(code))seen[x.seat]=x.at;if(R.fading(r,seen,now).length){edit(code,x=>{const l=R.fading(x,seen,now);l.forEach(s=>R.dismiss(x,s,'faded'));return{ch:l.length>0}});if(read())return [403,{e:lost(r,tok)}]}}
-  const k=h.v+'.'+on.join(''), w=pace(r,now);
-  return [200,k===known?{k,w,same:1,now}:{k,w,...R.view(r,i,now,{on,g:+u.g,n:+u.n,m:+u.m})}];
+  const k=h.v+'.'+on.join(''), w=pace(r,now), d=h.due>now?h.due-now+60:undefined; /* d: تا رویداد بعدی چقدر مانده */
+  return [200,k===known?{k,w,d,same:1,now}:{k,w,d,...R.view(r,i,now,{on,g:+u.g,n:+u.n,m:+u.m})}];
 }
 function poll(rq,s,u){
   const code=u.get('c'),tok=(rq.headers.authorization||'').slice(7); if(!isCode(code)||!isTok(tok))return json(rq,s,400,{e:'bad'});

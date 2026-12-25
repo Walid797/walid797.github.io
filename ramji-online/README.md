@@ -81,7 +81,7 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 ## 2.7: all phones together
 
 - Moves follow one timeline on the server's clock (`mark`, `beat` in `app.js`): every step has a fixed time, so a slow phone catches up instead of falling behind. `tell` keeps the clock difference from the answer with the least delay.
-- The phones at a table connect to each other when it opens (WebRTC, one connection per pair). Voice starts at once and every move wakes the other phones; `/g/s` polling stays as the safe way.
+- The phones at a table connect to each other when it opens (WebRTC, one connection per pair). Voice starts at once and every move wakes the other phones; `/g/s` polling stays as the safe way: slow (2.6 s) while all phones are connected, and exact before a timed event (`d`).
 - If a network blocks direct connections, voice goes through Cloudflare TURN when `TURN_KEY_ID` and `TURN_KEY_TOKEN` are set (`/g/ice` gives short-lived credentials), otherwise through `/g/v` in 0.3 s pieces.
 - A new table, chair or frame is shown only after its picture is ready. All designs are downloaded once in the background.
 - Tests: `node test/together.js fa|en`, `node test/voice-delay.js direct|relay`, `node test/table-change.js`.

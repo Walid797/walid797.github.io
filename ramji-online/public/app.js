@@ -383,19 +383,19 @@ const api=async(path,o)=>{
 /* میز آنلاین */
 const ENDS=['seat','out','kicked','closed','faded'];
 function online(c,tok){
-  let k='',timer=0,fails=0,busy=false,stop=false,again=false; const H={authorization:'Bearer '+tok};
+  let k='',timer=0,fails=0,busy=false,stop=false,again=false,poke1=false; const H={authorization:'Bearer '+tok};
   const kick=e=>{stop=true;if(e==='out'&&S)LS.set('ramji-back',{c,at:Date.now()});LS.del('ramji-table');LS.set('ramji-say',e);location.replace('/')};
   const poll=async()=>{
-    if(stop||busy)return; clearTimeout(timer); busy=true; let w=2000;
+    if(stop||busy)return; clearTimeout(timer); busy=true; const poked=poke1; poke1=false; let w=2000;
     try{
       const r=await api(`/g/s?c=${c}&k=${k}&g=${G}&n=${L.length}&m=${Math.max(0,M)}`,{headers:H}), v=await r.json();
       if(stop)return; if(r.status===404||r.status===403)return kick(ENDS.includes(v.e)?v.e:'gone'); if(!r.ok)throw 0;
-      fails=0; net(true); w=v.w||2000; tell(v.now,r.a,r.b); if(v.same)mesh(); else{k=v.k;take(v)}
+      fails=0; net(true); tell(v.now,r.a,r.b); if(v.same)mesh(); else{k=v.k;take(v);if(!poked)nudge()} w=linked()?2600:v.w||2000; if(v.d<w)w=Math.max(120,v.d);
     }catch(e){if(e instanceof TypeError&&!/fetch|network|load/i.test(e.message))console.error(e);fails++;if(fails>1)net(false);w=Math.min(8000,600*2**fails)}
     finally{busy=false;if(!stop)timer=setTimeout(poll,again?40:document.hidden?Math.max(w,5000):w);again=false}
   };
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){clearTimeout(timer);poll()}}); addEventListener('online',()=>{clearTimeout(timer);poll()});
-  return {id:c,tok,start:poll,stop(){stop=true;clearTimeout(timer)},poke(){if(busy)again=true;else{clearTimeout(timer);timer=setTimeout(poll,20)}},
+  return {id:c,tok,start:poll,stop(){stop=true;clearTimeout(timer)},poke(){poke1=true;if(busy)again=true;else{clearTimeout(timer);timer=setTimeout(poll,20)}},
     async act(a,d,tries=1){
       for(let i=0;i<tries;i++){
         try{
@@ -629,7 +629,7 @@ function play1(p,f){ /* به ۲۴ کیلوهرتز، چون بعضی گوشی‌
       if(!mic&&navigator.audioSession)try{navigator.audioSession.type='playback'}catch(e){}
       const ac=new AbortController(),z=setTimeout(()=>ac.abort(),5000); let r; try{r=await fetch('/g/v?c='+src.id+'&a='+last,{cache:'no-store',headers:{authorization:'Bearer '+src.tok},signal:ac.signal});
       if(r.status===200&&/octet/.test(r.headers.get('content-type')||'')){const b=new Uint8Array(await r.arrayBuffer());heard=Date.now();for(let i=0;i+7<=b.length;){const v=new DataView(b.buffer,i,7),len=v.getUint16(5,true),p=b[i+4]>2?b[i+4]:loc(b[i+4]);last=v.getUint32(0,true);if(!direct(p)&&!muted(b[i+4]))play1(p,unpack(b.subarray(i+7,i+7+len)));i+=7+len}}}finally{clearTimeout(z)}
-      gap=Date.now()-heard<4000?170:450;
+      gap=Date.now()-heard<4000?220:600;
     }
   }catch(e){gap=1500} await new Promise(r=>setTimeout(r,gap));
 }})();
@@ -639,6 +639,8 @@ let ICE=null, iceAt=0; const tryAt=[0,0,0], tries=[0,0,0], RETRY=[6000,9000,2000
 async function ice(){if(ICE&&Date.now()-iceAt<3600000)return;try{const r=await api('/g/ice?c='+src.id,{headers:{authorization:'Bearer '+src.tok}});if(r.ok){const v=await r.json();ICE={iceServers:v.l,turn:v.t};iceAt=Date.now()}}catch(e){}}
 const cut=p=>{const q=peers[p];if(!q)return;peers[p]=null;q.pc.onconnectionstatechange=q.pc.ontrack=null;q.pc.close();hush(p)};
 const keyOf=p=>{const s=S.seats[srv(p)];return !WATCH&&s&&!s.bot&&s.on?s.name+'|'+(s.uid||''):''};
+/* همه آدم‌های میز مستقیم وصل‌اند و خبرها را به هم می‌دهند: پرسیدن تند از سرور لازم نیست */
+const linked=()=>!WATCH&&!!S&&S.phase!=='lobby'&&!(S.sp&&S.sp.length)&&[1,2].some(p=>keyOf(p))&&[1,2].every(p=>!human(p)||direct(p)&&!!peers[p].dc&&peers[p].dc.readyState==='open');
 const nudge=()=>peers.forEach(q=>{if(q&&q.dc&&q.dc.readyState==='open')try{q.dc.send('p')}catch(e){}});
 function mesh(){
   if(!src||!src.poke||!S)return; const n=Date.now();
@@ -1388,7 +1390,7 @@ else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEA
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.7', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.7.1', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator){
