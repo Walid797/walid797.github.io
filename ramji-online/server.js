@@ -20,7 +20,7 @@ const q={get:db.prepare('SELECT v,due,data FROM rooms WHERE code=?'),head:db.pre
 function edit(code,fn,pre){
   db.exec('BEGIN IMMEDIATE');
   try{const row=q.get.get(code);if(!row){db.exec('ROLLBACK');return null}
-    const r=JSON.parse(row.data),now=Date.now();if(pre)pre(r,now);let ch=R.advance(r,now)||!!pre;const out=fn(r,now);if(out.ch)ch=true;
+    const r=JSON.parse(row.data),now=Date.now();if(pre)pre(r,now);let ch=R.advance(r,now)||!!pre;const out=fn(r,now);if(out.ch)ch=true;if(r.owe&&r.owe.length){A.paid(r);ch=true}
     if(ch)q.put.run(R.due(r),now,JSON.stringify(r),code);
     db.exec('COMMIT');return out}
   catch(e){try{db.exec('ROLLBACK')}catch(_){}throw e}
@@ -89,7 +89,7 @@ async function post(rq,s,p){
   if(p==='/g/create'||p==='/g/join'){
     if(over('n'+ip,200))return json(rq,s,429,{e:'slow'});
     const acc=A.user(rq), name=acc?acc.name:R.cleanName(d.name); if(!name)return json(rq,s,400,{e:'name'});
-    const tok=crypto.randomBytes(32).toString('base64url'), who={name,tok:hash(tok),want:d.look,...(acc?{uid:acc.id,pic:A.picOf(acc),want:acc.look,fix:1}:{})};
+    const tok=crypto.randomBytes(32).toString('base64url'), who={name,tok:hash(tok),want:d.look,...(acc?{...A.seat(acc),want:acc.look,fix:1}:{})};
     if(p==='/g/create'){
       const now=Date.now(); q.old.run(now-2*864e5); q.oldSeen.run(now-2*864e5); if(q.n.get().n>5000)return json(rq,s,503,{e:'busy'});
       const r=R.room(); R.sit(r,0,who); const code=newCode(); q.ins.run(code,0,now,JSON.stringify(r)); q.seen.run(code,0,now); return json(rq,s,200,{c:code,t:tok});
@@ -97,7 +97,7 @@ async function post(rq,s,p){
     if(!isCode(d.c))return json(rq,s,404,{e:'gone'});
     const o=edit(d.c,(r,now)=>{
       /* همان نام با مرورگر یا گوشی دیگر، وقتی جای قبلی‌اش قطع است: به جای خودش برمی‌گردد */
-      const on=present(d.c,now), same=r.seats.findIndex((s,j)=>s&&s.tok&&(s.uid?acc&&s.uid===acc.id:!on[j]&&s.name.toLowerCase()===name.toLowerCase())); if(same>=0){r.seats[same].tok=who.tok;delete r.seats[same].bot;if(acc)Object.assign(r.seats[same],{uid:acc.id,pic:A.picOf(acc),look:acc.look,name});return{ch:1,i:same}}
+      const on=present(d.c,now), same=r.seats.findIndex((s,j)=>s&&s.tok&&(s.uid?acc&&s.uid===acc.id:!on[j]&&s.name.toLowerCase()===name.toLowerCase())); if(same>=0){r.seats[same].tok=who.tok;delete r.seats[same].bot;if(acc)Object.assign(r.seats[same],A.seat(acc),{look:acc.look,name});return{ch:1,i:same}}
       const i=r.phase==='lobby'?r.seats.indexOf(null):-1;if(i<0)return{e:'full'};R.sit(r,i,who);R.seated(r,now);return{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e)return json(rq,s,409,{e:o.e});
     if(acc)A.drop(acc.id,d.c); q.seen.run(d.c,o.i,Date.now()); return json(rq,s,200,{c:d.c,t:tok});
@@ -105,21 +105,21 @@ async function post(rq,s,p){
   if(p==='/g/act'){
     const tok=(rq.headers.authorization||'').slice(7); if(!isCode(d.c)||!isTok(tok))return json(rq,s,400,{e:'bad'});
     if(over('a'+hash(tok),1500)||((d.k==='msg'||d.k==='emo')&&over('m'+hash(tok),150)))return json(rq,s,429,{e:'slow'});
-    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat',w:lost(r,tok)};R.back(r,i);if(d.k==='acc'){const a=A.user(rq);if(!a||r.seats.some((s,j)=>s&&j!==i&&s.uid===a.id))return{e:'no',i};Object.assign(r.seats[i],{uid:a.id,name:a.name,look:a.look,pic:A.picOf(a)});return{ch:1,i}}const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
+    const o=edit(d.c,(r,now)=>{const i=seatOf(r,tok);if(i<0)return{e:'seat',w:lost(r,tok)};R.back(r,i);if(d.k==='acc'){const a=A.user(rq);if(!a||r.seats.some((s,j)=>s&&j!==i&&s.uid===a.id))return{e:'no',i};Object.assign(r.seats[i],A.seat(a),{name:a.name,look:a.look});return{ch:1,i}}const e=R.act(r,i,d.k,d.d,now,present(d.c,now));return e?{e,i}:{ch:1,i}});
     if(!o)return json(rq,s,404,{e:'gone'}); if(o.e==='seat')return json(rq,s,403,{e:o.w||'seat'}); if(d.k==='leave'&&!o.e)return json(rq,s,200,{ok:1});
     const [c,v]=state(d.c,o.i,tok,d.u||{},''); return json(rq,s,c,o.e?{...v,e:o.e}:{...v,ok:1});
   }
   json(rq,s,404,{e:'path'});
 }
 /* فایل‌ها یک بار خوانده و فشرده می‌شود */
-const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const files=new Map(), pub=path.join(__dirname,'public');
 (function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);if(e.isDirectory())walk(f);else{const b=fs.readFileSync(f),x=path.extname(f),t=TYPE[x];if(t)files.set('/'+path.relative(pub,f).split(path.sep).join('/'),{b,t,x,g:/html|js|css|svg|mani/.test(x)?zlib.gzipSync(b,{level:9}):null,tag:'"'+crypto.createHash('sha1').update(b).digest('base64url')+'"'})}}})(pub);
 const VER=crypto.createHash('sha1').update([...files].filter(([p])=>p!=='/sw.js').map(([p,f])=>p+f.tag).sort().join()).digest('hex').slice(0,12);
 {const f=files.get('/sw.js');if(f){f.b=Buffer.from(f.b.toString().replace('__VER__',VER));f.g=zlib.gzipSync(f.b,{level:9});f.tag='"'+VER+'"'}}
 function file(rq,s,p){
   if(p==='/'||/^\/t\/[a-z2-9]{10}$/.test(p)||/^\/f\/[\w-]{12}$/.test(p))p='/index.html'; if(p==='/privacy')p='/privacy.html'; const f=files.get(p); if(!f){s.writeHead(404,{...HEAD,'Content-Type':'text/plain'});return s.end('Not found')}
-  const h={...HEAD,'Content-Type':f.t,ETag:f.tag,Vary:'Accept-Encoding','Cache-Control':f.x==='.woff2'||f.x==='.png'?'public, max-age=31536000, immutable':'no-cache'};
+  const h={...HEAD,'Content-Type':f.t,ETag:f.tag,Vary:'Accept-Encoding','Cache-Control':f.x==='.woff2'||f.x==='.png'||f.x==='.webp'?'public, max-age=31536000, immutable':'no-cache'};
   if((rq.headers['if-none-match']||'').replace(/^W\//,'').replace(/-gzip"$/,'"')===f.tag){s.writeHead(304,h);return s.end()}
   let b=f.b; if(f.g&&/\bgzip\b/.test(rq.headers['accept-encoding']||'')){b=f.g;h['Content-Encoding']='gzip'} h['Content-Length']=b.length; s.writeHead(200,h); s.end(rq.method==='HEAD'?undefined:b);
 }

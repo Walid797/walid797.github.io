@@ -24,7 +24,8 @@ function power(h){
 /* در دست مساوی آخرین کسی که بازی کرده می‌برد؛ اگر هیچ‌کس دستی ندارد، نفر آخر نوبت */
 function winner(pw,order){let w=-1;for(const p of order)if(pw[p]>0&&(w<0||pw[p]>=pw[w]))w=p;return w<0?order[2]:w}
 const minus=n=>[3,5,7][Math.min(n,2)];
-const tidy=h=>[...h].sort((a,b)=>h.filter(c=>V(c)===V(b)).length-h.filter(c=>V(c)===V(a)).length||V(b)-V(a));
+/* ترتیب نمایش از چپ به راست: جفت اول، سپس بزرگ به کوچک؛ در ۳ ۲ A آس آخر می‌آید */
+const tidy=h=>{const low=h.length===3&&[14,3,2].every(v=>h.some(c=>V(c)===v)),W=c=>low&&V(c)===14?1:V(c),N=c=>h.filter(d=>V(d)===V(c)).length;return [...h].sort((a,b)=>N(b)-N(a)||W(b)-W(a)||S(a)-S(b))};
 function arrange(cards){
   let left=[...cards]; const hands=[];
   for(let n=0;n<5;n++){
@@ -50,8 +51,17 @@ function score(hands,dealer){
   return {got,w,lead,hammer};
 }
 
+/* ---------- پوینت و لیول ---------- */
+const LV=[0,300,1200,4000,12000,30000], level=p=>{let n=1;while(n<6&&p>=LV[n])n++;return n};
+const place=tot=>tot.map(x=>tot.filter(y=>y>x).length);
+/* پایان بازی: اول ۳۰، دوم ۱۰، سوم ۰؛ هر چکش ۱۰ و هر چهاروالی ۵. فقط وقتی دست‌کم دو آدم سر میزند؛ جای خالی‌شده و کامپیوتر چیزی نمی‌گیرد */
+function pay(r){
+  if(humans(r)<2)return null; const pl=place(r.tot);
+  return {l:r.seats.map((s,i)=>{if(s.bot)return null;const w=[30,10,0][pl[i]],h=r.ham[i]*10,f=r.fo[i]*5;return {uid:s.uid||'',pl:pl[i],w,h,f,n:w+h+f,hm:r.ham[i]}})};
+}
+
 /* ---------- میز ---------- */
-function room(opt={}){return {g:1,rid:0,phase:'lobby',seats:[null,null,null],tot:[0,0,0],negs:[0,0,0],dealer:opt.dealer===undefined?rand(3):opt.dealer,log:[],ev:[],evn:0,startAt:0,D:null,ready:[null,null,null],lock:-1,next:[0,0,0],res:null,roundAt:0,buildEnd:0,showAt:0,restEnd:0,bot:[0,0,0]}}
+function room(opt={}){return {g:1,rid:0,phase:'lobby',seats:[null,null,null],tot:[0,0,0],negs:[0,0,0],dealer:opt.dealer===undefined?rand(3):opt.dealer,log:[],ev:[],evn:0,startAt:0,D:null,ready:[null,null,null],lock:-1,next:[0,0,0],res:null,roundAt:0,buildEnd:0,showAt:0,restEnd:0,bot:[0,0,0],ham:[0,0,0],fo:[0,0,0],pay:null,owe:[]}}
 const clean=x=>String(x==null?'':x).normalize('NFC').replace(/[\u0000-\u001f\u007f<>&"'`\\\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();
 const cleanName=x=>[...clean(x)].slice(0,14).join('').trim();
 const LOOKS=12; /* شمار آواتارهای کشیده‌شده */
@@ -69,7 +79,8 @@ function begin(r,now){
 }
 function settle(r,res,s,seen){
   r.tot=r.tot.map((x,i)=>x+s[i]); r.log.push({k:res.k,s,h:res.h?res.w.map((w,n)=>({w,c:res.h[w][n]||[]})):[]});
-  const m=Math.max(...r.tot); res.s=s; res.over=m>=100; r.res=res; r.phase='rest'; r.restEnd=seen+REST;
+  const m=Math.max(...r.tot); r.ham=r.ham||[0,0,0]; r.fo=r.fo||[0,0,0]; if(res.p>=0&&!r.seats[res.p].bot){if(res.k==='hammer')r.ham[res.p]++;if(res.k==='four')r.fo[res.p]++}
+  res.s=s; res.over=m>=100; r.pay=res.over?pay(r):null; if(r.pay)r.owe=[...(r.owe||[]),r.pay]; r.res=res; r.phase='rest'; r.restEnd=seen+REST;
   r.seats.forEach((x,i)=>{if(x.bot)r.bot[i]=seen+1200+rand(3500)});
 }
 function show(r,now){
@@ -85,7 +96,7 @@ function lay(r,i,h,now){
 }
 function goNext(r,now){
   if(!r.next.every(Boolean))return;
-  if(r.res&&r.res.over){r.g++;r.tot=[0,0,0];r.negs=[0,0,0];r.log=[]}
+  if(r.res&&r.res.over){r.g++;r.tot=[0,0,0];r.negs=[0,0,0];r.log=[];r.ham=[0,0,0];r.fo=[0,0,0];r.pay=null}
   begin(r,now);
 }
 const say=(r,e,now)=>{r.ev.push({i:++r.evn,at:now,...e});if(r.ev.length>40)r.ev.splice(0,r.ev.length-40)};
@@ -93,7 +104,8 @@ const say=(r,e,now)=>{r.ev.push({i:++r.evn,at:now,...e});if(r.ev.length>40)r.ev.
    کسی که اتصالش قطع است ۲ دقیقه مهلت دارد. جای بیرون‌رفته را کامپیوتر می‌گیرد تا بازی دیگران نماند */
 const humans=r=>r.seats.filter(s=>s&&!s.bot).length;
 const kickAt=r=>r.phase==='rest'&&humans(r)>1&&r.firstAt&&r.seats.some((s,i)=>!s.bot&&!r.next[i])?Math.max(r.restEnd,r.firstAt)+LAST:0;
-function out(r,i,now){const s=r.seats[i];if(s.tok)r.outs=[...(r.outs||[]).slice(-5),s.tok];r.seats[i]={look:s.look,bot:freeBot(r)};if(r.gone)r.gone[i]=0;r.bot[i]=now+(r.phase==='build'?4000:1500)}
+const lose=(r,i)=>{if(r.ham){r.ham[i]=0;r.fo[i]=0}};
+function out(r,i,now){const s=r.seats[i];if(s.tok)r.outs=[...(r.outs||[]).slice(-5),s.tok];r.seats[i]={look:s.look,bot:freeBot(r)};if(r.gone)r.gone[i]=0;lose(r,i);r.bot[i]=now+(r.phase==='build'?4000:1500)}
 function watch(r,on,now){
   if(r.phase==='lobby')return false; let ch=false; const g=r.gone=r.gone||[0,0,0];
   r.seats.forEach((s,i)=>{const away=!s.bot&&!on[i];if(away&&!g[i]){g[i]=now;ch=true}else if(!away&&g[i]){g[i]=0;ch=true}else if(away&&now>=g[i]+KICK){out(r,i,now);ch=true}});
@@ -134,7 +146,7 @@ function act(r,i,k,d,now,on=[1,1,1]){
   if(k==='sub'){const j=d.i|0,s=r.seats[j];if(r.phase==='lobby'||j===i||!s||s.bot||on[j])return 'no';s.bot=freeBot(r);s.mic=0;r.bot[j]=now+(r.phase==='build'?3000:1200);return ''}
   if(k==='leave'){
     if(r.phase==='lobby'){r.seats[i]=null;seated(r,now);return ''}
-    const n=[1,2,3].find(n=>!r.seats.some(s=>s.bot===n)); r.seats[i]={look:me.look,bot:n}; /* کامپیوتر جایش را می‌گیرد تا بازی دیگران خراب نشود */
+    const n=[1,2,3].find(n=>!r.seats.some(s=>s.bot===n)); r.seats[i]={look:me.look,bot:n}; lose(r,i); /* کامپیوتر جایش را می‌گیرد تا بازی دیگران خراب نشود */
     r.bot[i]=now+(r.phase==='build'?4000:1500); return '';
   }
   if(k==='emo'){if(typeof d.x!=='string'||!FACES.includes(d.x))return 'bad';const to=d.to===-1?-1:d.to|0;if(to===i||to>2||to<-1)return 'bad';say(r,{k:'e',f:i,to,x:d.x},now);
@@ -162,14 +174,14 @@ function addBot(r,j,now){const n=[1,2,3].find(n=>!r.seats.some(s=>s&&s.bot===n))
 /* آنچه یک بازیکن اجازه دارد ببیند. کارت دیگران فقط بعد از آماده شدن هر سه نفر می‌آید */
 function view(r,i,now,o={}){
   const D=r.D, n=o.g===r.g?Math.min(o.n|0,r.log.length):0, on=o.on||[1,1,1];
-  const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,uid:s.uid||'',pic:s.pic||'',mic:s.mic||0,on:s.bot||on[k]?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||e.to===i)),evn:r.evn};
+  const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,fr:s.fr||0,ch:s.ch||0,ti:s.ti||0,mic:s.mic||0,on:s.bot||on[k]?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||e.to===i)),evn:r.evn};
   if(D&&r.phase!=='lobby'){
     v.r={dealer:D.dealer,field:D.field,owner:D.owner,key:D.key,got:D.got[i],at:r.roundAt,buildEnd:r.buildEnd,four:D.four>=0?{p:D.four,c:D.all[D.four].filter(c=>V(c)===4)}:null};
-    v.ready=r.ready.map(x=>x?x.h.length:-1); v.lock=r.lock; v.next=r.next; v.res=r.res; v.showAt=r.showAt; v.restEnd=r.restEnd; v.kick=kickAt(r); v.gone=(r.gone||[0,0,0]).map(x=>x&&x+KICK);
+    v.ready=r.ready.map(x=>x?x.h.length:-1); v.lock=r.lock; v.next=r.next; v.res=r.res; if(r.res&&r.res.over&&r.pay)v.pay=r.pay.l; v.showAt=r.showAt; v.restEnd=r.restEnd; v.kick=kickAt(r); v.gone=(r.gone||[0,0,0]).map(x=>x&&x+KICK);
     if(r.ready[i])v.mine=r.ready[i];
   }
   return v;
 }
 const FACES=['😂','👏','😍','😎','🔥','👍','😢','😡','🤔','😴','🎉','🌹'];
-return {LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
+return {LV,level,place,LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
 });

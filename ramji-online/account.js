@@ -29,6 +29,9 @@ const newPid=()=>{for(;;){const p=String(crypto.randomInt(10000000,100000000));i
 tx(()=>{
   if(!all('PRAGMA table_info(users)').some(c=>c.name==='pid'))db.exec("ALTER TABLE users ADD COLUMN pid TEXT NOT NULL DEFAULT ''");
   if(!all('PRAGMA table_info(users)').some(c=>c.name==='look'))db.exec("ALTER TABLE users ADD COLUMN look INTEGER NOT NULL DEFAULT -1;ALTER TABLE users ADD COLUMN ava INTEGER NOT NULL DEFAULT 0;ALTER TABLE users ADD COLUMN flat TEXT NOT NULL DEFAULT ''");
+  const cols=all('PRAGMA table_info(users)').map(c=>c.name);
+  /* پوینت آنلاین، شمار بازی و برد و چکش، و چیزهایی که پوشیده (۰ = بهترین لیول خودش) */
+  for(const c of ['pts','gm','wn','hm','fr','ch','tb','bk','ti'])if(!cols.includes(c))db.exec(`ALTER TABLE users ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
   for(const u of all('SELECT id FROM users WHERE look<0'))run('UPDATE users SET look=? WHERE id=?',crypto.randomInt(R.LOOKS),u.id);
   for(const u of all("SELECT id FROM users WHERE pid=''"))run('UPDATE users SET pid=? WHERE id=?',newPid(),u.id);
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_pid ON users(pid)');
@@ -104,12 +107,27 @@ async function back(rq,s,prov,u){
   go(s,'/?e=in',[clear,setc('rs',tok,YEAR)]);
 }
 const pair=(a,b)=>a<b?[a,b]:[b,a], areF=(a,b)=>!!one('SELECT 1 FROM friends WHERE a=? AND b=?',...pair(a,b));
-const card=(u,now)=>({id:u.id,look:u.look,name:u.name,pic:picOf(u),on:now-u.room<45000?2:now-u.at<50000?1:0});
+const WEAR=['fr','ch','tb','bk','ti'];
+/* حساب‌های آزمایش: همه طرح‌ها برایشان باز است. فهرست فقط روی سرور است، نه در مخزن */
+let ALL=[]; try{ALL=JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'vip.json'),'utf8')).map(x=>String(x).replace(/\D/g,''))}catch(e){}
+const all1=u=>ALL.includes(u.pid), can=(u,k,x)=>x<=R.level(u.pts)||all1(u)&&x<=(k==='ti'?6:10);
+const wear=u=>{const lv=R.level(u.pts),o={lv};for(const k of WEAR)o[k]=u[k]&&can(u,k,u[k])?u[k]:lv;return o};
+const seat=u=>{const w=wear(u);return {uid:u.id,pic:picOf(u),...w}};
+/* پایان بازی آنلاین: پوینت‌ها در همان تراکنش میز نوشته می‌شود، پس نه دو بار داده می‌شود و نه گم */
+function paid(r){
+  for(const p of r.owe)for(const [i,x] of p.l.entries()){
+    if(!x||!x.uid)continue; const u=one('SELECT * FROM users WHERE id=?',x.uid); if(!u)continue;
+    run('UPDATE users SET pts=pts+?,gm=gm+1,wn=wn+?,hm=hm+? WHERE id=?',x.n,x.pl===0?1:0,x.hm,u.id); x.a=u.pts; x.b=u.pts+x.n;
+    const s=r.seats[i]; if(s&&s.uid===u.id)Object.assign(s,wear({...u,pts:x.b}));
+  }
+  r.owe=[];
+}
+const card=(u,now)=>{const w=wear(u);return {id:u.id,look:u.look,name:u.name,pic:picOf(u),lv:w.lv,fr:w.fr,ti:w.ti,pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,on:now-u.room<45000?2:now-u.at<50000?1:0}};
 function info(rq){
   const u=user(rq); if(!u)return {p:open,h:more,u:null}; const now=Date.now(); if(now-u.at>15000)run('UPDATE users SET at=? WHERE id=?',now,u.id);
   if(now-u.chk>6*3600e3)refresh(u).catch(e=>console.error('refresh',e.message));
   const F=all('SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? UNION ALL SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=?',u.id,u.id).map(x=>card(x,now)).sort((a,b)=>(b.on>0)-(a.on>0)||a.name.localeCompare(b.name));
-  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,look:u.look,pic:picOf(u),own:u.ownpic&&!u.ava?1:0,acc:real(u)?1:0,raw:real(u),prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
+  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,look:u.look,pic:picOf(u),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,...wear(u),all:all1(u)?1:0,own:u.ownpic&&!u.ava?1:0,acc:real(u)?1:0,raw:real(u),prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
     reqs:all('SELECT u.* FROM freq q JOIN users u ON u.id=q.f WHERE q.t=? ORDER BY q.at DESC LIMIT 30',u.id).map(x=>card(x,now)),inv:all('SELECT u.*,i.c c FROM inv i JOIN users u ON u.id=i.f WHERE i.t=? AND i.at>? ORDER BY i.at DESC',u.id,now-600000).map(x=>({...card(x,now),c:x.c}))}};
 }
 function ask(u,id){ /* درخواست دوستی؛ اگر او هم خواسته باشد، همان لحظه دوست می‌شوند */
@@ -126,6 +144,7 @@ function act(rq,s,d){
   if(d.k==='name'){const n=R.cleanName(d.x);if(!n)return json(rq,s,400,{e:'name'});run('UPDATE users SET name=?,named=1 WHERE id=?',n,u.id)}
   else if(d.k==='photo'){const m=/^data:image\/jpeg;base64,([\w+/=]+)$/.exec(typeof d.x==='string'?d.x:''),b=m&&Buffer.from(m[1],'base64');if(!b||b.length>40000||!keep(u.id,b,'ownpic'))return json(rq,s,400,{e:'pic'});run('UPDATE users SET ava=0 WHERE id=?',u.id)}
   else if(d.k==='look'){if(!Number.isInteger(d.x)||d.x<0||d.x>=R.LOOKS)return json(rq,s,400,{e:'bad'});if(u.ownpic)run('DELETE FROM pics WHERE id=?',u.ownpic);run("UPDATE users SET look=?,ava=1,ownpic='' WHERE id=?",d.x,u.id)}
+  else if(d.k==='wear'){if(!WEAR.includes(d.w)||!Number.isInteger(d.x)||d.x<1||!can(u,d.w,d.x))return json(rq,s,400,{e:'bad'});run(`UPDATE users SET ${d.w}=? WHERE id=?`,d.x,u.id)}
   else if(d.k==='flat'){if(d.x===u.accpic)run('UPDATE users SET flat=accpic WHERE id=?',u.id)}
   else if(d.k==='unphoto'){run('UPDATE users SET ava=0 WHERE id=?',u.id);if(u.ownpic){run('DELETE FROM pics WHERE id=?',u.ownpic);run("UPDATE users SET ownpic='' WHERE id=?",u.id)}}
   else if(d.k==='link'){const t=typeof d.x==='string'&&one('SELECT id FROM users WHERE link=?',d.x);r=t?ask(u,t.id):'none'}
@@ -134,7 +153,7 @@ function act(rq,s,d){
     if(over('f'+u.id,60))return json(rq,s,429,{e:'slow'});
     const t=/^\d{8}$/.test(d.x)?one('SELECT * FROM users WHERE pid=?',String(d.x)):null;
     if(d.k==='add')r=t?ask(u,t.id):'none';
-    else r=t?{look:t.look,name:t.name,pic:picOf(t),pid:t.pid,rel:t.id===u.id?'self':areF(u.id,t.id)?'friend':one('SELECT 1 FROM freq WHERE f=? AND t=?',u.id,t.id)?'sent':one('SELECT 1 FROM freq WHERE f=? AND t=?',t.id,u.id)?'asked':'new'}:'none';
+    else r=t?{look:t.look,name:t.name,pic:picOf(t),lv:R.level(t.pts),fr:wear(t).fr,pid:t.pid,rel:t.id===u.id?'self':areF(u.id,t.id)?'friend':one('SELECT 1 FROM freq WHERE f=? AND t=?',u.id,t.id)?'sent':one('SELECT 1 FROM freq WHERE f=? AND t=?',t.id,u.id)?'asked':'new'}:'none';
   }
   else if(d.k==='yes'){if(one('SELECT 1 FROM freq WHERE f=? AND t=?',id,u.id))r=ask(u,id)}
   else if(d.k==='no')run('DELETE FROM freq WHERE f=? AND t=?',id,u.id);
@@ -155,5 +174,5 @@ function fbDelete(rq,s,raw){
   json(rq,s,200,{url:BASE+'/privacy#deleted',confirmation_code:rnd(9)});
 }
 function pic(rq,s,id){const p=/^[\w-]{22}$/.test(id)&&one('SELECT type,data FROM pics WHERE id=?',id);if(!p){s.writeHead(404,HEAD);return s.end()}s.writeHead(200,{...HEAD,'Content-Type':p.type,'Content-Length':p.data.length,'Cache-Control':'private, max-age=31536000, immutable'});s.end(rq.method==='HEAD'?undefined:Buffer.from(p.data))}
-return {user,picOf,start,back,info,act,fbDelete,pic,atTable:id=>{const now=Date.now();run('UPDATE users SET at=?,room=? WHERE id=?',now,now,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
+return {user,picOf,seat,paid,start,back,info,act,fbDelete,pic,atTable:id=>{const now=Date.now();run('UPDATE users SET at=?,room=? WHERE id=?',now,now,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
 };
