@@ -834,7 +834,7 @@ async function fillArt(){
   if(artOn||!window.caches||artN===ARTS.length)return; artOn=true;
   try{
     const c=await caches.open('ramji-art-1'), has=new Set((await c.keys()).map(r=>new URL(r.url).pathname)), miss=ARTS.filter(u=>!has.has(u)); artN=ARTS.length-miss.length; artUi();
-    await Promise.all([0,1,2].map(async()=>{while(miss.length){const u=miss.shift(),r=await fetch(u,{priority:'low'});if(!r.ok||!/image/.test(r.headers.get('content-type')||''))throw 0;await c.put(u,r);artN++;artUi()}}));
+    await Promise.all([0,1,2].map(async()=>{while(miss.length){const u=miss.shift(),r=await fetch(u,{priority:'low'});if(!r.ok||!/^(image|audio)/.test(r.headers.get('content-type')||''))throw 0;await c.put(u,r);artN++;artUi()}}));
   }catch(e){} artOn=false; if(artN!==ARTS.length)setTimeout(fillArt,30000);
 }
 setTimeout(fillArt,2500); addEventListener('online',()=>fillArt());
