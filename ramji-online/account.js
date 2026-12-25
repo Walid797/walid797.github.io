@@ -1,7 +1,7 @@
 'use strict';
 /* حساب‌ها: ورود با گوگل و فیسبوک، عکس، دوستان، دعوت. کلیدها فقط از متغیرهای محیط سرور خوانده می‌شود */
 const crypto=require('crypto');
-module.exports=({db,R,json,HEAD,hash,isCode,seats,room,over})=>{
+module.exports=({db,R,json,HEAD,hash,isCode,seats,room,over,push})=>{
 const E=process.env, BASE=(E.BASE_URL||'https://ramji.hoshmand.net').replace(/\/$/,''), TLS=BASE.startsWith('https:');
 const FBV=E.FACEBOOK_VERSION||'v26.0', X=E.OAUTH_TEST||''; /* X فقط برای آزمایش داخل کمپیوتر */
 const P={
@@ -26,7 +26,13 @@ CREATE TABLE IF NOT EXISTS own(uid TEXT NOT NULL,k TEXT NOT NULL,x INTEGER NOT N
 CREATE TABLE IF NOT EXISTS tally(uid TEXT NOT NULL,p TEXT NOT NULL,at INTEGER NOT NULL,gm INTEGER NOT NULL DEFAULT 0,wn INTEGER NOT NULL DEFAULT 0,hm INTEGER NOT NULL DEFAULT 0,pts INTEGER NOT NULL DEFAULT 0,coin INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(uid,p)) STRICT;
 CREATE INDEX IF NOT EXISTS tally_at ON tally(at);
 CREATE TABLE IF NOT EXISTS ledger(id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,at INTEGER NOT NULL,n INTEGER NOT NULL,why TEXT NOT NULL) STRICT;
-CREATE INDEX IF NOT EXISTS ledger_uid ON ledger(uid);`);
+CREATE INDEX IF NOT EXISTS ledger_uid ON ledger(uid);
+CREATE TABLE IF NOT EXISTS block(a TEXT NOT NULL,b TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(a,b)) STRICT;
+CREATE INDEX IF NOT EXISTS block_b ON block(b);
+CREATE TABLE IF NOT EXISTS report(id INTEGER PRIMARY KEY AUTOINCREMENT,f TEXT NOT NULL,t TEXT NOT NULL,why TEXT NOT NULL,said TEXT NOT NULL,at INTEGER NOT NULL,done INTEGER NOT NULL DEFAULT 0) STRICT;
+CREATE INDEX IF NOT EXISTS report_t ON report(t);
+CREATE TABLE IF NOT EXISTS games(id INTEGER PRIMARY KEY AUTOINCREMENT,at INTEGER NOT NULL,data TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS hist(uid TEXT NOT NULL,gid INTEGER NOT NULL,PRIMARY KEY(uid,gid)) STRICT;`);
 const st=new Map(), sql=s=>{let x=st.get(s);if(!x)st.set(s,x=db.prepare(s));return x}, one=(s,...a)=>sql(s).get(...a), all=(s,...a)=>sql(s).all(...a), run=(s,...a)=>sql(s).run(...a);
 const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x}catch(e){try{db.exec('ROLLBACK')}catch(_){}throw e}};
 /* شماره ۸ رقمی هر حساب، برای پیدا کردن دوستان */
@@ -36,7 +42,7 @@ tx(()=>{
   if(!all('PRAGMA table_info(users)').some(c=>c.name==='look'))db.exec("ALTER TABLE users ADD COLUMN look INTEGER NOT NULL DEFAULT -1;ALTER TABLE users ADD COLUMN ava INTEGER NOT NULL DEFAULT 0;ALTER TABLE users ADD COLUMN flat TEXT NOT NULL DEFAULT ''");
   const cols=all('PRAGMA table_info(users)').map(c=>c.name);
   /* پوینت آنلاین، شمار بازی و برد و چکش، و چیزهایی که پوشیده (۰ = بهترین لیول خودش) */
-  for(const c of ['pts','gm','wn','hm','fr','ch','tb','bk','ti','coin','stk','sday'])if(!cols.includes(c))db.exec(`ALTER TABLE users ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
+  for(const c of ['pts','gm','wn','hm','fr','ch','tb','bk','ti','coin','stk','sday','ban'])if(!cols.includes(c))db.exec(`ALTER TABLE users ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
   if(!cols.includes('tabl'))db.exec("ALTER TABLE users ADD COLUMN tabl TEXT NOT NULL DEFAULT ''");
   for(const u of all('SELECT id FROM users WHERE look<0'))run('UPDATE users SET look=? WHERE id=?',crypto.randomInt(R.LOOKS),u.id);
   for(const u of all("SELECT id FROM users WHERE pid=''"))run('UPDATE users SET pid=? WHERE id=?',newPid(),u.id);
@@ -160,28 +166,61 @@ function paid(r){
     run('UPDATE users SET pts=pts+?,gm=gm+1,wn=wn+?,hm=hm+? WHERE id=?',x.n,x.pl===0?1:0,x.hm,u.id); x.a=u.pts; x.b=u.pts+x.n; earn(u,x,Date.now());
     const s=r.seats[i]; if(s&&s.uid===u.id)Object.assign(s,wear({...u,pts:x.b}));
   }
+  for(const p of r.owe)if(p.t)past(r,p);
   r.owe=[];
+}
+/* تاریخچه: ۵۰ بازی آخر هر نفر، تا ۹۰ روز. نام حساب‌ها نوشته نمی‌شود، فقط شماره‌شان؛ با حذف حساب، نام هم از تاریخچه دیگران می‌رود */
+function past(r,p){
+  const now=Date.now(), l=p.l.map((x,i)=>{const s=r.seats[i];return x&&x.uid?{u:x.uid,n:x.n,c:(x.c||0)+(x.q||0)}:s&&s.bot?{b:s.bot}:{g:s?s.name:'',k:s?s.look:0}}), ids=[...new Set(l.map(x=>x.u).filter(Boolean))]; if(!ids.length)return;
+  const g=Number(run('INSERT INTO games(at,data) VALUES(?,?)',now,JSON.stringify({l,t:p.t,g:p.g})).lastInsertRowid);
+  for(const id of ids){run('INSERT OR IGNORE INTO hist VALUES(?,?)',id,g);run('DELETE FROM hist WHERE uid=? AND gid NOT IN (SELECT gid FROM hist WHERE uid=? ORDER BY gid DESC LIMIT 50)',id,id)}
+  run('DELETE FROM hist WHERE gid IN (SELECT id FROM games WHERE at<?)',now-90*R.DAY); run('DELETE FROM games WHERE id NOT IN (SELECT gid FROM hist)');
+}
+const history=u=>all('SELECT g.at,g.data FROM hist h JOIN games g ON g.id=h.gid WHERE h.uid=? ORDER BY g.id DESC LIMIT 50',u.id).map(x=>{
+  const d=JSON.parse(x.data); return {at:x.at,t:d.t,g:d.g,l:d.l.map(s=>{if(s.b)return {b:s.b};if(!s.u)return {name:s.g,look:s.k};const o=one('SELECT * FROM users WHERE id=?',s.u);return {...(o?{name:o.name,look:o.look,pic:picOf(o)}:{x:1,look:0}),me:s.u===u.id?1:0,n:s.n,...(s.u===u.id?{c:s.c}:{})}})}});
+/* مسدود کردن: دو طرفه پنهان می‌شوند؛ طرف مقابل خبر نمی‌شود */
+const cut=(a,b)=>!!one('SELECT 1 FROM block WHERE (a=? AND b=?) OR (a=? AND b=?)',a,b,b,a), shut=(id,r)=>r.seats.some(s=>s&&s.uid&&s.uid!==id&&!s.bot&&one('SELECT 1 FROM block WHERE a=? AND b=?',s.uid,id));
+const block=(a,b)=>tx(()=>{run('INSERT OR IGNORE INTO block VALUES(?,?,?)',a,b,Date.now());run('DELETE FROM friends WHERE a=? AND b=?',...pair(a,b));for(const t of ['freq','inv'])run(`DELETE FROM ${t} WHERE (f=? AND t=?) OR (f=? AND t=?)`,a,b,b,a)});
+/* گزارش: فقط درباره کسی که سر همان میز است یا دوست است یا درخواست داده. پیام‌های آخر او از روی میز برداشته می‌شود، نه از گفته گزارش‌دهنده */
+const WHY=['talk','name','photo','cheat'];
+function report(u,d){
+  const id=String(d.id||''), t=one('SELECT id FROM users WHERE id=?',id), r=isCode(d.c)?room(d.c):null, at=r?[...r.seats,...(r.sp||[])].filter(s=>s&&!s.bot):[], here=at.some(s=>s.uid===u.id)&&at.some(s=>s.uid===id);
+  if(!t||id===u.id||!WHY.includes(d.why)||!(here||areF(u.id,id)||one('SELECT 1 FROM freq WHERE f=? AND t=?',id,u.id)))return 'bad'; const now=Date.now();
+  if(one('SELECT 1 FROM report WHERE f=? AND t=? AND at>?',u.id,id,now-R.DAY)||one('SELECT count(*) n FROM report WHERE f=? AND at>?',u.id,now-R.DAY).n>=10)return 'done';
+  const n=here?(i=>i>=0?i:(r.sp.find(s=>s.uid===id)||{}).n)(r.seats.findIndex(s=>s&&s.uid===id)):-1;
+  run('INSERT INTO report(f,t,why,said,at) VALUES(?,?,?,?,?)',u.id,id,d.why,JSON.stringify(here?r.ev.filter(e=>e.k==='m'&&e.f===n).slice(-6).map(e=>e.x):[]),now); run('DELETE FROM report WHERE at<?',now-180*R.DAY); return 'done';
+}
+/* صاحب بازی: گزارش‌ها را می‌بیند و تصمیم می‌گیرد */
+const reports=now=>all('SELECT * FROM report WHERE done=0 ORDER BY id DESC LIMIT 50').map(x=>{const t=one('SELECT * FROM users WHERE id=?',x.t),f=one('SELECT * FROM users WHERE id=?',x.f);return t&&{i:x.id,at:x.at,why:x.why,said:JSON.parse(x.said),n:one('SELECT count(DISTINCT f) n FROM report WHERE t=?',x.t).n,t:{name:t.name,look:t.look,pic:picOf(t),pid:t.pid,ban:t.ban>now?1:0},f:f?f.name:''}}).filter(Boolean);
+function judge(d){
+  const x=Number.isInteger(d.i)&&one('SELECT * FROM report WHERE id=? AND done=0',d.i), t=x&&one('SELECT * FROM users WHERE id=?',x.t); if(!x)return;
+  if(t&&d.x==='clean'){run('DELETE FROM pics WHERE uid=?',t.id);run("UPDATE users SET name=?,named=1,ava=1,ownpic='',accpic='' WHERE id=?",'Player '+t.pid.slice(-4),t.id)}
+  if(t&&d.x==='ban'&&!all1(t))run('UPDATE users SET ban=? WHERE id=?',Date.now()+7*R.DAY,t.id);
+  run('UPDATE report SET done=1 WHERE t=? AND done=0',x.t);
 }
 const card=(u,now)=>{const w=wear(u);return {id:u.id,look:u.look,name:u.name,pic:picOf(u),lv:w.lv,fr:w.fr,ti:w.ti,pts:u.pts,wp:tally(u.id,'w'+periods(now).w).pts,gm:u.gm,wn:u.wn,hm:u.hm,on:now-u.room<45000?2:now-u.at<50000?1:0}};
 /* تماشای میز دوست: باز باشد، جا داشته باشد، بازی آغاز شده باشد و لیدر او را بیرون نکرده باشد */
-const mayWatch=(u,r)=>{if(!r||!r.open||r.phase==='lobby'||(r.ban||[]).includes(u.id)||r.seats.some(s=>s&&s.uid===u.id))return -1;return r.seats.findIndex(s=>s&&!s.bot&&s.uid&&areF(u.id,s.uid))};
+const mayWatch=(u,r)=>{if(!r||!r.open||r.phase==='lobby'||(r.ban||[]).includes(u.id)||shut(u.id,r)||r.seats.some(s=>s&&s.uid===u.id))return -1;return r.seats.findIndex(s=>s&&!s.bot&&s.uid&&areF(u.id,s.uid))};
 const tableOf=(u,id)=>{if(typeof id!=='string'||!areF(u.id,id))return '';const x=one('SELECT tabl,room FROM users WHERE id=?',id);return x&&x.tabl&&Date.now()-x.room<45000?x.tabl:''};
 const canSee=(u,x)=>{if(x.on!==2)return x;const c=tableOf(u,x.id),r=c&&room(c);if(r&&r.seats.some(s=>s&&s.uid===x.id&&!s.bot)&&mayWatch(u,r)>=0&&(r.sp||[]).length<R.SPMAX)x.w=1;return x};
 function info(rq){
   const u=user(rq); if(!u)return {p:open,h:more,u:null}; const now=Date.now(); if(now-u.at>15000)run('UPDATE users SET at=? WHERE id=?',now,u.id);
   if(now-u.chk>6*3600e3)refresh(u).catch(e=>console.error('refresh',e.message));
   const F=all('SELECT u.* FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? UNION ALL SELECT u.* FROM friends f JOIN users u ON u.id=f.a WHERE f.b=?',u.id,u.id).map(x=>canSee(u,card(x,now))).sort((a,b)=>(b.on>0)-(a.on>0)||a.name.localeCompare(b.name));
-  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,look:u.look,pic:picOf(u),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,wp:tally(u.id,'w'+periods(now).w).pts,...wear(u),...wallet(u,now),all:all1(u)?1:0,own:u.ownpic&&!u.ava?1:0,acc:real(u)?1:0,raw:real(u),prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
+  return {p:open,h:more,u:{id:u.id,pid:u.pid,name:u.name,look:u.look,pic:picOf(u),pts:u.pts,gm:u.gm,wn:u.wn,hm:u.hm,wp:tally(u.id,'w'+periods(now).w).pts,...wear(u),...wallet(u,now),all:all1(u)?1:0,ban:u.ban>now?u.ban-now:0,vk:push.pub,blk:all('SELECT u.id,u.name,u.look FROM block b JOIN users u ON u.id=b.b WHERE b.a=? ORDER BY b.at DESC',u.id).map(x=>({...x})),...(all1(u)?{rn:one('SELECT count(*) n FROM report WHERE done=0').n}:{}),own:u.ownpic&&!u.ava?1:0,acc:real(u)?1:0,raw:real(u),prov:u.prov,nets:all('SELECT prov FROM idents WHERE uid=?',u.id).map(x=>x.prov),link:u.link,friends:F,out:all('SELECT t FROM freq WHERE f=?',u.id).map(x=>x.t),
     reqs:all('SELECT u.* FROM freq q JOIN users u ON u.id=q.f WHERE q.t=? ORDER BY q.at DESC LIMIT 30',u.id).map(x=>card(x,now)),inv:all('SELECT u.*,i.c c FROM inv i JOIN users u ON u.id=i.f WHERE i.t=? AND i.at>? ORDER BY i.at DESC',u.id,now-600000).map(x=>({...card(x,now),c:x.c}))}};
 }
 function ask(u,id){ /* درخواست دوستی؛ اگر او هم خواسته باشد، همان لحظه دوست می‌شوند */
-  if(!id||id===u.id||!one('SELECT 1 FROM users WHERE id=?',id))return 'none'; if(areF(u.id,id))return 'already';
+  if(!id||id===u.id||!one('SELECT 1 FROM users WHERE id=?',id)||cut(u.id,id))return 'none'; if(areF(u.id,id))return 'already';
   if(one('SELECT 1 FROM freq WHERE f=? AND t=?',id,u.id)){tx(()=>{run('DELETE FROM freq WHERE (f=? AND t=?) OR (f=? AND t=?)',id,u.id,u.id,id);run('INSERT OR IGNORE INTO friends VALUES(?,?)',...pair(u.id,id))});return 'friends'}
-  if(one('SELECT count(*) n FROM freq WHERE f=?',u.id).n>=100)return 'slow'; run('INSERT OR IGNORE INTO freq VALUES(?,?,?)',u.id,id,Date.now()); return 'asked';
+  if(one('SELECT count(*) n FROM freq WHERE f=?',u.id).n>=100)return 'slow'; if(run('INSERT OR IGNORE INTO freq VALUES(?,?,?)',u.id,id,Date.now()).changes)tell(id,'ask',u); return 'asked';
 }
+/* خبر روی گوشی: دعوت به میز و درخواست دوستی */
+const SAY={en:{inv:n=>[`${n} invites you to a game`,'Tap to sit at the table. The invitation lasts 10 minutes.'],ask:n=>[`${n} wants to be your friend`,'Tap to answer.']},fa:{inv:n=>[`${n} شما را به بازی دعوت کرد`,'بزنید تا سر میز بنشینید. دعوت ۱۰ دقیقه اعتبار دارد.'],ask:n=>[`${n} می‌خواهد دوست شما شود`,'بزنید تا جواب بدهید.']}};
+const tell=(id,k,u,c)=>push.send(id,l=>{const [t,b]=SAY[l][k](R.cleanName(u.name));return {t,b,l,u:c?'/t/'+c:'/',g:k+u.id}},k==='inv'?600:86400);
 function erase(id){
-  tx(()=>{for(const s of ['DELETE FROM idents WHERE uid=?','DELETE FROM sess WHERE uid=?','DELETE FROM pics WHERE uid=?','DELETE FROM own WHERE uid=?','DELETE FROM tally WHERE uid=?','DELETE FROM ledger WHERE uid=?','DELETE FROM users WHERE id=?'])run(s,id);
-  run('DELETE FROM friends WHERE a=? OR b=?',id,id);run('DELETE FROM freq WHERE f=? OR t=?',id,id);run('DELETE FROM inv WHERE f=? OR t=?',id,id)});
+  tx(()=>{for(const s of ['DELETE FROM idents WHERE uid=?','DELETE FROM sess WHERE uid=?','DELETE FROM pics WHERE uid=?','DELETE FROM own WHERE uid=?','DELETE FROM tally WHERE uid=?','DELETE FROM ledger WHERE uid=?','DELETE FROM push WHERE uid=?','DELETE FROM hist WHERE uid=?','DELETE FROM report WHERE t=?','DELETE FROM report WHERE f=?','DELETE FROM users WHERE id=?'])run(s,id);
+  run('DELETE FROM friends WHERE a=? OR b=?',id,id);run('DELETE FROM freq WHERE f=? OR t=?',id,id);run('DELETE FROM inv WHERE f=? OR t=?',id,id);run('DELETE FROM block WHERE a=? OR b=?',id,id)});
 }
 function act(rq,s,d){
   const u=user(rq); if(!u)return json(rq,s,401,{e:'login'}); if(over('u'+u.id,300))return json(rq,s,429,{e:'slow'}); const id=typeof d.id==='string'?d.id:''; let r='';
@@ -189,6 +228,13 @@ function act(rq,s,d){
   else if(d.k==='photo'){const m=/^data:image\/jpeg;base64,([\w+/=]+)$/.exec(typeof d.x==='string'?d.x:''),b=m&&Buffer.from(m[1],'base64');if(!b||b.length>40000||!keep(u.id,b,'ownpic'))return json(rq,s,400,{e:'pic'});run('UPDATE users SET ava=0 WHERE id=?',u.id)}
   else if(d.k==='look'){if(!Number.isInteger(d.x)||d.x<0||d.x>=R.LOOKS)return json(rq,s,400,{e:'bad'});if(u.ownpic)run('DELETE FROM pics WHERE id=?',u.ownpic);run("UPDATE users SET look=?,ava=1,ownpic='' WHERE id=?",d.x,u.id)}
   else if(d.k==='wear'){if(!WEAR.includes(d.w)||!Number.isInteger(d.x)||d.x<1||!can(u,d.w,d.x))return json(rq,s,400,{e:'bad'});run(`UPDATE users SET ${d.w}=? WHERE id=?`,d.x,u.id)}
+  else if(d.k==='push'){if(!push.add(u.id,d.x,d.l))return json(rq,s,400,{e:'bad'})}
+  else if(d.k==='unpush')push.off(u.id,d.x);
+  else if(d.k==='hist')r=history(u);
+  else if(d.k==='block'){if(id===u.id||!one('SELECT 1 FROM users WHERE id=?',id))return json(rq,s,400,{e:'bad'});if(one('SELECT count(*) n FROM block WHERE a=?',u.id).n<500)block(u.id,id)}
+  else if(d.k==='unblock')run('DELETE FROM block WHERE a=? AND b=?',u.id,id);
+  else if(d.k==='report'){r=report(u,d);if(r==='bad')return json(rq,s,400,{e:'bad'})}
+  else if(d.k==='reports'||d.k==='judge'){if(!all1(u))return json(rq,s,403,{e:'no'});if(d.k==='judge')tx(()=>judge(d));r=reports(Date.now())}
   else if(d.k==='buy'){r=buy(u,d);if(r==='bad')return json(rq,s,400,{e:'bad'})}
   else if(d.k==='flat'){if(d.x===u.accpic)run('UPDATE users SET flat=accpic WHERE id=?',u.id)}
   else if(d.k==='unphoto'){run('UPDATE users SET ava=0 WHERE id=?',u.id);if(u.ownpic){run('DELETE FROM pics WHERE id=?',u.ownpic);run("UPDATE users SET ownpic='' WHERE id=?",u.id)}}
@@ -196,16 +242,16 @@ function act(rq,s,d){
   else if(d.k==='seat'){const l=isCode(d.c)?seats(d.c):[],t=l[d.i|0];r=l.some(x=>x===u.id)&&t?ask(u,t):'none'}
   else if(d.k==='find'||d.k==='add'){
     if(over('f'+u.id,60))return json(rq,s,429,{e:'slow'});
-    const t=/^\d{8}$/.test(d.x)?one('SELECT * FROM users WHERE pid=?',String(d.x)):null;
+    let t=/^\d{8}$/.test(d.x)?one('SELECT * FROM users WHERE pid=?',String(d.x)):null; if(t&&cut(u.id,t.id))t=null;
     if(d.k==='add')r=t?ask(u,t.id):'none';
     else r=t?{look:t.look,name:t.name,pic:picOf(t),lv:R.level(t.pts),fr:wear(t).fr,pid:t.pid,rel:t.id===u.id?'self':areF(u.id,t.id)?'friend':one('SELECT 1 FROM freq WHERE f=? AND t=?',u.id,t.id)?'sent':one('SELECT 1 FROM freq WHERE f=? AND t=?',t.id,u.id)?'asked':'new'}:'none';
   }
   else if(d.k==='yes'){if(one('SELECT 1 FROM freq WHERE f=? AND t=?',id,u.id))r=ask(u,id)}
   else if(d.k==='no')run('DELETE FROM freq WHERE f=? AND t=?',id,u.id);
   else if(d.k==='unfriend')run('DELETE FROM friends WHERE a=? AND b=?',...pair(u.id,id));
-  else if(d.k==='invite'){if(!areF(u.id,id)||!isCode(d.c)||!seats(d.c).includes(u.id))return json(rq,s,400,{e:'bad'});run('INSERT OR REPLACE INTO inv VALUES(?,?,?,?)',u.id,id,d.c,Date.now())}
+  else if(d.k==='invite'){if(!areF(u.id,id)||!isCode(d.c)||!seats(d.c).includes(u.id))return json(rq,s,400,{e:'bad'});const o=one('SELECT c,at FROM inv WHERE f=? AND t=?',u.id,id);run('INSERT OR REPLACE INTO inv VALUES(?,?,?,?)',u.id,id,d.c,Date.now());if(!o||o.c!==d.c||Date.now()-o.at>30000)tell(id,'inv',u,d.c)}
   else if(d.k==='uninv')run('DELETE FROM inv WHERE f=? AND t=?',id,u.id);
-  else if(d.k==='out'){run('DELETE FROM sess WHERE h=?',hash(cookie(rq,'rs')));s.setHeader('Set-Cookie',setc('rs','',0));return json(rq,s,200,{p:open,h:more,u:null})}
+  else if(d.k==='out'){if(typeof d.x==='string')push.off(u.id,d.x);run('DELETE FROM sess WHERE h=?',hash(cookie(rq,'rs')));s.setHeader('Set-Cookie',setc('rs','',0));return json(rq,s,200,{p:open,h:more,u:null})}
   else if(d.k==='delete'){const g=one("SELECT rt FROM idents WHERE uid=? AND prov='google'",u.id);if(g&&g.rt&&!X)try{fetch('https://oauth2.googleapis.com/revoke',form({token:unseal(g.rt)})).catch(()=>{})}catch(e){}erase(u.id);s.setHeader('Set-Cookie',setc('rs','',0));return json(rq,s,200,{p:open,h:more,u:null})}
   else return json(rq,s,400,{e:'bad'});
   json(rq,s,200,{...info(rq),r});
@@ -219,5 +265,5 @@ function fbDelete(rq,s,raw){
   json(rq,s,200,{url:BASE+'/privacy#deleted',confirmation_code:rnd(9)});
 }
 function pic(rq,s,id){const p=/^[\w-]{22}$/.test(id)&&one('SELECT type,data FROM pics WHERE id=?',id);if(!p){s.writeHead(404,HEAD);return s.end()}s.writeHead(200,{...HEAD,'Content-Type':p.type,'Content-Length':p.data.length,'Cache-Control':'private, max-age=31536000, immutable'});s.end(rq.method==='HEAD'?undefined:Buffer.from(p.data))}
-return {user,picOf,seat,paid,start,back,info,act,fbDelete,pic,mayWatch,tableOf,atTable:(id,c)=>{const now=Date.now();run('UPDATE users SET at=?,room=?,tabl=? WHERE id=?',now,now,c,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
+return {shut,user,picOf,seat,paid,start,back,info,act,fbDelete,pic,mayWatch,tableOf,atTable:(id,c)=>{const now=Date.now();run('UPDATE users SET at=?,room=?,tabl=? WHERE id=?',now,now,c,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
 };

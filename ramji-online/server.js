@@ -16,6 +16,7 @@ const q={get:db.prepare('SELECT v,due,data FROM rooms WHERE code=?'),head:db.pre
   seen:db.prepare('INSERT INTO seen VALUES(?,?,?) ON CONFLICT(code,seat) DO UPDATE SET at=excluded.at'),on:db.prepare('SELECT seat,at FROM seen WHERE code=?'),
   vput:db.prepare('INSERT INTO voice(code,seat,at,data) VALUES(?,?,?,?)'),vget:db.prepare('SELECT id,seat,data FROM voice WHERE code=? AND id>? AND at>? AND seat<>? ORDER BY id LIMIT 48'),vold:db.prepare('DELETE FROM voice WHERE at<?'),
   old:db.prepare('DELETE FROM rooms WHERE upd<?'),oldSeen:db.prepare('DELETE FROM seen WHERE at<?'),n:db.prepare('SELECT count(*) n FROM rooms')};
+const PK=JSON.parse(fs.readFileSync(path.join(__dirname,'package.json'),'utf8')).version, K=require('./backup.js')(db,dir,PK); K.before();
 /* هر تغییر در یک تراکنش: حتی اگر هاست چند پروسه اجرا کند، دو حرکت روی هم نمی‌افتد */
 function edit(code,fn,pre){
   db.exec('BEGIN IMMEDIATE');
@@ -48,7 +49,7 @@ function json(q,s,code,o){
 const text=(q,max)=>new Promise((ok,no)=>{let n=0;const l=[];q.on('data',c=>{n+=c.length;if(n>max){no(Object.assign(new Error('big'),{code:413}));q.destroy()}else l.push(c)});q.on('end',()=>{ok(Buffer.concat(l).toString())});q.on('error',no)});
 const body=async(q,max=12000)=>{const x=await text(q,max);try{const o=JSON.parse(x||'{}');if(!o||typeof o!=='object')throw 0;return o}catch(e){throw Object.assign(new Error('json'),{code:400})}};
 
-const A=require('./account.js')({db,R,json,HEAD,hash,isCode,over,seats:c=>{const r=q.get.get(c);return r?JSON.parse(r.data).seats.map(s=>s&&s.uid||''):[]},room:c=>{const r=q.get.get(c);return r?JSON.parse(r.data):null}});
+const A=require('./account.js')({db,R,json,HEAD,hash,isCode,over,push:require('./push.js')({db,dir,base:(process.env.BASE_URL||'https://ramji.hoshmand.net').replace(/\/$/,''),test:process.env.OAUTH_TEST}),seats:c=>{const r=q.get.get(c);return r?JSON.parse(r.data).seats.map(s=>s&&s.uid||''):[]},room:c=>{const r=q.get.get(c);return r?JSON.parse(r.data):null}});
 const present=(code,now)=>{const o=[0,0,0];for(const x of q.on.all(code))if(x.seat<3&&now-x.at<R.OFFLINE)o[x.seat]=1;return o};
 const touched=new Map(); setInterval(()=>touched.clear(),3600000).unref();
 
@@ -96,6 +97,7 @@ async function post(rq,s,p){
     if(over('n'+ip,200))return json(rq,s,429,{e:'slow'});
     const acc=A.user(rq), name=acc?acc.name:R.cleanName(d.name); if(!name)return json(rq,s,400,{e:'name'});
     const tok=crypto.randomBytes(32).toString('base64url'), who={name,at:Date.now(),tok:hash(tok),want:d.look,...(acc?{...A.seat(acc),want:acc.look,fix:1}:{})};
+    if(acc&&acc.ban>Date.now())return json(rq,s,403,{e:'ban'});
     if(p==='/g/create'){
       const now=Date.now(); q.old.run(now-2*864e5); q.oldSeen.run(now-2*864e5); if(q.n.get().n>5000)return json(rq,s,503,{e:'busy'});
       const r=R.room(); R.sit(r,0,who); const code=newCode(); q.ins.run(code,0,now,JSON.stringify(r)); q.seen.run(code,0,now); return json(rq,s,200,{c:code,t:tok});
@@ -110,6 +112,7 @@ async function post(rq,s,p){
     const o=edit(d.c,(r,now)=>{
       /* همان نام با مرورگر یا گوشی دیگر، وقتی جای قبلی‌اش قطع است: به جای خودش برمی‌گردد */
       const on=present(d.c,now), same=r.seats.findIndex((s,j)=>s&&s.tok&&(s.uid?acc&&s.uid===acc.id:!on[j]&&s.name.toLowerCase()===name.toLowerCase())); if(same>=0){r.seats[same].tok=who.tok;delete r.seats[same].bot;if(acc)Object.assign(r.seats[same],A.seat(acc),{look:acc.look,name});return{ch:1,i:same}}
+      if(acc&&A.shut(acc.id,r))return{e:'full'};
       if(r.phase!=='lobby'){ /* کسی که از همین بازی رفته بود: تا پایان این دور تماشا می‌کند و دور بعد سر جای خودش است */
         const m=(r.sp||[]).find(x=>acc&&x.uid===acc.id), j=r.seats.findIndex((x,j)=>R.freeSeat(r,j)&&x.was&&(x.was.uid?acc&&x.was.uid===acc.id:!acc&&x.was.name===name)); if(j>=0||m){if(m){m.tok=who.tok;if(j>=0){r.sp.forEach(x=>{if(x.to===j)delete x.to});m.to=j}return{ch:1,i:m.n}}const n=R.watchIn(r,who,j,now,j);return n<0?{e:'full'}:{ch:1,i:n}}}
       const i=r.phase==='lobby'?r.seats.indexOf(null):-1;if(i<0)return{e:'full'};R.sit(r,i,who);R.seated(r,now);return{ch:1,i}});
@@ -148,10 +151,10 @@ const server=http.createServer(async(rq,s)=>{rq.out=s;
     if(p.startsWith('/g/p/'))return A.pic(rq,s,p.slice(5));
     const au=/^\/g\/auth\/(google|facebook)(\/cb)?$/.exec(p); if(au){if(over('l'+ipOf(rq),200))return json(rq,s,429,{e:'slow'});return au[2]?await A.back(rq,s,au[1],u.searchParams):A.start(rq,s,au[1])}
     if(p==='/g/ok'){s.writeHead(302,{...HEAD,Location:'/','Cache-Control':'no-store'});return s.end()}
-    if(p==='/g/health')return json(rq,s,200,{ok:1,pid:process.pid,up:Math.round(process.uptime()),mb:Math.round(process.memoryUsage().rss/1048576),node:process.version});
+    if(p==='/g/health')return json(rq,s,200,{ok:1,pid:process.pid,up:Math.round(process.uptime()),mb:Math.round(process.memoryUsage().rss/1048576),node:process.version,v:PK,bk:K.last()?Math.round((Date.now()-K.last())/36e5):-1});
     file(rq,s,p);
   }catch(e){if(!e.code||e.code>599||typeof e.code!=='number')console.error(e);json(rq,s,typeof e.code==='number'?e.code:500,{e:'server'})}
 });
-server.keepAliveTimeout=65000;
+server.keepAliveTimeout=65000; K.start();
 server.listen(process.env.PORT||3000,()=>console.log('ramji on',process.env.PORT||3000));
 for(const x of ['SIGTERM','SIGINT'])process.on(x,()=>{server.close();setTimeout(()=>process.exit(0),300).unref()});

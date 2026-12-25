@@ -88,7 +88,7 @@ function begin(r,now){
 function settle(r,res,s,seen){
   r.tot=r.tot.map((x,i)=>x+s[i]); r.log.push({k:res.k,s,h:res.h?res.w.map((w,n)=>({w,c:res.h[w][n]||[]})):[]});
   const m=Math.max(...r.tot); r.ham=r.ham||[0,0,0]; r.fo=r.fo||[0,0,0]; if(res.p>=0&&!r.seats[res.p].bot){if(res.k==='hammer')r.ham[res.p]++;if(res.k==='four')r.fo[res.p]++}
-  res.s=s; res.over=m>=100; r.pay=res.over?pay(r):null; if(r.pay)r.owe=[...(r.owe||[]),r.pay]; r.res=res; r.phase='rest'; r.restEnd=seen+REST;
+  res.s=s; res.over=m>=100; r.pay=res.over?pay(r):null; if(r.pay)Object.assign(r.pay,{t:[...r.tot],g:r.log.map(x=>[x.k,x.s])}); if(r.pay)r.owe=[...(r.owe||[]),r.pay]; r.res=res; r.phase='rest'; r.restEnd=seen+REST;
   r.seats.forEach((x,i)=>{if(x.bot)r.bot[i]=seen+1200+rand(3500)});
 }
 function show(r,now){
@@ -107,6 +107,8 @@ function goNext(r,now){
   if(r.res&&r.res.over){r.g++;r.tot=[0,0,0];r.negs=[0,0,0];r.log=[];r.ham=[0,0,0];r.fo=[0,0,0];r.pay=null;r.seats.forEach(s=>s.in=0)}
   begin(r,now);
 }
+/* جمله آماده با شماره می‌رود تا هر کس آن را به زبان خودش بخواند */
+const FAST=14, ready1=q=>Number.isInteger(q)&&q>=0&&q<FAST?{q}:{};
 const say=(r,e,now)=>{r.ev.push({i:++r.evn,at:now,...e});if(r.ev.length>40)r.ev.splice(0,r.ev.length-40)};
 /* قاعده بیرون رفتن: میان دو دور، پس از ۲ دقیقه یک دقیقه آخر داده می‌شود؛ تا کسی آماده نشده، کسی بیرون نمی‌رود.
    کسی که اتصالش قطع است ۲ دقیقه مهلت دارد. جای بیرون‌رفته را کامپیوتر می‌گیرد تا بازی دیگران نماند */
@@ -159,7 +161,7 @@ function act(r,i,k,d,now,on=[1,1,1]){
   }
   if(k==='emo'){if(typeof d.x!=='string'||!FACES.includes(d.x))return 'bad';const to=d.to===-1?-1:d.to|0;if(to===i||to>2||to<-1)return 'bad';say(r,{k:'e',f:i,to,x:d.x},now);
     const b=r.seats.map((s,j)=>s&&s.bot&&j!==i&&(to<0||to===j)?j:-1).filter(j=>j>=0); if(b.length)say(r,{k:'e',f:b[rand(b.length)],to:i,x:FACES[rand(FACES.length)],d:2600},now); return ''}
-  if(k==='msg'){const x=[...clean(d.x)].slice(0,120).join('');if(!x)return 'bad';say(r,{k:'m',f:i,x,w:r.mix?2:0},now);return ''}
+  if(k==='msg'){const x=[...clean(d.x)].slice(0,120).join('');if(!x)return 'bad';say(r,{k:'m',f:i,x,w:r.mix?2:0,...ready1(d.q)},now);return ''}
   if(k==='take'){const g=r.give;r.give=null;if(!g||g.to!==i||now-g.at>ASK)return 'old';if(d.y)r.lead=i;return ''}
   if(BOSS.includes(k))return boss(r,i,k,d,now,on);
   if(k==='mic'){me.mic=d.on?1:0;return ''}
@@ -221,7 +223,7 @@ function boss(r,i,k,d,now,on){
 function actS(r,n,k,d,now){
   const s=spec(r,n); if(!s)return 'seat'; d=d||{};
   if(k==='leave'){dismiss(r,s);return ''}
-  if(k==='msg'){const x=[...clean(d.x)].slice(0,120).join('');if(!x)return 'bad';say(r,{k:'m',f:n,x,w:r.mix?2:1},now);return ''}
+  if(k==='msg'){const x=[...clean(d.x)].slice(0,120).join('');if(!x)return 'bad';say(r,{k:'m',f:n,x,w:r.mix?2:1,...ready1(d.q)},now);return ''}
   if(k==='mic'){if(d.on&&!s.mic)return 'no';s.on=d.on?1:0;return ''}
   if(k==='req'){const x=d.x==='mic'?'mic':'seat';if(s.q&&now-s.q.at<ASK||now-((s.w||{})[x]||0)<AGAIN)return 'wait';if(x==='mic'?s.mic:s.to!==undefined)return 'done';
     if(x==='seat'&&![0,1,2].some(j=>freeSeat(r,j)&&!taken(r,j)))return 'full';s.q={x,at:now};s.w={...s.w,[x]:now};return ''}
@@ -244,5 +246,5 @@ function view(r,i0,now,o={}){
   return v;
 }
 const FACES=['😂','👏','😍','😎','🔥','👍','😢','😡','🤔','😴','🎉','🌹'];
-return {COIN,CAP,PRICE,SETS,FIRST,RENT,rent,DAY,dayOf,weekOf,monthOf,daily,WEEK,MONTH,STREAK,SPMAX,ASK,AGAIN,leadOf,crowd,spec,freeSeat,order,watchIn,fading,dismiss,actS,hears,LV,level,place,LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
+return {FAST,COIN,CAP,PRICE,SETS,FIRST,RENT,rent,DAY,dayOf,weekOf,monthOf,daily,WEEK,MONTH,STREAK,SPMAX,ASK,AGAIN,leadOf,crowd,spec,freeSeat,order,watchIn,fading,dismiss,actS,hears,LV,level,place,LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
 });

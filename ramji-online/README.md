@@ -7,7 +7,7 @@ Three-player Ramji at https://ramji.hoshmand.net: tables by link, computer playe
 - `public/app.js`, `app.css`, `index.html`: the phone app. `sw.js` keeps it on the phone for offline play.
 - Phones ask the server every 1 to 2 seconds. Do not hold requests open: shared hosting stalls with a handful of waiting connections.
 - A player is never sent another player's cards before all three are ready.
-- Voice goes directly between phones (WebRTC, STUN only, no relay).
+- Voice goes directly between phones (WebRTC); if a network blocks that, through the relay `/g/v`.
 
 Run: `node server.js` (port 3000, or `PORT`).
 Tests: `node test/rules.js`, then with the server on port 3100 `node test/server.js`, and with Playwright `node test/three-phones.js`, `node test/cases.js four|hammer|minus|late|offline`, `node test/voice.js`, `node test/gate.js`.
@@ -49,3 +49,14 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 - A purchase carries the balance the phone saw, so a repeated request cannot charge twice.
 - The day starts at midnight in Kabul (UTC+4:30), the week on Saturday.
 - Tests: `node test/coins.js`, `node test/shop-pages.js fa|en`, `node test/win-coins.js`.
+
+## Backup, safety, history, alerts (2.4)
+
+- `backup.js`: one copy of the database a day (after 04:00 Kabul) and one before each new version, in `~/ramji-data/backup/`, checked after writing. Kept: 7 days, 4 weekly, 3 before updates, none older than 35 days. `/g/health` shows the age in hours as `bk` (-1 = none yet). The copies are on the same server; they do not protect against losing the whole hosting account.
+- Restore, also while the game runs: `node restore.js` lists the copies, `node restore.js NAME` puts one back. The state before it is saved first.
+- Block: ends the friendship, stops requests, invitations and joining the blocker's table; the blocker no longer hears that player. Reports: only about someone at the same table, a friend or a requester; the last messages are taken from the table itself. The accounts in `vip.json` see open reports under Me and can clear a name and photo or close online play for 7 days.
+- History: the last 50 online games per account, for 90 days, without names of accounts (only their numbers), so a deleted account disappears from it.
+- Alerts: `push.js` is Web Push without packages (VAPID, aes128gcm). The server key is made once in `~/ramji-data/push-key.json`; if it is lost, everyone must turn alerts on again. Only the official push hosts of the browsers are accepted.
+- Quick phrases travel as a number, so each player reads them in their own language.
+- Any new table with a player's id must be added to `erase` in `account.js`.
+- Tests: `node test/safety.js`, `node test/pages-2.4.js fa|en`, `node test/owner-reports.js`.

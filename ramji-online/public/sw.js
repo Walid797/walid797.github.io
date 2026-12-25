@@ -8,3 +8,8 @@ addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.f
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/g/')||u.pathname==='/privacy')return;
   if(u.pathname.endsWith('.webp'))return e.respondWith(art(e.request));
   e.respondWith(caches.open(V).then(c=>c.match(e.request.mode==='navigate'?'/':e.request)).then(r=>r||fetch(e.request)))});
+/* خبر دعوت: متن رمزشده از سرور بازی می‌رسد. اگر بازی همین حالا جلو چشم است، خودش می‌گوید */
+addEventListener('push',e=>e.waitUntil((async()=>{let d={};try{d=e.data.json()}catch(x){}
+  const l=await clients.matchAll({type:'window',includeUncontrolled:true});l.forEach(c=>c.postMessage({look:1}));if(/Chrome|Firefox/.test(navigator.userAgent)&&l.some(c=>c.focused))return;
+  await registration.showNotification(d.t||'Ramji',{body:d.b||'',icon:'/i/k192.png',tag:d.g||'ramji',renotify:true,lang:d.l||'en',dir:d.l==='fa'?'rtl':'ltr',data:{u:/^\/(t\/[a-z2-9]{10})?$/.test(d.u)?d.u:'/'}})})()));
+addEventListener('notificationclick',e=>{e.notification.close();const u=(e.notification.data||{}).u||'/';e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(async l=>{const c=l[0];if(!c)return clients.openWindow(u);await c.focus().catch(()=>{});c.postMessage({open:u})}))});
