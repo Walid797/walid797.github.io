@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ramji</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://ramji.hoshmand.net\"}}]</string>
+    <color name="back">#04161C</color>
+    <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/back</item>
+        <item name="android:statusBarColor">@color/back</item>
+        <item name="android:navigationBarColor">@color/back</item>
+    </style>
+</resources>

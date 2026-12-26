@@ -194,7 +194,7 @@ async function post(rq,s,p){
   json(rq,s,404,{e:'path'});
 }
 /* فایل‌ها یک بار خوانده و فشرده می‌شود */
-const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.flac':'audio/flac','.mp3':'audio/mpeg','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.flac':'audio/flac','.json':'application/json','.mp3':'audio/mpeg','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
 const files=new Map(), pub=path.join(__dirname,'public');
 (function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);if(e.isDirectory())walk(f);else{const b=fs.readFileSync(f),x=path.extname(f),t=TYPE[x];if(t)files.set('/'+path.relative(pub,f).split(path.sep).join('/'),{b,t,x,g:/html|js|css|svg|mani/.test(x)?zlib.gzipSync(b,{level:9}):null,tag:'"'+crypto.createHash('sha1').update(b).digest('base64url')+'"'})}}})(pub);
 const VER=crypto.createHash('sha1').update([...files].filter(([p])=>p!=='/sw.js').map(([p,f])=>p+f.tag).sort().join()).digest('hex').slice(0,12);

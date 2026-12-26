@@ -119,3 +119,8 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 All recordings are CC0 (public domain), from freesound.org through the FSD50K collection. Number and author:
 
 14FPanska_Nemec_Petr (420220), Adam_N (144946, 349277), Anthousai (406278), atonia (144843), BerlinGameScene (267248), BMacZero (96130), cabled_mess (348917), cmorris035 (319154), deathpie (19245), fauxpress (42137), FoolBoyMedia (397435), FractalStudios (363089), hmilleo (412550), jentlemen (432329), Kodack (256508), lafashion (361743), ldezem (386106, 386113), Loremonger (395824), organicmanpl (149270), shnur_ (400112), Skullfire2099 (403001), SomeoneCool14 (423767), SoundsForHim (412857), SpliceSound (188204), stamperadam (96088), Timmeh515 (413272), Tomoyo Ichijouji (211246), VKProduktion (217501, 217502, 217503), win88emily (262812), Zott820 (209578).
+
+## 2.9.2: Android app
+
+- `public/.well-known/assetlinks.json` ties the site to the Android app in `ramji-android/`.
+- The title of the shop page no longer runs under the coins.
