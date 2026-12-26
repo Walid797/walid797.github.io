@@ -11,6 +11,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:supportsRtl="true"
         android:theme="@style/App">
 
@@ -51,6 +52,11 @@
 
         <!-- keeps the app and the browser tab together -->
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false" tools:ignore="MissingClass" />
+
+        <!-- "Manage storage" in the phone's settings; the launcher switches this one on when the app starts, so it must be declared -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://ramji.hoshmand.net/" />
+        </activity>
 
         <!-- the browser hands notifications of the site to the app -->
         <service

@@ -12,8 +12,8 @@ android {
         applicationId = "net.hoshmand.ramji"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
     androidResources { localeFilters += listOf("en", "fa") }
     signingConfigs {
