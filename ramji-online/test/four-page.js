@@ -1,0 +1,10 @@
+const {B,open,phone}=require('./browser.js'),{load}=require('./rig.js'),R=require('../public/engine.js');const lang=process.argv[2],P=+process.argv[3]||0;const ok=(c,m)=>console.log(c?'ok  ':'FAIL',lang,m);
+const rig=()=>{for(let n=0;n<400000;n++){const now=Date.now(),r=R.room();R.sit(r,0,{name:'Walid',want:1});R.addBot(r,1,now);R.addBot(r,2,now);r.tot=[10,20,30];r.dealer=0;R.seated(r,now-2200);R.advance(r,now);if(r.D&&r.D.four===P&&R.fours(r.D.all[P]).length===8)return r}};
+const go=(p,re,ms=45000)=>p.waitForFunction(([s])=>new RegExp(s).test(document.getElementById('go').textContent),[re],{timeout:ms});
+(async()=>{const b=await open(),p=await phone(b,'x'+lang),r=rig();ok(!!r,'round found');await load(p,B,r,lang);await p.click('#solo');await go(p,lang==='fa'?'چهاروالی':'Four of a kind');
+ await p.waitForFunction(()=>document.querySelectorAll('.c.win').length===8,null,{timeout:9000});await p.waitForTimeout(330);await p.screenshot({path:`/tmp/four-${lang}-a.png`});
+ await p.waitForFunction(()=>{const x=document.getElementById('big');return x&&!x.hidden},null,{timeout:9000});await p.waitForTimeout(1300);await p.screenshot({path:`/tmp/four-${lang}-b.png`});
+ const got=await p.evaluate(()=>[...document.querySelectorAll('.c')].map((e,i)=>e.classList.contains('win')?i:-1).filter(i=>i>=0));ok(JSON.stringify(got)===JSON.stringify([...R.fours(r.D.all[P])].sort((a,b)=>a-b)),'the right eight cards are lit');
+ const box=await p.evaluate(()=>{const w=innerWidth;return [...document.querySelectorAll('.c.win')].every(e=>{const q=e.getBoundingClientRect();return q.left>=0&&q.right<=w})});ok(box,'no card outside the screen');
+ await go(p,lang==='fa'?'دور|آماده':'Ready for the next');const t=await p.textContent(`#s${P} .tag span`);ok(/^(25|35|۲۵|۳۵)/.test(t),'15 points: '+t);await p.waitForTimeout(400);await p.screenshot({path:`/tmp/four-${lang}-c.png`});await p.click('#go');await go(p,lang==='fa'?'بُر|توزیع':'Shuff|deal');ok(1,'next round');
+ ok(!p.errs.length,'no errors '+p.errs);await b.close()})().catch(e=>{console.log('STOP',lang,e.message.slice(0,300));process.exit(1)});

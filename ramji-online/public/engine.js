@@ -49,12 +49,19 @@ function arrange2(cards){
   }
   return best.l.length<3?arrange(cards):best.l.map(i=>tidy(cards.filter((c,j)=>T[i].m>>j&1)));
 }
+/* چهاروالی: هر چهار کارت ۴، یا هر چهار کارت دو نمره دیگر در یک دست. کارت‌های آن برمی‌گردد؛ خالی یعنی نیست */
+function fours(g){
+  const q=[14,13,12,11,10,9,8,7,6,5,4,3,2].filter(v=>g.filter(c=>V(c)===v).length===4), l=q.includes(4)?[4]:q.length>1?q.slice(0,2):[];
+  return l.flatMap(v=>g.filter(c=>V(c)===v).sort((a,b)=>S(a)-S(b)));
+}
+/* اگر دو نفر با هم داشته باشند (بسیار کمیاب): اول کسی که چهار کارت ۴ دارد، بعد کسی که زودتر کارت گرفته */
+function fourOf(all,dealer){const o=[1,2,3].map(k=>(dealer+k)%3), f=all.map(fours), a=o.find(i=>f[i].length===4);return a!==undefined?a:[...o.filter(i=>f[i].length),-1][0]}
 function deal(dealer){
   const deck=shuffle(Array.from({length:52},(_,i)=>i)), field=deck[0], got=[[],[],[]];
   for(let i=1;i<52;i++)got[(next(dealer)+i-1)%3].push(deck[i]);
   const key=S(field)*13+(V(field)===2?12:0), owner=got.findIndex(g=>g.includes(key));
   const all=got.map((g,i)=>i===owner?[...g,field]:g);
-  return {dealer,field,got,all,owner,key,four:all.findIndex(g=>g.filter(c=>V(c)===4).length===4)};
+  return {dealer,field,got,all,owner,key,four:fourOf(all,dealer)};
 }
 /* نتیجه کامل پنج دست */
 function score(hands,dealer){
@@ -277,12 +284,12 @@ function view(r,i0,now,o={}){
     lead:r.ar?-1:L,goal:r.goal||100,bet:r.bet||0,ar:r.ar||0,till:r.till||0,tb:r.ar?'a'+r.ar:boss1.tb||1,bk:boss1.bk||1,open:r.open?1:0,mix:r.mix?1:0,sp:crowd(r).map(s=>({n:s.n,name:s.name,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,mic:s.mic,on:s.on,to:s.to,q:s.q&&(!w&&i===L||w===s)?s.q:undefined}))};
   if(w)v.me=w.n; else if(r.give&&(r.give.to===i||i===L))v.give=r.give;
   if(D&&r.phase!=='lobby'){
-    v.r={dealer:D.dealer,field:D.field,owner:D.owner,key:D.key,got:w?[]:D.got[i],at:r.roundAt,buildEnd:r.buildEnd,four:D.four>=0?{p:D.four,c:D.all[D.four].filter(c=>V(c)===4)}:null};
+    v.r={dealer:D.dealer,field:D.field,owner:D.owner,key:D.key,got:w?[]:D.got[i],at:r.roundAt,buildEnd:r.buildEnd,four:D.four>=0?{p:D.four,c:fours(D.all[D.four])}:null};
     v.ready=r.ready.map(x=>x?x.h.length:-1); v.lock=r.lock; v.next=r.next; v.res=r.res; if(r.res&&r.res.over&&r.pay)v.pay=r.pay.l; v.showAt=r.showAt; v.restEnd=r.restEnd; v.kick=kickAt(r); v.gone=(r.gone||[0,0,0]).map(x=>x&&x+KICK);
     if(!w&&r.ready[i])v.mine=r.ready[i];
   }
   return v;
 }
 const FACES=['😂','👏','😍','😎','🔥','👍','😢','😡','🤔','😴','🎉','🌹'];
-return {arrange2,PTS,START,DAILY,ARENA,FIND,SEEK,BET,seek,unseat,ended,retake,FAST,COIN,CAP,PRICE,SETS,FIRST,RENT,rent,DAY,dayOf,weekOf,monthOf,daily,WEEK,MONTH,STREAK,SPMAX,ASK,AGAIN,leadOf,crowd,spec,freeSeat,order,watchIn,fading,dismiss,actS,hears,LV,level,place,LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
+return {arrange2,PTS,START,DAILY,ARENA,FIND,SEEK,BET,seek,unseat,ended,retake,FAST,COIN,CAP,PRICE,SETS,FIRST,RENT,rent,DAY,dayOf,weekOf,monthOf,daily,WEEK,MONTH,STREAK,SPMAX,ASK,AGAIN,leadOf,crowd,spec,freeSeat,order,watchIn,fading,dismiss,actS,hears,LV,level,place,LOOKS,KICK,LAST,watch,wake,back,S,V,next,rand,shuffle,power,winner,minus,tidy,arrange,fours,fourOf,deal,score,room,sit,seated,addBot,advance,due,act,view,clean,cleanName,FACES,BUILD,REST,DEAL,GRACE,OFFLINE};
 });

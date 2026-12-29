@@ -27,7 +27,7 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 
 ## 2.1: levels, rewards, table
 
-- Points (online games with at least two people): 30 / 10 / 0 by place, +10 per hammer, +5 per four 4s. Written once, in the same transaction as the table. Levels at 0, 300, 1200, 4000, 12000, 30000. Points against the computer stay on the phone.
+- Points (online games with at least two people): 30 / 10 / 0 by place, +10 per hammer, +5 per four of a kind. Written once, in the same transaction as the table. Levels at 0, 300, 1200, 4000, 12000, 30000. Points against the computer stay on the phone.
 - Each level opens a frame, chair, table, card back and title (designs 1-6). Designs 7-10 are for the coin shop. The server checks every choice.
 - `vip.json` next to `server.js` (never committed): a JSON list of 8-digit player IDs for which every design is open, for checking.
 - Pictures in `public/i/*.webp` are kept by the service worker in their own cache (`ramji-art-1`); change that name when a picture changes.
@@ -124,3 +124,10 @@ All recordings are CC0 (public domain), from freesound.org through the FSD50K co
 
 - `public/.well-known/assetlinks.json` ties the site to the Android app in `ramji-android/`.
 - The title of the shop page no longer runs under the coins.
+
+## 2.9.3: second kind of four of a kind
+
+- Before, only all four 4s in one deal counted. Now all four cards of two other ranks (four aces and four 5s, for example) count too: the round ends and the player scores 15. One rank alone, other than 4, is nothing.
+- `fours` in `engine.js` finds the cards and `fourOf` finds the player. If two players have one in the same deal (about 3 in 10,000 deals), four 4s come first, then the player who was dealt to first.
+- About 2.8% of deals have four 4s and 0.8% have the new kind.
+- Tests: `node test/four.js`, `node test/four-page.js fa|en 0|1|2`.
