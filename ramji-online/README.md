@@ -139,3 +139,4 @@ All recordings are CC0 (public domain), from freesound.org through the FSD50K co
 - The admin panel has two tabs: "Online" and "Computer games" (totals and the latest games); each account card shows its games against the computer.
 - The results are reported by the phone, so they are statistics only: they give no points or coins.
 - Test: `node test/computer-report.js fa|en`.
+- "How do I add a friend?" on the Friends page opens a picture guide in four steps (link, 8-digit ID, at the table, accepting). It also opens by itself on the first visit to Friends, once for each account on a phone (`ramji-fhelp`), for new and existing players. Test: `node test/friend-guide.js fa|en`.
