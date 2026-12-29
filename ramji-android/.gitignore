@@ -1,8 +1,7 @@
 .gradle/
-build/
+**/build/
+.kotlin/
 local.properties
-*.keystore
 *.jks
+*.keystore
 key.properties
-*.aab
-*.apk

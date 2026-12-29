@@ -1,7 +1,7 @@
-pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+pluginManagement { repositories { gradlePluginPortal(); mavenCentral(); google() } }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories { google(); mavenCentral() }
+    repositories { mavenCentral(); google() }
 }
-rootProject.name = "ramji"
-include(":app")
+rootProject.name = "ramji-android"
+include(":engine")
