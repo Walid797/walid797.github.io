@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مربی رامجی</title>
+<meta name="claude:search" content="مربی فارسی برای بازی ورق رامجی: تمرین با دست‌های تصادفی، چیدن ۱۷ یا ۱۸ کارت در پنج دست سه‌تایی، راهنمای بهترین چیدمان، درس‌ها و آزمون. Ramji card game trainer.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><h1>مربی رامجی</h1>
+<nav id="tabs"><button data-tab="play" class="on">تمرین</button><button data-tab="mine">دست خودم</button><button data-tab="learn">درس‌ها</button><button data-tab="quiz">آزمون</button></nav></header>
+<main>
+<section id="play">
+  <div class="bar"><label>حریف <select id="style"><option value="normal">معمولی</option><option value="pro">قوی</option></select></label>
+  <button id="new" class="gold">دست تازه</button></div>
+  <p id="info" class="note"></p>
+  <h2>دست‌های تو <small>(خودکار از قوی به ضعیف؛ دست پنجم ۵ امتیاز دارد)</small></h2>
+  <div id="slots"></div>
+  <h2>کارت‌ها <small id="left"></small></h2>
+  <div id="cards" class="fan"></div>
+  <p id="msg" class="msg" role="status"></p>
+  <div class="bar wrap"><button id="hint">راهنمای قدم‌به‌قدم</button><button id="best">بهترین چیدمان</button><button id="go" class="gold">بازی کن</button><button id="minus">منفی</button><button id="clear">پاک کردن</button></div>
+  <div id="coach"></div>
+  <div id="result"></div>
+  <p id="total" class="note"></p>
+</section>
+<section id="mine" hidden>
+  <p class="note">۱۷ کارت (یا ۱۸ اگر ورق زمین مال توست) را انتخاب کن. اگر ورق زمین دست حریف است، دکمه «ورق زمین حریف» را بزن و همان کارت را انتخاب کن.</p>
+  <p class="warn">این بخش برای تمرین و مرور است. استفاده از آن وسط بازی زنده با دیگران، به‌ویژه بازی سکه‌ای، در حق آن‌ها منصفانه نیست.</p>
+  <div id="grid"></div>
+  <div class="bar wrap"><button id="fieldmode" aria-pressed="false">ورق زمین حریف</button><button id="mreset">پاک کردن</button><button id="msolve" class="gold">تحلیل کن</button></div>
+  <p id="mmsg" class="msg" role="status"></p>
+  <div id="mout"></div>
+</section>
+<section id="learn" hidden></section>
+<section id="quiz" hidden>
+  <h2>کدام دست قوی‌تر است؟</h2>
+  <div id="qhands"></div><p id="qmsg" class="msg" role="status"></p>
+  <div class="bar"><button id="qnext" class="gold">پرسش بعد</button><span id="qscore"></span></div>
+</section>
+</main>
+<script src="engine.js"></script><script src="coach.js"></script><script src="app.js"></script>
+</body>
+</html>
