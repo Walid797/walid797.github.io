@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const R = require('../../ramji-online/public/engine.js');
-const out = path.join(__dirname, '../engine/src/test/resources');
+const out = path.join(__dirname, '../engine/src/jvmTest/resources');
 let seed = 20261229;
 const rnd = n => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * n) };
 const shuffled = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]] } return a };

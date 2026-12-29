@@ -1,0 +1,42 @@
+plugins {
+    kotlin("multiplatform")
+    id("com.android.kotlin.multiplatform.library")
+    id("org.jetbrains.compose")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val cmp = "1.13.0"
+
+kotlin {
+    android {
+        namespace = "net.hoshmand.ramji.shared"
+        compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
+        minSdk = 24
+        androidResources.enable = true
+    }
+    jvm("desktop")
+    listOf(iosArm64(), iosSimulatorArm64()).forEach {
+        it.binaries.framework { baseName = "RamjiShared"; isStatic = true }
+    }
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":engine"))
+            implementation("org.jetbrains.compose.runtime:runtime:$cmp")
+            implementation("org.jetbrains.compose.foundation:foundation:$cmp")
+            implementation("org.jetbrains.compose.ui:ui:$cmp")
+            implementation("org.jetbrains.compose.components:components-resources:$cmp")
+        }
+        val desktopTest by getting {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation("org.jetbrains.compose.desktop:desktop-jvm-linux-x64:$cmp")
+                implementation("org.jetbrains.compose.ui:ui-test:$cmp")
+            }
+        }
+    }
+}
+
+compose { resources { packageOfResClass = "net.hoshmand.ramji.res" } }
+tasks.withType<Test>().configureEach { useJUnitPlatform(); testLogging { showStandardStreams = true } }

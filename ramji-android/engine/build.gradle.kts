@@ -1,8 +1,10 @@
-plugins { kotlin("jvm") }
+plugins { kotlin("multiplatform") }
 
-java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
-kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17); allWarningsAsErrors.set(true) } }
+kotlin {
+    jvm { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+    iosArm64()
+    iosSimulatorArm64()
+    sourceSets { jvmTest.dependencies { implementation(kotlin("test")) } }
+}
 
-dependencies { testImplementation(kotlin("test")) }
-
-tasks.test { useJUnitPlatform(); testLogging { events("passed", "failed"); showStandardStreams = true } }
+tasks.withType<Test>().configureEach { useJUnitPlatform() }
