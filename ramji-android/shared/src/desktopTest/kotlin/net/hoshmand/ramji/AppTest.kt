@@ -27,7 +27,11 @@ import net.hoshmand.ramji.engine.SoloTable
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 
-private class MemoryStore : Store {
+private object NoNet : Http {
+    override suspend fun send(method: String, path: String, headers: Map<String, String>, body: String?): Reply = error("no network")
+}
+
+class MemoryStore : Store {
     val map = HashMap<String, String>()
     override fun get(key: String) = map[key]
     override fun put(key: String, value: String?) {
@@ -67,7 +71,7 @@ class AppTest {
 
     private fun play(fa: Boolean) = runComposeUiTest(testTimeout = 30.minutes) {
         val store = MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("goal", "50") }
-        val state = AppState(Platform(store, { time }))
+        val state = AppState(Platform(store, { time }, NoNet))
         mainClock.autoAdvance = false
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.size(412.dp, 800.dp)) { App(state) } }
@@ -77,7 +81,7 @@ class AppTest {
         shot("$l-home")
         tap("play")
         pass(5000)
-        var game = assertNotNull(state.game)
+        var game = assertNotNull(state.game as? Game)
         var rounds = 0
         var shotBuild = false
         var shotReveal = false
@@ -118,7 +122,7 @@ class AppTest {
                 state.leave(); pass(500); shot("$l-home-saved")
                 assertTrue(has("resume"), "the game can be continued")
                 tap("resume")
-                game = assertNotNull(state.game)
+                game = assertNotNull(state.game as? Game)
                 pass(500)
                 if (has("skip")) tap("skip")
             }

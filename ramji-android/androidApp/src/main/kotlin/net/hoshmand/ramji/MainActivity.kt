@@ -1,6 +1,7 @@
 package net.hoshmand.ramji
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager
@@ -28,6 +29,11 @@ class MainActivity : ComponentActivity() {
             Platform(
                 store = store,
                 clock = System::currentTimeMillis,
+                http = WebHttp(),
+                share = { link ->
+                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null))
+                    false
+                },
                 backHandler = { enabled, onBack -> BackHandler(enabled, onBack) },
                 // سر میز صفحه خاموش نمی‌شود
                 keepAwake = {
@@ -39,6 +45,12 @@ class MainActivity : ComponentActivity() {
             ),
         )
         setContent { App(state) }
+        intent?.dataString?.let(state::openLink)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.dataString?.let(state::openLink)
     }
 
     override fun onStart() {

@@ -23,6 +23,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":engine"))
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
             implementation("org.jetbrains.compose.runtime:runtime:$cmp")
             implementation("org.jetbrains.compose.foundation:foundation:$cmp")
             implementation("org.jetbrains.compose.ui:ui:$cmp")

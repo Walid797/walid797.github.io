@@ -1,9 +1,5 @@
 package net.hoshmand.ramji
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import kotlin.random.Random
 import net.hoshmand.ramji.engine.Rules
 import net.hoshmand.ramji.engine.SoloTable
@@ -14,54 +10,34 @@ interface Store {
     fun put(key: String, value: String?)
 }
 
-/** یک بازی با کامپیوتر: میز، دست‌هایی که شما می‌چینید، و ذخیره‌اش. */
-class Game private constructor(
-    val table: SoloTable,
-    private val store: Store,
-    private val clock: () -> Long,
-    trays: List<List<Int>>,
-) {
-    /** هر تغییر این عدد را زیاد می‌کند تا صفحه دوباره کشیده شود. */
-    var version by mutableIntStateOf(0)
-        private set
-    var trays by mutableStateOf(trays)
-        private set
-    var current by mutableIntStateOf(firstOpen(trays))
-        private set
-    var bySuit by mutableStateOf(store.get("bySuit") == "1")
-        private set
-    var now by mutableStateOf(clock())
-        private set
-    private var round = table.round
+/** یک بازی با کامپیوتر، همه روی همین گوشی. */
+class Game private constructor(val table: SoloTable, store: Store, clock: () -> Long) : Play(store, clock) {
     private var savedAt = 0L
 
+    init {
+        view = snapshot()
+    }
+
     private fun changed() {
-        version++
+        show(snapshot())
         save()
     }
 
-    /** چند بار در ثانیه صدا زده می‌شود. */
-    fun tick() {
+    override fun tick() {
         now = clock()
         var moved = table.advance(now)
         // مهلت تمام شد: دست‌های درستی که چیده‌اید فرستاده می‌شود
         if (table.phase == SoloTable.Phase.BUILD && table.laid(0) == null && now >= table.buildEnd) {
             moved = table.ready(table.round, goodHands(), now) == null || moved
         }
-        if (table.round != round) {
-            round = table.round
-            trays = EMPTY
-            current = 0
-            moved = true
-        }
         if (moved) changed() else if (now - savedAt > 3000) save()
     }
 
-    fun save() {
+    override fun save() {
         savedAt = clock()
         store.put("solo.at", savedAt.toString())
         store.put("solo.table", table.save())
-        store.put("solo.trays", trays.joinToString(";") { it.joinToString(",") })
+        store.put("solo.trays", traysText())
     }
 
     /** برنامه پنهان بود: ساعت میز به همان اندازه ایستاده بود. */
@@ -71,95 +47,64 @@ class Game private constructor(
         changed()
     }
 
-    private val building get() = table.phase == SoloTable.Phase.BUILD && table.laid(0) == null
-
-    /** کارت‌هایی که هنوز در دست است، به ترتیب نمایش. */
-    fun hand(): List<Int> {
-        val deal = table.deal ?: return emptyList()
-        val used = (table.laid(0)?.hands ?: trays).flatten().toSet()
-        val order = if (bySuit) compareBy<Int> { Rules.suit(it) }.thenByDescending { Rules.value(it) }
-        else compareByDescending<Int> { Rules.value(it) }.thenBy { Rules.suit(it) }
-        return deal.all[0].filter { it !in used }.sortedWith(order)
+    override fun send(hands: List<List<Int>>) {
+        if (table.ready(table.round, hands, clock()) == null) changed()
     }
 
-    fun tapCard(card: Int) {
-        if (!building || trays.any { card in it }) return
-        val i = if (trays[current].size < 3) current else trays.indexOfFirst { it.size < 3 }
-        if (i < 0) return
-        val next = trays.toMutableList()
-        next[i] = next[i] + card
-        if (next[i].size == 3) next[i] = Rules.tidy(next[i])
-        trays = strongestFirst(next)
-        if (trays[current].size == 3) current = firstOpen(trays)
-        changed()
-    }
-
-    fun untap(card: Int) {
-        if (!building) return
-        val i = trays.indexOfFirst { card in it }
-        if (i < 0) return
-        trays = trays.mapIndexed { n, t -> if (n == i) t - card else t }
-        current = i
-        changed()
-    }
-
-    fun choose(tray: Int) {
-        if (building && trays[tray].size < 3) current = tray
-    }
-
-    fun clear() {
-        if (!building) return
-        trays = EMPTY
-        current = 0
-        changed()
-    }
-
-    fun toggleOrder() {
-        bySuit = !bySuit
-        store.put("bySuit", if (bySuit) "1" else "0")
-    }
-
-    fun isBad(tray: List<Int>): Boolean = tray.size == 3 && Rules.power(tray) <= 0
-    private fun isGood(tray: List<Int>): Boolean = tray.size == 3 && Rules.power(tray) > 0
-    fun goodHands(): List<List<Int>> = trays.filter(::isGood)
-
-    /** دست‌های کامل و درست، از قوی به ضعیف، در همان خانه‌های خودشان مرتب می‌شوند. */
-    private fun strongestFirst(list: List<List<Int>>): List<List<Int>> {
-        val slots = list.indices.filter { isGood(list[it]) }
-        val sorted = slots.map { list[it] }.sortedByDescending(Rules::power)
-        val out = list.toMutableList()
-        slots.forEachIndexed { n, slot -> out[slot] = sorted[n] }
-        return out
-    }
-
-    val canReady: Boolean get() = building && goodHands().size >= 3 && trays.none(::isBad)
-
-    fun ready() {
-        if (canReady && table.ready(table.round, goodHands(), clock()) == null) changed()
-    }
-
-    fun minus() {
+    override fun minus() {
         if (table.minus(table.round, clock()) == null) changed()
     }
 
-    fun next() {
+    override fun next() {
         if (table.next(table.round, clock()) == null) {
             tick()
             changed()
         }
     }
 
+    private fun snapshot(): TableView {
+        val deal = table.deal
+        val laid = (0..2).map { table.laid(it) }
+        val result = table.result?.takeIf { table.phase == SoloTable.Phase.REST }?.let { r ->
+            Outcome(
+                r.kind, r.seat, r.points, r.winners, r.over,
+                hands = if (r.kind == SoloTable.Kind.SHOW || r.kind == SoloTable.Kind.HAMMER) laid.map { it?.hands.orEmpty() } else emptyList(),
+                four = if (r.kind == SoloTable.Kind.FOUR) Rules.fours(deal!!.all[r.seat]) else emptyList(),
+            )
+        }
+        return TableView(
+            stage = when (table.phase) {
+                SoloTable.Phase.LOBBY -> Stage.LOBBY
+                SoloTable.Phase.BUILD -> Stage.BUILD
+                SoloTable.Phase.REST -> Stage.REST
+            },
+            round = table.round,
+            goal = table.goal,
+            seats = listOf(Person(), Person(bot = 1), Person(bot = 2)),
+            total = table.total,
+            log = table.log.map { it.points },
+            cards = deal?.all?.get(0).orEmpty(),
+            counts = deal?.all?.map { it.size } ?: listOf(17, 17, 17),
+            mine = laid[0]?.hands,
+            ready = laid.map { it?.hands?.size ?: -1 },
+            locked = table.lock >= 0,
+            minusCost = Rules.minusPoints(table.negatives(0)),
+            buildEnd = table.buildEnd,
+            roundAt = table.roundAt,
+            showAt = table.showAt,
+            result = result,
+        )
+    }
+
     companion object {
         /** بازی نیمه‌کاره تا ۵ دقیقه پس از بستن برنامه ادامه می‌یابد (مثل سایت). */
         const val KEEP = 300_000L
-        private val EMPTY: List<List<Int>> = List(5) { emptyList() }
-        private fun firstOpen(trays: List<List<Int>>) = trays.indexOfFirst { it.size < 3 }.coerceAtLeast(0)
         private fun shuffle(random: Random) = { (0..51).shuffled(random) }
 
         fun new(store: Store, clock: () -> Long, goal: Int, random: Random = Random.Default): Game {
             val table = SoloTable(random::nextInt, shuffle(random), goal)
             table.start(clock())
-            return Game(table, store, clock, EMPTY).also { it.save() }
+            return Game(table, store, clock).also { it.save() }
         }
 
         fun saved(store: Store, clock: () -> Long, random: Random = Random.Default): Game? {
@@ -170,11 +115,8 @@ class Game private constructor(
                 store.put("solo.table", null)
                 return null
             }
-            val trays = store.get("solo.trays")?.split(';')
-                ?.map { t -> if (t.isEmpty()) emptyList() else t.split(',').map(String::toInt) }
-                ?.takeIf { it.size == 5 } ?: EMPTY
             table.shift(hidden)
-            return Game(table, store, clock, trays)
+            return Game(table, store, clock).also { g -> g.restore(g.parseTrays(store.get("solo.trays"))) }
         }
     }
 }

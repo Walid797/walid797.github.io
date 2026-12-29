@@ -6,7 +6,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -52,6 +54,17 @@ import net.hoshmand.ramji.res.Res
 import net.hoshmand.ramji.res.ava1
 import net.hoshmand.ramji.res.ava13
 import net.hoshmand.ramji.res.ava14
+import net.hoshmand.ramji.res.ava2
+import net.hoshmand.ramji.res.ava3
+import net.hoshmand.ramji.res.ava4
+import net.hoshmand.ramji.res.ava5
+import net.hoshmand.ramji.res.ava6
+import net.hoshmand.ramji.res.ava7
+import net.hoshmand.ramji.res.ava8
+import net.hoshmand.ramji.res.ava9
+import net.hoshmand.ramji.res.ava10
+import net.hoshmand.ramji.res.ava11
+import net.hoshmand.ramji.res.ava12
 import net.hoshmand.ramji.res.chair1
 import net.hoshmand.ramji.res.chair2
 import net.hoshmand.ramji.res.chair3
@@ -72,76 +85,108 @@ private val SHOWN = listOf(206 to 548, 307 to 248, 105 to 248)
 private data class Spot(val x: Float, val y: Float, val width: Float, val turn: Float, val z: Float)
 
 /** آنچه پس از چیدن دیده می‌شود: کدام دست باز است (۰ تا ۴)، یا خلاصه دور. */
-private fun revealStep(table: SoloTable, now: Long): Int {
-    val kind = table.result?.kind ?: return 5
+private fun revealStep(view: TableView, now: Long): Int {
+    val kind = view.result?.kind ?: return 5
     if (kind != SoloTable.Kind.SHOW && kind != SoloTable.Kind.HAMMER) return 5
-    val since = now - table.showAt - OPEN_AFTER
+    val since = now - view.showAt - OPEN_AFTER
     return if (since < 0) 0 else (since / PER_HAND).toInt().coerceAtMost(5)
 }
 
 @Composable
-fun TableScreen(state: AppState, game: Game, s: Strings) {
+fun TableScreen(state: AppState, game: Play, s: Strings) {
     var sheet by remember(game) { mutableStateOf(false) }
     var skipped by remember(game) { mutableStateOf(0) }
+    var talking by remember(game) { mutableStateOf(false) }
+    var leaving by remember(game) { mutableStateOf(false) }
+    val online = game as? Online
     LaunchedEffect(game) {
         while (true) {
             game.tick()
             delay(100)
         }
     }
+    val goHome = { if (online != null) leaving = true else state.leave() }
     state.platform.keepAwake()
-    state.platform.backHandler(true) { if (sheet) sheet = false else state.leave() }
+    state.platform.backHandler(true) {
+        when {
+            talking -> talking = false
+            leaving -> leaving = false
+            sheet -> sheet = false
+            else -> goHome()
+        }
+    }
 
-    val table = game.table
-    game.version // میز حالت Compose نیست؛ هر بخشی که آن را می‌خواند باید version را هم بخواند
-    val deal = table.deal
-    val names = listOf(s.you, s.computer(1), s.computer(2))
-    val rest = table.phase == SoloTable.Phase.REST
-    val revealed by remember(game) { derivedStateOf { game.version; revealStep(game.table, game.now) } }
-    val step = if (!rest) -1 else if (skipped == table.round) 5 else revealed
+    val view = game.view
+    val names = (0..2).map { nameOf(view.seats[it], it, s) }
+    val rest = view.stage == Stage.REST
+    val revealed by remember(game) { derivedStateOf { revealStep(game.view, game.now) } }
+    val step = if (!rest) -1 else if (skipped == view.round) 5 else revealed
+    val building = view.stage == Stage.BUILD && view.mine == null && view.cards.isNotEmpty()
 
     Box(Modifier.fillMaxSize()) {
         Image(painterResource(Res.drawable.tall1), null, Modifier.offset(3.dp, 114.dp).size(406.dp, 583.dp), contentScale = ContentScale.FillBounds)
-        for (seat in 0..2) Seat(seat, game, s, names[seat])
+        for (seat in 0..2) if (view.seats[seat] != null) Seat(seat, game, s, names[seat])
 
-        if (deal != null) {
+        if (view.stage != Stage.LOBBY) {
             for (seat in 1..2) Opponent(seat, game)
-            if (table.phase == SoloTable.Phase.BUILD && table.laid(0) == null) Trays(game, s)
+            if (building) Trays(game, s)
             MyCards(game, step, s.fa)
             if (step in 0..4) Reveal(game, s, names, step)
         }
+        if (online != null) Bubbles(online, s)
+        if (view.watching) Note(s.waitingOthers, Modifier.offset(y = 420.dp))
 
         // بالا: امتیازها و ساعت
-        Pill(s.scores, Modifier.offset(164.dp, 18.dp).size(84.dp, 40.dp).testTag("scores"), fill = Ink.pearl, ink = Ink.night, size = 13) { sheet = true }
-        if (table.phase == SoloTable.Phase.BUILD) Clock(game, s)
-        HomeButton(Modifier.offset(6.dp, 662.dp).size(46.dp).testTag("home")) { state.leave() }
+        if (view.stage != Stage.LOBBY) Pill(s.scores, Modifier.offset(164.dp, 18.dp).size(84.dp, 40.dp).testTag("scores"), fill = Ink.pearl, ink = Ink.night, size = 13) { sheet = true }
+        if (view.stage == Stage.BUILD) Clock(game, s)
+        RoundButton(Modifier.offset(6.dp, 662.dp).size(46.dp).testTag("home"), ::homeIcon, goHome)
+        if (online != null) RoundButton(Modifier.offset(58.dp, 662.dp).size(46.dp).testTag("chat"), ::chatIcon) { talking = true }
 
-        if (table.phase == SoloTable.Phase.BUILD && table.laid(0) == null) BuildButtons(game, s)
-        if (step in 0..4) Pill(s.skip, Modifier.offset(276.dp, 724.dp).size(126.dp, 62.dp).testTag("skip").zIndex(30f)) { skipped = table.round }
+        if (building) BuildButtons(game, s)
+        if (step in 0..4) Pill(s.skip, Modifier.offset(276.dp, 724.dp).size(126.dp, 62.dp).testTag("skip").zIndex(30f)) { skipped = view.round }
+        if (view.stage == Stage.LOBBY && online != null) LobbyCard(state, online, s)
         if (rest && step >= 5) Summary(game, s, names)
         if (sheet) ScoreSheet(game, s, names) { sheet = false }
-    }
-}
-
-/** آیکن خانه، کشیده‌شده تا در همه گوشی‌ها یکسان باشد. */
-@Composable
-private fun HomeButton(modifier: Modifier, onClick: () -> Unit) {
-    Box(modifier.clip(RoundedCornerShape(23.dp)).background(Color(0xCC04161C)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(22.dp)) {
-            val w = size.width
-            val h = size.height
-            val path = Path().apply {
-                moveTo(w * .08f, h * .46f); lineTo(w * .5f, h * .08f); lineTo(w * .92f, h * .46f)
-                moveTo(w * .2f, h * .38f); lineTo(w * .2f, h * .92f); lineTo(w * .8f, h * .92f); lineTo(w * .8f, h * .38f)
-            }
-            drawPath(path, Ink.champ, style = Stroke(width = w * .09f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        if (online != null) {
+            Trouble(state, online, s)
+            if (talking) Talk(online, s) { talking = false }
+            if (leaving) Ask(s.leaveTitle, s.leaveText, s.leave, s.stay, { leaving = false; online.leave() }) { leaving = false }
         }
     }
 }
 
+fun nameOf(person: Person?, seat: Int, s: Strings): String = when {
+    person != null && person.bot > 0 -> s.computer(person.bot)
+    seat == 0 -> s.you
+    else -> person?.name.orEmpty()
+}
+
+/** دکمه گرد با آیکن کشیده‌شده، تا در همه گوشی‌ها یکسان باشد. */
 @Composable
-private fun Clock(game: Game, s: Strings) {
-    val left by remember(game) { derivedStateOf { game.version; ((game.table.buildEnd - game.now).coerceIn(0, SoloTable.BUILD) + 999) / 1000 } }
+private fun RoundButton(modifier: Modifier, icon: (DrawScope) -> Unit, onClick: () -> Unit) {
+    Box(modifier.clip(RoundedCornerShape(23.dp)).background(Color(0xCC04161C)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(22.dp)) { icon(this) }
+    }
+}
+
+private fun homeIcon(d: DrawScope) = d.line { w, h ->
+    moveTo(w * .08f, h * .46f); lineTo(w * .5f, h * .08f); lineTo(w * .92f, h * .46f)
+    moveTo(w * .2f, h * .38f); lineTo(w * .2f, h * .92f); lineTo(w * .8f, h * .92f); lineTo(w * .8f, h * .38f)
+}
+
+private fun chatIcon(d: DrawScope) = d.line { w, h ->
+    moveTo(w * .1f, h * .14f); lineTo(w * .9f, h * .14f); lineTo(w * .9f, h * .72f); lineTo(w * .46f, h * .72f)
+    lineTo(w * .2f, h * .92f); lineTo(w * .2f, h * .72f); lineTo(w * .1f, h * .72f); close()
+}
+
+private fun DrawScope.line(build: Path.(Float, Float) -> Unit) {
+    val path = Path().apply { build(size.width, size.height) }
+    drawPath(path, Ink.champ, style = Stroke(width = size.width * .09f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+@Composable
+private fun Clock(game: Play, s: Strings) {
+    val left by remember(game) { derivedStateOf { ((game.view.buildEnd - game.now).coerceIn(0, SoloTable.BUILD) + 999) / 1000 } }
     val text = "${s.num((left / 60).toInt())}:${s.num((left % 60 / 10).toInt())}${s.num((left % 10).toInt())}"
     Box(Modifier.offset(166.dp, 70.dp).size(80.dp, 30.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xE604161C)), contentAlignment = Alignment.Center) {
         Label(text, size = 17, color = if (left <= 30) Ink.coral else Ink.pearl, weight = FontWeight.Black)
@@ -149,43 +194,60 @@ private fun Clock(game: Game, s: Strings) {
 }
 
 @Composable
-private fun Seat(seat: Int, game: Game, s: Strings, name: String) {
-    game.version
-    val table = game.table
+private fun Seat(seat: Int, game: Play, s: Strings, name: String) {
+    val view = game.view
+    val person = view.seats[seat] ?: return
     val (x, y) = CHAIR[seat]
     val chair = listOf(Res.drawable.chair3, Res.drawable.chair1, Res.drawable.chair2)[seat]
-    val avatar = listOf(Res.drawable.ava1, Res.drawable.ava13, Res.drawable.ava14)[seat]
     Image(painterResource(chair), null, Modifier.offset(x.dp, y.dp).size(172.dp))
-    Image(painterResource(avatar), null, Modifier.offset((x + 60).dp, (y + 44).dp).size(52.dp).clip(RoundedCornerShape(12.dp)))
-    val status = when (table.phase) {
-        SoloTable.Phase.BUILD -> if (table.laid(seat) != null) s.readyNow else s.arranging
-        else -> s.num(table.total[seat])
+    Image(painterResource(avatarOf(person, seat, game is Online)), null, Modifier.offset((x + 60).dp, (y + 44).dp).size(52.dp).clip(RoundedCornerShape(12.dp)))
+    val arranging = view.stage == Stage.BUILD
+    val status = when {
+        !person.present -> "…"
+        arranging -> if (view.ready[seat] >= 0) s.readyNow else s.arranging
+        view.stage == Stage.LOBBY -> s.readyNow
+        else -> s.num(view.total[seat])
     }
     Column(
         Modifier.offset((x + 36).dp, (y + 112).dp).width(100.dp).zIndex(5f).clip(RoundedCornerShape(16.dp)).background(Color(0xE604161C)).padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Label(name, size = 12, weight = FontWeight.ExtraBold)
-        Label(status, size = 11, color = if (table.phase == SoloTable.Phase.BUILD && table.laid(seat) != null) Ink.mint else Ink.champ)
+        Label(status, size = 11, color = if (arranging && view.ready[seat] >= 0) Ink.mint else Ink.champ)
+    }
+    // کسی که وسط بازی قطع شده
+    if (!person.present && seat != 0 && game is Online && view.stage != Stage.LOBBY) {
+        Pill(s.subIn, Modifier.offset((x + 26).dp, (y + 150).dp).size(120.dp, 34.dp).zIndex(12f), fill = Ink.champ, ink = Ink.night, size = 11) { game.substitute(seat) }
     }
 }
 
+private fun avatarOf(person: Person, seat: Int, online: Boolean): DrawableResource = when {
+    person.bot == 2 -> Res.drawable.ava14
+    person.bot > 0 -> Res.drawable.ava13
+    !online && seat == 0 -> Res.drawable.ava1
+    else -> AVATARS[person.look.coerceIn(0, AVATARS.lastIndex)]
+}
+
+private val AVATARS = listOf(
+    Res.drawable.ava1, Res.drawable.ava2, Res.drawable.ava3, Res.drawable.ava4, Res.drawable.ava5, Res.drawable.ava6,
+    Res.drawable.ava7, Res.drawable.ava8, Res.drawable.ava9, Res.drawable.ava10, Res.drawable.ava11, Res.drawable.ava12,
+)
+
 /** کارت‌های کامپیوتر، پشت به شما: باز در دست، یا چیده در دسته‌های سه‌تایی. */
 @Composable
-private fun Opponent(seat: Int, game: Game) {
-    game.version
-    val table = game.table
-    if (table.phase != SoloTable.Phase.BUILD) return
+private fun Opponent(seat: Int, game: Play) {
+    val view = game.view
+    if (view.stage != Stage.BUILD) return
     val centre = if (seat == 1) 307 else 105
-    val laid = table.laid(seat)
-    if (laid == null) {
-        val n = table.deal!!.all[seat].size
+    val hands = view.ready[seat]
+    if (hands < 0) {
+        val n = view.counts[seat]
         for (i in 0 until n) {
             val off = i - (n - 1) / 2f
             CardBack(34f, Modifier.offset((centre - 17 + off * 5.6f).dp, (196 + off * off * .06f).dp).graphicsLayer { rotationZ = off * 2.2f })
         }
-    } else laid.hands.indices.forEach { h ->
-        val x = centre - 15 + (h - (laid.hands.size - 1) / 2f) * 33
+    } else repeat(hands) { h ->
+        val x = centre - 15 + (h - (hands - 1) / 2f) * 33
         for (i in 0..2) CardBack(28f, Modifier.offset((x + i * 1.5f).dp, (198 - i * 1.5f).dp))
     }
 }
@@ -193,8 +255,7 @@ private fun Opponent(seat: Int, game: Game) {
 private fun trayX(i: Int, fa: Boolean): Int = if (fa) 412 - TRAYS[i].first else TRAYS[i].first
 
 @Composable
-private fun Trays(game: Game, s: Strings) {
-    game.version
+private fun Trays(game: Play, s: Strings) {
     for (i in 0..4) {
         val cards = game.trays[i]
         val bad = game.isBad(cards)
@@ -224,13 +285,11 @@ private fun Trays(game: Game, s: Strings) {
 
 /** کارت‌های شما: در دست، در خانه‌های دست‌ها، یا آماده و منتظر. هر کارت از جای قبلی به جای نو می‌رود. */
 @Composable
-private fun MyCards(game: Game, step: Int, fa: Boolean) {
-    game.version
-    val table = game.table
-    val deal = table.deal ?: return
-    if (table.phase == SoloTable.Phase.REST && step >= 0) return
-    val laid = table.laid(0)
-    val trays = laid?.hands ?: game.trays
+private fun MyCards(game: Play, step: Int, fa: Boolean) {
+    val view = game.view
+    if (view.stage == Stage.REST && step >= 0) return
+    val laid = view.mine
+    val trays = laid ?: game.trays
     val hand = game.hand()
     val spots = HashMap<Int, Spot>()
     trays.forEachIndexed { t, cards ->
@@ -250,12 +309,12 @@ private fun MyCards(game: Game, step: Int, fa: Boolean) {
         spots[card] = if (laid != null) Spot(206 + off * 14, 500f, 40f, off * 5, 20f + index)
         else Spot(206 + off * 39.5f, y, 66f, off * 1.3f, 40f + index)
     }
-    var dealt by remember(table.round) { mutableStateOf(false) }
-    val dealing by remember(table.round) { derivedStateOf { game.now - table.roundAt < 1500 } }
-    LaunchedEffect(table.round) { dealt = true }
-    deal.all[0].forEachIndexed { order, card ->
+    var dealt by remember(view.round) { mutableStateOf(false) }
+    val dealing by remember(view.round) { derivedStateOf { game.now - game.view.roundAt < 1500 } }
+    LaunchedEffect(view.round) { dealt = true }
+    view.cards.forEachIndexed { order, card ->
         val spot = spots[card] ?: return@forEachIndexed
-        key(table.round, card) {
+        key(view.round, card) {
             val to = if (dealt) spot else Spot(206f, 360f, 40f, 0f, spot.z)
             val spec = tween<Float>(260, delayMillis = if (dealing) order * DEAL_STEP else 0)
             val x by animateFloatAsState(to.x, spec)
@@ -273,7 +332,7 @@ private fun MyCards(game: Game, step: Int, fa: Boolean) {
                     }
                     .testTag("card$card")
                     .clickable(remember { MutableInteractionSource() }, indication = null) {
-                        if (trays.any { card in it }) game.untap(card) else game.tapCard(card)
+                        if ((game.view.mine ?: game.trays).any { card in it }) game.untap(card) else game.tapCard(card)
                     },
             )
         }
@@ -281,31 +340,29 @@ private fun MyCards(game: Game, step: Int, fa: Boolean) {
 }
 
 @Composable
-private fun BuildButtons(game: Game, s: Strings) {
-    game.version
-    val table = game.table
+private fun BuildButtons(game: Play, s: Strings) {
+    val view = game.view
     val good = game.goodHands().size
     val inTrays = game.trays.sumOf { it.size }
     if (inTrays > 0) Pill(s.again, Modifier.offset(314.dp, 664.dp).size(92.dp, 46.dp).testTag("clear").zIndex(60f), fill = Color(0xCC04161C), size = 11) { game.clear() }
     else Pill(if (game.bySuit) s.byRank else s.bySuit, Modifier.offset(314.dp, 664.dp).size(92.dp, 46.dp).zIndex(60f), fill = Color(0xCC04161C), size = 11) { game.toggleOrder() }
-    if (table.lock < 0) {
-        Pill(s.minus(Rules.minusPoints(table.negatives(0))), Modifier.offset(10.dp, 724.dp).size(126.dp, 62.dp).testTag("minus"), fill = Color(0x33FF6A55), ink = Color(0xFFFFB3A8), size = 15) { game.minus() }
+    if (!view.locked) {
+        Pill(s.minus(view.minusCost), Modifier.offset(10.dp, 724.dp).size(126.dp, 62.dp).testTag("minus"), fill = Color(0x33FF6A55), ink = Color(0xFFFFB3A8), size = 15) { game.minus() }
     }
     val text = if (good >= 3) s.ready(good) else s.need((9 - inTrays).coerceAtLeast(1))
     Pill(text, Modifier.offset(276.dp, 724.dp).size(126.dp, 62.dp).testTag("ready"), fill = Ink.champ, ink = Ink.night, size = 14, enabled = game.canReady) { game.ready() }
 }
 
 @Composable
-private fun Reveal(game: Game, s: Strings, names: List<String>, step: Int) {
-    game.version
-    val table = game.table
-    val res = table.result ?: return
-    val judged by remember(game, table.round, step) { derivedStateOf { game.now - table.showAt - OPEN_AFTER - step * PER_HAND >= WINNER_AFTER } }
-    val winner = res.winners[step]
+private fun Reveal(game: Play, s: Strings, names: List<String>, step: Int) {
+    val view = game.view
+    val res = view.result ?: return
+    val judged by remember(game, view.round, step) { derivedStateOf { game.now - game.view.showAt - OPEN_AFTER - step * PER_HAND >= WINNER_AFTER } }
+    val winner = res.winners.getOrNull(step) ?: return
     for (seat in 0..2) {
-        val hand = table.laid(seat)?.hands?.getOrNull(step) ?: continue
+        val hand = res.hands.getOrNull(seat)?.getOrNull(step) ?: continue
         val (cx, cy) = SHOWN[seat]
-        key(table.round, step, seat) {
+        key(view.round, step, seat) {
             var seen by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { seen = true }
             val grow by animateFloatAsState(if (!seen) .3f else if (judged && seat == winner) 1.08f else 1f, tween(300))
@@ -323,15 +380,14 @@ private fun Reveal(game: Game, s: Strings, names: List<String>, step: Int) {
 }
 
 @Composable
-private fun Summary(game: Game, s: Strings, names: List<String>) {
-    game.version
-    val table = game.table
-    val res = table.result ?: return
+private fun Summary(game: Play, s: Strings, names: List<String>) {
+    val view = game.view
+    val res = view.result ?: return
     val headline = when (res.kind) {
         SoloTable.Kind.HAMMER -> s.hammer
         SoloTable.Kind.FOUR -> s.four
         SoloTable.Kind.MINUS -> s.minusBy(names[res.seat], -res.points[res.seat])
-        SoloTable.Kind.SHOW -> s.round(table.log.size)
+        SoloTable.Kind.SHOW -> s.round(view.log.size)
     }
     Box(Modifier.offset(22.dp, 170.dp).width(368.dp).zIndex(50f)) {
         Column(
@@ -340,43 +396,42 @@ private fun Summary(game: Game, s: Strings, names: List<String>) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (res.over) {
-                val best = table.total.max()
-                val top = (0..2).filter { table.total[it] == best }
+                val best = view.total.max()
+                val top = (0..2).filter { view.total[it] == best }
                 Label(if (top == listOf(0)) s.youWin else s.wins(top.joinToString(" · ") { names[it] }), size = 26, color = Ink.champ, weight = FontWeight.Black)
             }
             Label(headline, size = if (res.over) 15 else 19, color = Ink.champ, weight = FontWeight.ExtraBold)
             if (res.kind == SoloTable.Kind.FOUR) {
-                val cards = Rules.fours(table.deal!!.all[res.seat])
+                val cards = res.four
                 Label(names[res.seat], size = 15)
                 cards.chunked(4).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { row.forEach { CardFace(it, 54f) } }
                 }
             }
-            val place = Rules.place(table.total)
-            (0..2).sortedByDescending { table.total[it] }.forEach { seat ->
+            val place = Rules.place(view.total)
+            (0..2).sortedByDescending { view.total[it] }.forEach { seat ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (seat == 0) Ink.panel else Ink.deep).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     val line = @Composable {
                         Label(s.num(place[seat] + 1), Modifier.width(26.dp), color = Ink.soft)
                         Label(names[seat], Modifier.width(150.dp), weight = FontWeight.ExtraBold)
                         val p = res.points[seat]
                         Label(if (p > 0) "+" + s.num(p) else s.num(p), Modifier.width(60.dp), color = if (p < 0) Ink.coral else Ink.mint)
-                        Label(s.num(table.total[seat]), Modifier.width(70.dp), size = 22, color = Ink.champ, weight = FontWeight.Black)
+                        Label(s.num(view.total[seat]), Modifier.width(70.dp), size = 22, color = Ink.champ, weight = FontWeight.Black)
                     }
                     line()
                 }
             }
-            Pill(if (res.over) s.fresh else s.next, Modifier.fillMaxWidth().height(56.dp).testTag("next"), fill = Ink.champ, ink = Ink.night, size = 18) { game.next() }
+            Pill(if (view.waitingNext) s.waitingOthers else if (res.over) s.fresh else s.next, Modifier.fillMaxWidth().height(56.dp).testTag("next"), fill = Ink.champ, ink = Ink.night, size = 18, enabled = !view.waitingNext && !view.watching) { game.next() }
         }
     }
 }
 
 @Composable
-private fun ScoreSheet(game: Game, s: Strings, names: List<String>, close: () -> Unit) {
-    game.version
-    val table = game.table
+private fun ScoreSheet(game: Play, s: Strings, names: List<String>, close: () -> Unit) {
+    val view = game.view
     Box(Modifier.fillMaxSize().zIndex(80f).background(Color(0xF204161C)).clickable { }.padding(18.dp)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Label(s.scores + " · " + s.goal + " " + s.num(table.goal), Modifier.fillMaxWidth(), size = 20, weight = FontWeight.Black)
+            Label(s.scores + " · " + s.goal + " " + s.num(view.goal), Modifier.fillMaxWidth(), size = 20, weight = FontWeight.Black)
             val row = @Composable { head: String, cells: List<String>, strong: Boolean ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (strong) Ink.panel else Ink.deep).padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Label(head, Modifier.width(82.dp), size = 13, color = Ink.soft)
@@ -385,9 +440,9 @@ private fun ScoreSheet(game: Game, s: Strings, names: List<String>, close: () ->
             }
             row("", names, false)
             Column(Modifier.fillMaxWidth().height(560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                table.log.forEachIndexed { i, r -> row(s.round(i + 1), r.points.map(s::num), false) }
+                view.log.forEachIndexed { i, points -> row(s.round(i + 1), points.map(s::num), false) }
             }
-            row(s.total, table.total.map(s::num), true)
+            row(s.total, view.total.map(s::num), true)
         }
         Pill(s.close, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(56.dp), fill = Ink.champ, ink = Ink.night) { close() }
     }

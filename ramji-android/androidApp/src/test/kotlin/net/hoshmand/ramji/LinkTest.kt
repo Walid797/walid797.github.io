@@ -1,0 +1,33 @@
+package net.hoshmand.ramji
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w412dp-h892dp-xhdpi")
+class LinkTest {
+    @get:Rule
+    val app = createEmptyComposeRule()
+
+    @Test
+    fun `an invite link opens the friends screen with the table filled in`() {
+        val link = "https://ramji.hoshmand.net/t/abcdefghjk"
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link), ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+        ActivityScenario.launch<MainActivity>(intent).use {
+            app.waitForIdle()
+            assertTrue(app.onAllNodesWithTag("join").fetchSemanticsNodes().isNotEmpty())
+            assertTrue(app.onAllNodesWithText(link).fetchSemanticsNodes().isNotEmpty())
+        }
+    }
+}

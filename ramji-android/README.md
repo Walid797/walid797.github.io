@@ -16,7 +16,7 @@ Kotlin Multiplatform with Compose Multiplatform: logic and screens are shared, s
 
 1. **Rules and offline table** (`engine/`, done): a pure Kotlin port of the card rules in `ramji-online/public/engine.js`, and the flow of a game against two computers.
 2. Game table screen and play against the computer (done, `1.0.0-beta1`).
-3. Native Google sign-in and online tables.
+3. Native Google sign-in and online tables. Online guest play is done (`1.0.0-beta2`): new table, join by code or invite link, computer chairs, emoji and messages, return after closing. Google sign-in is not done yet.
 4. Friends, profile, levels, designs, coins and arenas, missions.
 5. Voice, play without internet with friends, notifications.
 6. Store listing and release.
@@ -37,11 +37,19 @@ Needs JDK 17+, and the Android SDK (platform 37.1) in `ANDROID_HOME`.
 ```
 ./gradlew :engine:jvmTest              # rules, table, saving
 ./gradlew :shared:desktopTest          # plays whole games on screen; pictures in shared/build/shots
+# online play is tested only when a local game server runs:
+#   PORT=3100 node ramji-online/server.js, then RAMJI_SERVER=http://localhost:3100
 ./gradlew :androidApp:testDebugUnitTest  # opens the app in a simulated Android
 RAMJI_KEY=/path/key.properties ./gradlew :androidApp:assembleRelease
 ```
 
 The signing key and its passwords are never committed.
+
+## Online play
+
+`shared/…/Online.kt` talks to the same JSON interface as the website (`/g/create`, `/g/join`, `/g/s`, `/g/act`); the server is the referee. A change to `view()` in `engine.js` or to those routes can break installed apps, so keep them backward compatible.
+
+Not in the app yet: accounts, voice, table leader tools, watching, coin tables, arenas, custom chairs and tables.
 
 ## Rules not ported
 

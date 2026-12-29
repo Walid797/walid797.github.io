@@ -42,7 +42,7 @@ class LaunchTest {
         shot("android-home")
         app.onNodeWithTag("play").performClick()
         app.mainClock.advanceTimeBy(500)
-        assertTrue("table", has("scores"))
+        assertTrue("table", has("home"))
         Thread.sleep(2_500) // کارت‌ها با ساعت واقعی پخش می‌شوند
         app.mainClock.advanceTimeBy(1_000)
         assertTrue("cards dealt", has("minus") && has("ready") && has("tray0"))

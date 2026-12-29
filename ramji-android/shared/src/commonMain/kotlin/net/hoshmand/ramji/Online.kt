@@ -1,0 +1,365 @@
+package net.hoshmand.ramji
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import net.hoshmand.ramji.engine.SoloTable
+
+class Reply(val status: Int, val body: String)
+
+/** هر سکو پیاده‌سازی خود را می‌دهد. در قطعی انترنت خطا می‌اندازد. */
+interface Http {
+    suspend fun send(method: String, path: String, headers: Map<String, String>, body: String?): Reply
+}
+
+/** نشانی میزی که سر آن نشسته‌اید. */
+data class Seat(val code: String, val token: String)
+
+/** شکلک یا پیامی که چند ثانیه کنار عکس کسی دیده می‌شود. */
+data class Bubble(val id: Int, val from: Int, val to: Int, val text: String, val quick: Int, val face: Boolean, val until: Long)
+
+/* خواندن امن JSON */
+private fun JsonElement?.obj() = this as? JsonObject
+private fun JsonElement?.arr(): List<JsonElement> = this as? JsonArray ?: emptyList()
+private fun JsonElement?.text() = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+private fun JsonElement?.long() = text()?.toDoubleOrNull()?.toLong()
+private fun JsonElement?.int() = long()?.toInt()
+private fun JsonElement?.flag() = text().let { it == "true" || (it?.toDoubleOrNull() ?: 0.0) != 0.0 }
+private fun JsonElement?.ints() = arr().mapNotNull { it.int() }
+
+private fun parse(body: String) = runCatching { Json.parseToJsonElement(body) }.getOrNull().obj()
+
+/** درخواست‌هایی که پیش از داشتن جا فرستاده می‌شود: ساختن میز و آمدن سر میز. */
+object Lobby {
+    sealed interface Answer {
+        data class Sat(val seat: Seat) : Answer
+        /** کد خطای سرور، یا net برای قطعی. */
+        data class Refused(val why: String) : Answer
+    }
+
+    suspend fun create(http: Http, name: String, look: Int, goal: Int) = ask(http, "/g/create", buildJsonObject {
+        put("name", name); put("look", look); put("goal", goal)
+    })
+
+    suspend fun join(http: Http, name: String, look: Int, code: String) = ask(http, "/g/join", buildJsonObject {
+        put("name", name); put("look", look); put("c", code)
+    })
+
+    private suspend fun ask(http: Http, path: String, body: JsonObject): Answer = try {
+        val r = http.send("POST", path, mapOf("content-type" to "application/json"), body.toString())
+        val v = parse(r.body)
+        val code = v?.get("c").text()
+        val token = v?.get("t").text()
+        if (r.status == 200 && code != null && token != null) Answer.Sat(Seat(code, token))
+        else Answer.Refused(v?.get("e").text() ?: "net")
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Answer.Refused("net")
+    }
+
+    private val CODE = Regex("^[a-z2-9]{10}$")
+
+    /** کد میز را از لینک دعوت یا خود کد بیرون می‌آورد. */
+    fun codeFrom(text: String): String? {
+        val t = text.trim().substringBefore('?').substringBefore('#').trimEnd('/').substringAfterLast('/').lowercase()
+        return t.takeIf { CODE.matches(it) }
+    }
+}
+
+/**
+ * بازی روی سرور ramji.hoshmand.net، همان میزی که سایت هم سرش می‌نشیند.
+ * سرور داور است؛ برنامه فقط حال میز را می‌پرسد و کارهای شما را می‌فرستد.
+ */
+class Online(
+    val seat: Seat,
+    private val http: Http,
+    private val scope: CoroutineScope,
+    store: Store,
+    clock: () -> Long,
+) : Play(store, clock) {
+    /** پیوند قطع است و دوباره کوشش می‌شود. */
+    var offline by mutableStateOf(false)
+        private set
+    /** میز برای شما تمام شده: gone، out، kicked، seat و مانند این‌ها. */
+    var ended by mutableStateOf<String?>(null)
+        private set
+    /** خطای آخرین کار، برای نشان دادن کوتاه. */
+    var problem by mutableStateOf<String?>(null)
+    var sending by mutableStateOf(false)
+        private set
+    val bubbles = mutableStateListOf<Bubble>()
+    var hidden = false
+
+    /** جای من روی سرور؛ روی صفحه همیشه جای ۰ است. */
+    private var me = 0
+    private var key = ""
+    private var game = 0
+    private var lastEvent = 0
+    private val log = mutableListOf<List<Int>>()
+    private var offset = 0L
+    private var bestTrip = Long.MAX_VALUE
+    private var fails = 0
+    private var autoSent = 0
+    private val lock = Mutex()
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+
+    private fun local(seat: Int) = (seat - me + 3) % 3
+    private fun server(shown: Int) = (shown + me) % 3
+    private fun <T> turned(list: List<T>): List<T> = if (list.size == 3) List(3) { list[server(it)] } else list
+    private val auth get() = mapOf("authorization" to "Bearer ${seat.token}")
+
+    /** حلقه پرسیدن حال میز؛ تا وقتی صفحه میز باز است کار می‌کند. */
+    suspend fun run() {
+        while (ended == null) {
+            var wait = 1000L
+            try {
+                lock.withLock {
+                    val asked = clock()
+                    val r = http.send("GET", "/g/s?c=${seat.code}&k=$key&g=$game&n=${log.size}&m=$lastEvent", auth, null)
+                    wait = receive(r, asked) ?: wait
+                }
+                fails = 0
+                offline = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                fails++
+                if (fails > 1) offline = true
+                wait = (600L shl fails.coerceAtMost(4)).coerceAtMost(8000)
+            }
+            if (hidden) wait = wait.coerceAtLeast(5000)
+            withTimeoutOrNull(wait) { wake.receive() }
+        }
+    }
+
+    /** پاسخ سرور؛ برمی‌گرداند چند میلی‌ثانیه دیگر دوباره بپرسیم. */
+    private fun receive(r: Reply, asked: Long): Long? {
+        val v = parse(r.body)
+        if (r.status == 403 || r.status == 404) {
+            end(v?.get("e").text() ?: "gone")
+            return null
+        }
+        if (r.status != 200 || v == null) error("status ${r.status}")
+        val got = clock()
+        val serverNow = v["now"].long() ?: return null
+        // ساعت سرور و گوشی: از پاسخی که کم‌ترین تأخیر را داشته
+        val trip = got - asked
+        if (trip <= bestTrip + bestTrip / 2 || bestTrip == Long.MAX_VALUE) {
+            bestTrip = minOf(bestTrip, trip)
+            offset = serverNow - (asked + got) / 2
+        }
+        if (!v["same"].flag() && v["phase"] != null) {
+            key = v["k"].text() ?: ""
+            apply(v)
+        }
+        val due = v["d"].long()
+        val base = v["w"].long()?.coerceIn(400, 2000) ?: 1000
+        return if (due != null && due < base) due.coerceAtLeast(150) else base
+    }
+
+    private fun apply(v: JsonObject) {
+        me = v["you"].int()?.coerceIn(0, 2) ?: me
+        val g = v["g"].int() ?: game
+        if (g != game) {
+            game = g
+            log.clear()
+        }
+        v["log"].obj()?.let { l ->
+            val from = l["n"].int() ?: 0
+            while (log.size > from) log.removeAt(log.lastIndex)
+            // آنچه سرور از جای n به بعد فرستاده
+            if (log.size == from) l["l"].arr().forEach { log.add(it.obj()?.get("s").ints()) }
+        }
+        fun time(e: JsonElement?) = e.long()?.takeIf { it > 0 }?.let { it - offset } ?: 0L
+        val seats = v["seats"].arr().map { e ->
+            e.obj()?.let {
+                Person(it["name"].text().orEmpty(), it["bot"].int() ?: 0, it["look"].int() ?: 0, it["on"].flag())
+            }
+        }
+        val r = v["r"].obj()
+        val stage = when (v["phase"].text()) {
+            "build" -> Stage.BUILD
+            "rest" -> Stage.REST
+            else -> Stage.LOBBY
+        }
+        var cards = emptyList<Int>()
+        var counts = listOf(17, 17, 17)
+        var mine: List<List<Int>>? = null
+        var ready = listOf(-1, -1, -1)
+        var result: Outcome? = null
+        if (r != null) {
+            val owner = r["owner"].int() ?: -1
+            val field = r["field"].int()
+            cards = r["got"].ints().let { if (owner == me && field != null) it + field else it }
+            counts = turned(List(3) { if (it == owner) 18 else 17 })
+            ready = turned(v["ready"].arr().map { it.int() ?: -1 }.let { if (it.size == 3) it else listOf(-1, -1, -1) })
+            mine = v["mine"].obj()?.get("h")?.arr()?.map { it.ints() }
+            if (stage == Stage.REST) result = outcome(v["res"].obj(), r["four"].obj())
+        }
+        val round = v["rid"].int()?.let { g * 100_000 + it } ?: 0
+        val next = TableView(
+            stage = stage,
+            round = if (stage == Stage.LOBBY) 0 else round,
+            goal = v["goal"].int() ?: 100,
+            seats = turned(if (seats.size == 3) seats else List(3) { null }),
+            total = turned(v["tot"].ints()),
+            log = log.map { turned(it) },
+            cards = cards,
+            counts = counts,
+            mine = mine,
+            ready = ready,
+            locked = (v["lock"].int() ?: -1) >= 0,
+            minusCost = net.hoshmand.ramji.engine.Rules.minusPoints(v["negs"].ints().getOrElse(me) { 0 }),
+            buildEnd = time(r?.get("buildEnd")),
+            roundAt = time(r?.get("at")),
+            showAt = time(v["showAt"]),
+            startAt = time(v["startAt"]),
+            result = result,
+            watching = v["me"].int() != null,
+            waitingNext = stage == Stage.REST && v["next"].arr().getOrNull(me).flag(),
+        )
+        val fresh = next.round != view.round
+        show(next)
+        if (fresh && next.stage == Stage.BUILD) restore(parseTrays(store.get("online.trays.${seat.code}.${next.round}")))
+        events(v)
+    }
+
+    private fun outcome(res: JsonObject?, four: JsonObject?): Outcome? {
+        if (res == null) return null
+        val kind = when (res["k"].text()) {
+            "show" -> SoloTable.Kind.SHOW
+            "hammer" -> SoloTable.Kind.HAMMER
+            "minus" -> SoloTable.Kind.MINUS
+            "four" -> SoloTable.Kind.FOUR
+            else -> return null
+        }
+        val p = res["p"].int() ?: -1
+        val hands = res["h"].arr().map { seat -> seat.arr().map { it.ints() } }
+        return Outcome(
+            kind = kind,
+            seat = if (p >= 0) local(p) else -1,
+            points = turned(res["s"].ints()),
+            winners = res["w"].ints().map(::local),
+            over = res["over"].flag(),
+            hands = if (hands.size == 3) turned(hands) else emptyList(),
+            four = four?.get("c").ints(),
+        )
+    }
+
+    private fun events(v: JsonObject) {
+        val time = clock()
+        for (e in v["ev"].arr().mapNotNull { it.obj() }) {
+            val id = e["i"].int() ?: continue
+            if (id <= lastEvent) continue
+            val kind = e["k"].text()
+            val from = e["f"].int() ?: continue
+            val age = time + offset - (e["at"].long() ?: 0)
+            if ((kind == "e" || kind == "m") && age < 8000 && from in 0..2) {
+                val to = e["to"].int() ?: -1
+                bubbles.removeAll { it.from == local(from) }
+                bubbles.add(Bubble(id, local(from), if (to in 0..2) local(to) else -1, e["x"].text().orEmpty(), e["q"].int() ?: -1, kind == "e", time + 4500))
+            }
+        }
+        lastEvent = v["evn"].int() ?: lastEvent
+    }
+
+    private fun end(why: String) {
+        ended = why
+        wake.trySend(Unit)
+    }
+
+    override fun tick() {
+        now = clock()
+        bubbles.removeAll { it.until < now }
+        // مهلت تمام شد: آنچه درست چیده‌اید فرستاده می‌شود (یک بار در هر دور)
+        if (building && view.buildEnd > 0 && now >= view.buildEnd && autoSent != view.round) {
+            autoSent = view.round
+            send(goodHands())
+        }
+    }
+
+    override fun save() {
+        if (view.round != 0) store.put("online.trays.${seat.code}.${view.round}", traysText())
+    }
+
+    private fun act(kind: String, data: JsonObject, tries: Int = 3, done: () -> Unit = {}) {
+        scope.launch {
+            val body = buildJsonObject {
+                put("c", seat.code); put("k", kind); put("d", data)
+                put("u", buildJsonObject { put("g", game); put("n", log.size); put("m", lastEvent) })
+            }.toString()
+            var failed = true
+            for (attempt in 1..tries) {
+                try {
+                    lock.withLock {
+                        val asked = clock()
+                        val r = http.send("POST", "/g/act", auth + ("content-type" to "application/json"), body)
+                        val v = parse(r.body)
+                        if (r.status == 429) problem = "slow"
+                        else {
+                            receive(r, asked)
+                            key = ""
+                            val e = v?.get("e").text()
+                            // old و done یعنی کار پیش‌تر رسیده است
+                            if (r.status == 200 && e != null && e != "old" && e != "done") problem = e
+                        }
+                    }
+                    failed = false
+                    break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (attempt < tries) delay(700L * attempt)
+                }
+            }
+            if (failed) problem = "net"
+            done()
+            wake.trySend(Unit)
+        }
+    }
+
+    private fun round() = view.round % 100_000
+
+    override fun send(hands: List<List<Int>>) = once("ready", buildJsonObject {
+        put("rid", round())
+        put("h", JsonArray(hands.map { h -> JsonArray(h.map { JsonPrimitive(it) }) }))
+    })
+
+    override fun minus() = once("minus", buildJsonObject { put("rid", round()) })
+    override fun next() = once("next", buildJsonObject { put("rid", round()) })
+
+    /** کار دور: تا پاسخ نیاید دوباره فرستاده نمی‌شود. */
+    private fun once(kind: String, data: JsonObject) {
+        if (sending) return
+        sending = true
+        act(kind, data) { sending = false }
+    }
+
+    fun addComputer(shown: Int) = act("bot", buildJsonObject { put("i", server(shown)) })
+    fun removeSeat(shown: Int) = act("unbot", buildJsonObject { put("i", server(shown)) })
+    /** کسی که قطع شده: کامپیوتر به جایش بازی می‌کند تا برگردد. */
+    fun substitute(shown: Int) = act("sub", buildJsonObject { put("i", server(shown)) })
+    fun face(face: String) = act("emo", buildJsonObject { put("x", face); put("to", -1) }, 1)
+    fun message(text: String, quick: Int = -1) = act("msg", buildJsonObject { put("x", text); if (quick >= 0) put("q", quick) }, 1)
+
+    /** رفتن از میز؛ جای شما را کامپیوتر می‌گیرد. */
+    fun leave() = act("leave", buildJsonObject {}, 2) { end("left") }
+}

@@ -45,12 +45,14 @@ fun HomeScreen(state: AppState, s: Strings) {
             CardFace(card, 66f, Modifier.offset((135 + i * 36).dp, (150 + if (i == 1) -8 else 0).dp).rotate((i - 1) * 11f))
         }
         Column(
-            Modifier.offset(y = 350.dp).fillMaxWidth().padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.offset(y = 318.dp).fillMaxWidth().padding(horizontal = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (state.hasSaved) Pill(s.resume, Modifier.fillMaxWidth().height(62.dp).testTag("resume"), size = 18) { state.resume() }
-            Pill(s.play, Modifier.fillMaxWidth().height(72.dp).testTag("play"), fill = Ink.champ, ink = Ink.night, size = 21) { state.newGame() }
+            if (state.table != null) Pill(s.returnTable, Modifier.fillMaxWidth().height(56.dp).testTag("return"), size = 18) { state.returnToTable() }
+            if (state.hasSaved) Pill(s.resume, Modifier.fillMaxWidth().height(56.dp).testTag("resume"), size = 18) { state.resume() }
+            Pill(s.play, Modifier.fillMaxWidth().height(68.dp).testTag("play"), fill = Ink.champ, ink = Ink.night, size = 21) { state.newGame() }
+            Pill(s.friends, Modifier.fillMaxWidth().height(62.dp).testTag("friends"), fill = Ink.panel, size = 19) { state.openFriends() }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Label(s.goal, color = Ink.soft)
                 for (g in listOf(50, 100)) Choice(s.num(g), state.goal == g) { state.playTo(g) }
@@ -61,7 +63,7 @@ fun HomeScreen(state: AppState, s: Strings) {
             }
             Pill(s.how, Modifier.fillMaxWidth().height(52.dp).testTag("how")) { rules = true }
         }
-        Label(s.beta + " " + s.num(1), Modifier.fillMaxWidth().offset(y = 764.dp), size = 13, color = Ink.soft)
+        Label(s.beta + " " + s.num(2), Modifier.fillMaxWidth().offset(y = 764.dp), size = 13, color = Ink.soft)
         if (rules) Box(Modifier.fillMaxSize().background(Ink.night).clickable { }.padding(20.dp)) {
             Column(
                 Modifier.fillMaxWidth().height(690.dp).verticalScroll(rememberScrollState()),
@@ -72,7 +74,8 @@ fun HomeScreen(state: AppState, s: Strings) {
             }
             Pill(s.close, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(56.dp), fill = Ink.champ, ink = Ink.night) { rules = false }
         }
-        state.platform.backHandler(rules) { rules = false }
+        if (state.friends) FriendsPanel(state, s)
+        state.platform.backHandler(rules || state.friends) { if (rules) rules = false else state.closeFriends() }
     }
 }
 
