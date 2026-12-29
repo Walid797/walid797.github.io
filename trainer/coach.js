@@ -85,5 +85,17 @@ function solve(cards,samples,opt={}){
   const fin=top.map(c=>evaluate(c.l.map(t=>t.h),samples,dealer)).sort((a,b)=>b.net-a.net);
   return {best:fin[0],others:fin.slice(1,4),full:S.full};
 }
-return {triples,sampler,table,search,evaluate,solve};
+/* روشی که انسان سر میز اجرا می‌کند: اول بیشترین تعداد دست، بعد قوی‌ترین دست چهارم، بعد پنجم، سوم، دوم، اول */
+function method(cards){
+  const T=triples(cards); let best=[],key=null,nodes=0;
+  (function go(start,mask,l){
+    const at=i=>l[i]?l[i].p:0, k=[l.length,at(3),at(4),at(2),at(1),at(0)];
+    let d=0; if(key)for(let i=0;i<6&&!d;i++)d=k[i]-key[i];
+    if(!key||d>0){key=k;best=l.map(t=>t.h)}
+    if(l.length===5)return;
+    for(let i=start;i<T.length&&nodes<200000;i++){if(T[i].m&mask)continue;nodes++;l.push(T[i]);go(i+1,mask|T[i].m,l);l.pop()}
+  })(0,0,[]);
+  return best;
+}
+return {triples,sampler,table,search,evaluate,solve,method};
 });
