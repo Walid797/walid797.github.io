@@ -131,3 +131,11 @@ All recordings are CC0 (public domain), from freesound.org through the FSD50K co
 - `fours` in `engine.js` finds the cards and `fourOf` finds the player. If two players have one in the same deal (about 3 in 10,000 deals), four 4s come first, then the player who was dealt to first.
 - About 2.8% of deals have four 4s and 0.8% have the new kind.
 - Tests: `node test/four.js`, `node test/four-page.js fa|en 0|1|2`.
+
+## 2.9.4: games against the computer in the admin panel
+
+- A game against the computer still runs fully on the phone. After each round the phone keeps a short result (`ramji-pcq`: date, rounds, goal, scores) and sends it to `/g/pc` when it is online. One game is one row (`pcg`), updated round by round.
+- A signed-in player's games are linked to the account. Guests are stored without a name, phone number or device identifier. Rows are deleted after 180 days, with the account, or beyond 50,000.
+- The admin panel has two tabs: "Online" and "Computer games" (totals and the latest games); each account card shows its games against the computer.
+- The results are reported by the phone, so they are statistics only: they give no points or coins.
+- Test: `node test/computer-report.js fa|en`.

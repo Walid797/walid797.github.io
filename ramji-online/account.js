@@ -38,7 +38,9 @@ CREATE TABLE IF NOT EXISTS refs(uid TEXT PRIMARY KEY,by TEXT NOT NULL,at INTEGER
 CREATE INDEX IF NOT EXISTS refs_by ON refs(by);
 CREATE TABLE IF NOT EXISTS gave(h TEXT PRIMARY KEY,at INTEGER NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS games(id INTEGER PRIMARY KEY AUTOINCREMENT,at INTEGER NOT NULL,data TEXT NOT NULL) STRICT;
-CREATE TABLE IF NOT EXISTS hist(uid TEXT NOT NULL,gid INTEGER NOT NULL,PRIMARY KEY(uid,gid)) STRICT;`);
+CREATE TABLE IF NOT EXISTS hist(uid TEXT NOT NULL,gid INTEGER NOT NULL,PRIMARY KEY(uid,gid)) STRICT;
+CREATE TABLE IF NOT EXISTS pcg(k TEXT PRIMARY KEY,uid TEXT NOT NULL,at INTEGER NOT NULL,goal INTEGER NOT NULL,n INTEGER NOT NULL,t0 INTEGER NOT NULL,t1 INTEGER NOT NULL,t2 INTEGER NOT NULL,hm INTEGER NOT NULL,fo INTEGER NOT NULL,done INTEGER NOT NULL) STRICT;
+CREATE INDEX IF NOT EXISTS pcg_at ON pcg(at); CREATE INDEX IF NOT EXISTS pcg_uid ON pcg(uid);`);
 const st=new Map(), sql=s=>{let x=st.get(s);if(!x)st.set(s,x=db.prepare(s));return x}, one=(s,...a)=>sql(s).get(...a), all=(s,...a)=>sql(s).all(...a), run=(s,...a)=>sql(s).run(...a);
 const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const x=fn();db.exec('COMMIT');return x}catch(e){try{db.exec('ROLLBACK')}catch(_){}throw e}};
 /* شماره ۸ رقمی هر حساب، برای پیدا کردن دوستان */
@@ -267,7 +269,27 @@ const SAY={en:{inv:n=>[`${n} invites you to a game`,'Tap to sit at the table. Th
 const tell=(id,k,u,c)=>push.send(id,l=>{const [t,b]=SAY[l][k](R.cleanName(u.name));return {t,b,l,u:c?'/t/'+c:'/',g:k+u.id}},k==='inv'?600:86400);
 /* پنل صاحب بازی: آمار، میزهای فعال و فهرست حساب‌ها. کد میز و کارت‌های دست فرستاده نمی‌شود */
 const PAGE=30, LIVE='(u.at>? OR u.room>?)';
+/* بازی با کامپیوتر: گوشی پس از هر دور می‌فرستد. برای مهمان نه نام نگه داشته می‌شود و نه نشانی گوشی. تا ۱۸۰ روز */
+const PCKEEP=180*86400e3, PCMAX=50000, int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
+function pcSave(rq,d){
+  const u=user(rq), now=Date.now(), l=Array.isArray(d.l)?d.l.slice(0,30):[];
+  tx(()=>{for(const x of l){
+    if(!x||typeof x.k!=='string'||!/^[0-9a-f]{24}\.\d{1,5}$/.test(x.k)||!int(x.at,now-PCKEEP,now+86400e3)||(x.g!==50&&x.g!==100)||!int(x.n,1,500)||!Array.isArray(x.t)||x.t.length!==3||!x.t.every(v=>int(v,-20000,20000))||!int(x.o,0,1)||!int(x.h,0,500)||!int(x.f,0,500))continue;
+    run('INSERT INTO pcg(k,uid,at,goal,n,t0,t1,t2,hm,fo,done) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(k) DO UPDATE SET at=excluded.at,n=excluded.n,t0=excluded.t0,t1=excluded.t1,t2=excluded.t2,hm=excluded.hm,fo=excluded.fo,done=excluded.done,uid=CASE WHEN pcg.uid=\'\' THEN excluded.uid ELSE pcg.uid END WHERE excluded.n>=pcg.n AND pcg.done=0',
+      x.k,u&&x.u===u.id?u.id:'',Math.min(x.at,now),x.g,x.n,...x.t,x.h,x.f,x.o);
+  }
+  run('DELETE FROM pcg WHERE at<?',now-PCKEEP); const extra=one('SELECT count(*) n FROM pcg').n-PCMAX; if(extra>0)run('DELETE FROM pcg WHERE k IN (SELECT k FROM pcg ORDER BY at LIMIT ?)',extra)});
+  return {ok:1};
+}
+const WON='done=1 AND t0>=t1 AND t0>=t2';
+function pcReport(d,now){
+  const day=R.dayOf(now)*R.DAY-162e5, wk=day-6*R.DAY, p=int(d.p,1,1e5)?d.p:0, n=(q,...a)=>one('SELECT count(*) n FROM pcg'+q,...a).n, c=n(''), done=n(' WHERE done=1');
+  const L=all('SELECT * FROM pcg ORDER BY at DESC,k LIMIT ? OFFSET ?',PAGE,p*PAGE).map(g=>{const u=g.uid?one('SELECT * FROM users WHERE id=?',g.uid):null, t=[g.t0,g.t1,g.t2];
+    return {name:u?u.name:null,pid:u?u.pid:'',look:u?u.look:0,pic:u?picOf(u):'',at:g.at,goal:g.goal,n:g.n,t,done:g.done,pl:R.place(t)[0]}});
+  return {tab:'pc',now,p,c,pp:PAGE,L,s:{g1:n(' WHERE at>=?',day),g7:n(' WHERE at>=?',wk),all:c,r1:one('SELECT coalesce(sum(n),0) n FROM pcg WHERE at>=?',day).n,p7:one('SELECT count(DISTINCT uid) n FROM pcg WHERE at>=? AND uid<>\'\'',wk).n,u7:n(' WHERE at>=? AND uid=\'\'',wk),f7:n(' WHERE at>=? AND done=1',wk),win:done?Math.round(n(' WHERE '+WON)*100/done):0}};
+}
 function panel(d,now){
+  if(d.tab==='pc')return pcReport(d,now);
   const n=(q,...a)=>one('SELECT count(*) n FROM '+q,...a).n, day=R.dayOf(now)*R.DAY-162e5, wk=day-6*R.DAY, on=[now-50000,now-45000];
   const T=[]; let guests=0; for(const {code} of all('SELECT DISTINCT code FROM seen WHERE at>?',now-45000)){
     const r=room(code); if(!r)continue; const here=new Set(all('SELECT seat FROM seen WHERE code=? AND at>?',code,now-45000).map(x=>x.seat)), P=r.seats.map((s,i)=>s&&{n:s.bot?'':s.name,b:s.bot||0,g:!s.bot&&!s.uid?1:0,on:s.bot||here.has(i)?1:0,t:r.tot[i]}), W=(r.sp||[]).filter(s=>here.has(s.n));
@@ -277,7 +299,7 @@ function panel(d,now){
   if(q){w.push("(u.name LIKE ? ESCAPE '\\' OR u.pid=? OR EXISTS(SELECT 1 FROM idents i WHERE i.uid=u.id AND i.em LIKE ? ESCAPE '\\'))");a.push(like,pid,like)}
   const W=w.length?' WHERE '+w.join(' AND '):'', c=n('users u'+W,...a);
   const L=all(`SELECT u.* FROM users u${W} ORDER BY ${LIVE} DESC,max(u.at,u.room) DESC,u.id LIMIT ${PAGE} OFFSET ?`,...a,...on,p*PAGE).map(u=>{const I=all('SELECT prov,em FROM idents WHERE uid=? ORDER BY prov DESC',u.id);
-    return {pid:u.pid,name:u.name,look:u.look,pic:picOf(u),em:(I.find(x=>x.em)||{}).em||'',nets:I.map(x=>x.prov),on:u.room>now-45000?2:u.at>now-50000?1:0,at:Math.max(u.at,u.room),made:u.made,lv:R.level(u.pts),pts:u.pts,gm:u.gm,wn:u.wn,ban:u.ban>now?1:0}});
+    return {pid:u.pid,name:u.name,look:u.look,pic:picOf(u),em:(I.find(x=>x.em)||{}).em||'',nets:I.map(x=>x.prov),on:u.room>now-45000?2:u.at>now-50000?1:0,at:Math.max(u.at,u.room),made:u.made,lv:R.level(u.pts),pts:u.pts,gm:u.gm,wn:u.wn,ban:u.ban>now?1:0,pc:one('SELECT count(*) g,coalesce(sum('+WON+'),0) w FROM pcg WHERE uid=?',u.id)}});
   /* در ۷ روز، دست‌کم ۵ بار و ۲٬۰۰۰ سکه از یک نفر */
   const who1=id=>{const u=one('SELECT name,pid FROM users WHERE id=?',id);return u?{n:u.name,p:u.pid}:null}, X=all('SELECT w,l,count(*) c,sum(n) n FROM wins WHERE at>? GROUP BY w,l HAVING count(*)>=5 AND sum(n)>=2000 ORDER BY sum(n) DESC LIMIT 20',now-7*R.DAY).map(x=>({w:who1(x.w),l:who1(x.l),c:x.c,n:x.n})).filter(x=>x.w&&x.l);
   return {now,q,f,p,c,pp:PAGE,L,T,X,s:{all:n('users'),on:n('users u WHERE '+LIVE,...on),play:n('users WHERE room>?',now-45000)+guests,guests,tabs:T.length,new1:n('users WHERE made>=?',day),new7:n('users WHERE made>=?',wk),act1:n('users WHERE max(at,room)>=?',day),act7:n('users WHERE max(at,room)>=?',wk),gm1:n('games WHERE at>=?',day),gm7:n('games WHERE at>=?',wk)}};
@@ -285,7 +307,7 @@ function panel(d,now){
 function erase(id){
   tx(()=>{const G=one('SELECT gift FROM users WHERE id=?',id);if(G&&G.gift)for(const i of all('SELECT prov,sub FROM idents WHERE uid=?',id))run('INSERT OR REPLACE INTO gave VALUES(?,?)',mark(i.prov,i.sub),Date.now()); run('DELETE FROM gave WHERE at<?',Date.now()-90*R.DAY);
   run('DELETE FROM wins WHERE w=? OR l=?',id,id);run('DELETE FROM refs WHERE uid=? OR by=?',id,id);run('DELETE FROM bets WHERE uid=?',id);
-  for(const s of ['DELETE FROM idents WHERE uid=?','DELETE FROM sess WHERE uid=?','DELETE FROM pics WHERE uid=?','DELETE FROM own WHERE uid=?','DELETE FROM tally WHERE uid=?','DELETE FROM ledger WHERE uid=?','DELETE FROM push WHERE uid=?','DELETE FROM hist WHERE uid=?','DELETE FROM report WHERE t=?','DELETE FROM report WHERE f=?','DELETE FROM users WHERE id=?'])run(s,id);
+  for(const s of ['DELETE FROM idents WHERE uid=?','DELETE FROM sess WHERE uid=?','DELETE FROM pics WHERE uid=?','DELETE FROM own WHERE uid=?','DELETE FROM tally WHERE uid=?','DELETE FROM ledger WHERE uid=?','DELETE FROM push WHERE uid=?','DELETE FROM hist WHERE uid=?','DELETE FROM pcg WHERE uid=?','DELETE FROM report WHERE t=?','DELETE FROM report WHERE f=?','DELETE FROM users WHERE id=?'])run(s,id);
   run('DELETE FROM friends WHERE a=? OR b=?',id,id);run('DELETE FROM freq WHERE f=? OR t=?',id,id);run('DELETE FROM inv WHERE f=? OR t=?',id,id);run('DELETE FROM block WHERE a=? OR b=?',id,id)});
 }
 function act(rq,s,d){
@@ -335,5 +357,5 @@ function fbDelete(rq,s,raw){
   json(rq,s,200,{url:BASE+'/privacy#deleted',confirmation_code:rnd(9)});
 }
 function pic(rq,s,id){const p=/^[\w-]{22}$/.test(id)&&one('SELECT type,data FROM pics WHERE id=?',id);if(!p){s.writeHead(404,HEAD);return s.end()}s.writeHead(200,{...HEAD,'Content-Type':p.type,'Content-Length':p.data.length,'Cache-Control':'private, max-age=31536000, immutable'});s.end(rq.method==='HEAD'?undefined:Buffer.from(p.data))}
-return {flow,coins,bets,stake,cut,waiting:t=>all('SELECT DISTINCT code FROM bets WHERE at<?',t).map(x=>x.code),orphans:()=>tx(()=>{const now=Date.now();for(const b of all('SELECT uid,code FROM bets WHERE code NOT IN (SELECT code FROM rooms)'))refund(b.uid,b.code,now)}),face1,shut,user,picOf,seat,start,back,info,act,fbDelete,pic,mayWatch,tableOf,atTable:(id,c)=>{const now=Date.now();run('UPDATE users SET at=?,room=?,tabl=? WHERE id=?',now,now,c,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
+return {flow,coins,bets,stake,cut,waiting:t=>all('SELECT DISTINCT code FROM bets WHERE at<?',t).map(x=>x.code),orphans:()=>tx(()=>{const now=Date.now();for(const b of all('SELECT uid,code FROM bets WHERE code NOT IN (SELECT code FROM rooms)'))refund(b.uid,b.code,now)}),face1,shut,user,picOf,seat,start,back,info,act,fbDelete,pcSave,pic,mayWatch,tableOf,atTable:(id,c)=>{const now=Date.now();run('UPDATE users SET at=?,room=?,tabl=? WHERE id=?',now,now,c,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
 };

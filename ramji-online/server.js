@@ -146,6 +146,7 @@ async function post(rq,s,p){
   if(p==='/g/auth/facebook/delete')return A.fbDelete(rq,s,await text(rq,8000));
   if(!/^application\/json/.test(rq.headers['content-type']||''))return json(rq,s,415,{e:'type'});
   const ip=ipOf(rq), d=await body(rq,p==='/g/acc'?60000:12000); if(p==='/g/acc')return A.act(rq,s,d);
+  if(p==='/g/pc'){if(over('pc'+ip,200))return json(rq,s,429,{e:'slow'});return json(rq,s,200,A.pcSave(rq,d))}
   if(p==='/g/create'||p==='/g/join'||p==='/g/watch'||p==='/g/arena'){
     if(over('n'+ip,200))return json(rq,s,429,{e:'slow'});
     const acc=A.user(rq), name=acc?acc.name:R.cleanName(d.name); if(!name)return json(rq,s,400,{e:'name'});
