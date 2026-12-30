@@ -37,6 +37,8 @@ kotlin {
                 // گپ صوتی در آزمون: همان WebRTC، برای کمپیوتر. در اپ نیست
                 implementation("dev.onvoid.webrtc:webrtc-java:1.0.2")
                 runtimeOnly("dev.onvoid.webrtc:webrtc-java:1.0.2:linux-x86_64")
+                // خواندن و ساختن کد QR در آزمون؛ همان کتابخانه‌ای که اپ اندروید دارد
+                implementation("com.google.zxing:core:3.5.4")
             }
         }
     }

@@ -344,8 +344,58 @@ class Strings(val fa: Boolean) {
     val pcOld = s("Continue the previous game", "ادامه بازی قبلی")
     val pcNew = s("New game", "بازی جدید")
     val pcNo = s("Back", "بازگشت")
+    val and = s(" and ", " و ")
     val nearby = s("Friends, no internet", "با دوستان، بدون انترنت")
     val invitesYou = s("Invites you to a table", "شما را به میز دعوت می‌کند")
     val sitDown = s("Join", "نشستن")
     val soon = s("This part is not in the beta app yet. It works on the website.", "این بخش هنوز در نسخه آزمایشی اپ نیست. در سایت کار می‌کند.")
+
+    /* بازی بدون انترنت با دوستان؛ همان متن‌های سایت (nr… در app.js) */
+    val nrSteps = if (fa) listOf(
+        "یک گوشی هات‌سپات را روشن کند و دیگران به وای‌فای آن وصل شوند. اگر همه از قبل روی یک وای‌فای هستید، همان هم کار می‌کند.",
+        "گوشی هات‌سپات‌دار «من میزبان هستم» را بزند و دیگران «من مهمان هستم» را.",
+        "مهمان کد میزبان را بخواند، بعد میزبان کد مهمان را.",
+    ) else listOf(
+        "One phone turns on its hotspot. The others join its Wi-Fi. If you are all on the same Wi-Fi already, that works too.",
+        "The hotspot phone taps “I am the host”. The others tap “I am a guest”.",
+        "The guest scans the host’s code, then the host scans the guest’s code.",
+    )
+    val nrHost = s("I am the host", "من میزبان هستم")
+    val nrGuest = s("I am a guest", "من مهمان هستم")
+    val nrNo = s("No points or coins in this game. The cards stay private: each phone gets only its own hand.", "این بازی پوینت و سکه ندارد. کارت‌ها پنهان می‌ماند: به هر گوشی فقط دست خودش می‌رسد.")
+    fun nrGo(n: String) = s("Continue the table with $n", "ادامه میز با $n")
+    val nrGo0 = s("Continue the last table", "ادامه میز قبلی")
+    val nrH1 = s("1. Your friend scans this code", "۱. دوست شما این کد را بخواند")
+    val nrH1p = s("When your friend’s phone shows its own code, tap below.", "وقتی گوشی دوست شما کد خودش را نشان داد، دکمه پایین را بزنید.")
+    val nrScan = s("Scan the friend’s code", "خواندن کد دوست")
+    val nrH2 = s("2. Scan the friend’s code", "۲. کد دوست را بخوانید")
+    val nrG1 = s("1. Scan the host’s code", "۱. کد میزبان را بخوانید")
+    val nrG2 = s("2. Show this code to the host", "۲. این کد را به میزبان نشان دهید")
+    val nrG2p = s("Keep this page open until it connects.", "همین صفحه را باز نگه دارید تا وصل شود.")
+    val nrPrep = s("Making the code…", "کد ساخته می‌شود…")
+    val nrAim = s("Point the camera at the code. If it is blurry, try another camera.", "دوربین را برابر کد بگیرید. اگر تار است، دوربین دیگری را بزنید.")
+    val nrBack = s("Back", "پشت")
+    val nrUltra = s("Wide", "پهن")
+    val nrTele = s("Zoom", "زوم")
+    val nrFront = s("Front", "جلو")
+    val nrCamNo = s("That camera did not open.", "آن دوربین باز نشد.")
+    val nrWrong = s("This code is not for this step.", "این کد برای این قدم نیست.")
+    val nrCon = s("Connecting…", "در حال وصل شدن…")
+    val nrCamH = s("The camera did not open", "دوربین باز نشد")
+    val nrCam = s("Allow the camera for this game and try again. It only reads the code; no picture is kept.", "اجازه دوربین را به بازی بدهید و دوباره بزنید. دوربین فقط کد را می‌خواند و تصویری نگه داشته نمی‌شود.")
+    val nrAgain = s("Try again", "دوباره")
+    val nrFail = s("Did not connect", "وصل نشد")
+    val nrFailP = s("All phones must be on the same hotspot. Check that and try again.", "همه گوشی‌ها باید روی همان هات‌سپات باشند. این را ببینید و دوباره امتحان کنید.")
+    val nrOld = s("One phone has an older version. Open the game with internet once on every phone.", "یکی از گوشی‌ها نسخه قدیمی دارد. بازی را در هر گوشی یک بار با انترنت باز کنید.")
+    val nrFull = s("This table is full.", "این میز پر است.")
+    val nrOther = s("That was another table. Please join again.", "آن میز دیگری بود. لطفاً دوباره وصل شوید.")
+    fun nrIn(n: String) = s("$n is connected", "$n وصل شد")
+    val nrWait = s("Connected. The host starts the game.", "وصل شدید. میزبان بازی را آغاز می‌کند.")
+    val nrAdd = s("Connect a friend", "وصل کردن یک دوست")
+    fun nrOff(n: String) = s("$n is not connected", "$n وصل نیست")
+    fun nrOffH(n: String) = s("The host $n is not connected", "میزبان، $n، وصل نیست")
+    val nrRe = s("Connect again", "وصل دوباره")
+    val nrQuit = s("If the host leaves, the game ends for everyone.", "اگر میزبان برود، بازی برای همه تمام می‌شود.")
+    val nrEnd = s("The host closed the table.", "میزبان میز را بست.")
+    val nrWin = s("A game without internet has no points or coins.", "بازی بدون انترنت پوینت و سکه ندارد.")
 }

@@ -89,7 +89,7 @@ fun WinPage(state: AppState, game: Play, s: Strings) {
                             }
                             Txt(name(p), size = if (big) 20f else 16f, weight = W900, align = TextAlign.Center, shadow = OnTable)
                             Txt(w.score(total[p]), Modifier.testTag("final$p"), size = 14f, align = TextAlign.Center, shadow = OnTable)
-                            if (!view.solo) {
+                            if (!view.solo && !view.near) {
                                 val x = prizes.getOrNull(p)
                                 Txt(if (x != null && x.account && x.points > 0) w.plus(x.points) else w.noPoints, size = 15f, weight = W900, color = GoldText, align = TextAlign.Center, shadow = OnTable)
                             }
@@ -101,6 +101,7 @@ fun WinPage(state: AppState, game: Play, s: Strings) {
                 if (coins) Coins(view, prizes, order.sortedByDescending { prizes.getOrNull(it)?.coins ?: -1 }, total, name, w, s)
                 when {
                     view.solo -> if (signed) Card { Pair(w.computerPoints, "+${w.n(listOf(5, 2, 0)[place[0]])}") }
+                    view.near -> Card { Txt(s.nrWin, color = Ink.night) }
                     view.watching -> {}
                     !signed -> Card { Txt(w.winGuest, color = Ink.night) }
                     prizes.none { it != null } -> Card { Txt(w.winAlone, color = Ink.night) }

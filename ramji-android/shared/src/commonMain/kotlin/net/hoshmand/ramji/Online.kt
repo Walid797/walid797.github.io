@@ -44,7 +44,20 @@ data class Facts(
     val level: Int, val title: Int, val points: Int, val games: Int, val wins: Int, val hammers: Int, val chair: Int, val table: Int,
     /** چوکی‌های باز؛ خالی یعنی نشان نمی‌دهد. */
     val chairs: List<Int> = emptyList(),
-)
+) {
+    companion object {
+        /** آماری که از گوشی دیگر آمده، بررسی‌شده (cleanF در near.js). */
+        internal fun of(v: JsonObject?): Facts? = v?.let {
+            fun n(k: String, from: Int, to: Int) = it[k].whole()?.takeIf { x -> x in from..to } ?: 0
+            fun big(k: String) = n(k, 0, 1_000_000_000)
+            Facts(n("lv", 1, 6).coerceAtLeast(1), n("ti", 1, 6).coerceAtLeast(1), big("pts"), big("gm"), big("wn"), big("hm"), n("ch", 1, 12).coerceAtLeast(1), n("tb", 1, 12).coerceAtLeast(1))
+        }
+    }
+}
+
+internal fun Facts?.pack(): JsonElement = if (this == null) JsonNull else buildJsonObject {
+    put("lv", level); put("ti", title); put("pts", points); put("gm", games); put("wn", wins); put("hm", hammers); put("ch", chair); put("tb", table)
+}
 
 /* خواندن امن JSON */
 internal fun JsonElement?.obj() = this as? JsonObject
@@ -121,6 +134,8 @@ class Online(
     store: Store,
     clock: () -> Long,
     gear: VoiceGear? = null,
+    /** بازی بدون انترنت: میز در گوشی میزبان است، نه روی سرور. */
+    internal val near: NearTable? = null,
 ) : Play(store, clock) {
     /** گپ صوتی؛ null یعنی این سکو صدا ندارد. */
     val voice = gear?.let { Voice(this, it, http, clock, scope) }
@@ -168,6 +183,7 @@ class Online(
 
     /** حلقه پرسیدن حال میز؛ تا وقتی صفحه میز باز است کار می‌کند. */
     suspend fun run() = coroutineScope {
+        if (near != null) return@coroutineScope
         val talk = voice?.let { launch { it.run() } }
         while (ended == null) {
             var wait = 1000L
@@ -228,6 +244,13 @@ class Online(
         val base = v["w"].long()?.coerceIn(400, 2000) ?: 1000
         return if (due != null && due < base) due.coerceAtLeast(150) else base
     }
+
+    /* بازی بدون انترنت: حال میز از گوشی میزبان می‌آید */
+    internal fun take(v: JsonObject) = apply(v)
+    internal fun behind(ms: Long) { offset = ms }
+    internal val seen get() = Seen(game, log.size, lastEvent)
+    /** نام میزبان. */
+    internal val boss get() = view.seats.getOrNull(local(0))?.name
 
     private fun apply(v: JsonObject) {
         me = v["you"].int()?.coerceIn(0, 2) ?: me
@@ -307,6 +330,7 @@ class Online(
             kick = time(v["kick"]),
             next = turned(List(3) { v["next"].arr().getOrNull(it).flag() }),
             gone = turned(List(3) { time(v["gone"].arr().getOrNull(it)) }),
+            near = near != null,
             lead = v["lead"].int()?.takeIf { it >= 0 }?.let(::local) ?: -1,
             arena = v["ar"].int() ?: 0,
             open = v["open"].flag(),
@@ -421,6 +445,7 @@ class Online(
 
     /** یک کار سر میز. پاسخ: خالی یعنی شد؛ slow، net یا خطای سرور. */
     private suspend fun ask(kind: String, data: JsonObject, tries: Int = 2): String {
+        near?.let { table -> return table.act(kind, data).takeIf { it != "old" && it != "done" }.orEmpty() }
         val body = buildJsonObject {
             put("c", seat.code); put("k", kind); put("d", data)
             put("u", buildJsonObject { put("g", game); put("n", log.size); put("m", lastEvent) })
@@ -501,6 +526,7 @@ class Online(
 
     /** آمار بازیکن؛ null یعنی آمار ندارد (مهمان). در قطعی خطا می‌اندازد. */
     suspend fun facts(shown: Int): Facts? {
+        if (near != null) return near.facts(server(shown))
         val r = http.send("POST", "/g/card", auth + ("content-type" to "application/json"), buildJsonObject { put("c", seat.code); put("i", server(shown)) }.toString())
         if (r.status == 404) return null
         val v = parse(r.body)
@@ -510,5 +536,5 @@ class Online(
     }
 
     /** رفتن از میز؛ جای شما را کامپیوتر می‌گیرد. */
-    fun leave() = act("leave", buildJsonObject {}, 2) { end("left") }
+    fun leave() { if (near != null) near.leave() else act("leave", buildJsonObject {}, 2) { end("left") } }
 }

@@ -249,7 +249,7 @@ private fun BoxScope.CardPanel(state: AppState, game: Play, s: Strings) {
     val me = seat == 0 && !view.watching
     val name = if (me) person.name.ifEmpty { s.you } else nameAt(view, seat, s.fa)
     val live = state.live
-    var got by remember(seat, person.uid, person.bot) { mutableStateOf(if (person.bot > 0 || online != null && person.uid.isEmpty()) Got.Nothing else Got.Waiting) }
+    var got by remember(seat, person.uid, person.bot) { mutableStateOf(if (person.bot > 0 || online != null && online.near == null && person.uid.isEmpty()) Got.Nothing else Got.Waiting) }
     LaunchedEffect(seat, person.uid, person.bot) {
         if (got == Got.Waiting) got = if (online == null) {
             // با کامپیوتر: آمار حساب خودم، بی انترنت هم

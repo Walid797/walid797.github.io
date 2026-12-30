@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
     // پرسیدن اجازه باید پیش از آغاز صفحه ثبت شود
     private val voice = PhoneVoice(this)
 
+    private val near = PhoneNear(this)
     private val photos = PhonePhoto(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,6 +36,7 @@ class MainActivity : ComponentActivity() {
                 prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
             }
         }
+        val art = ArtFiles(cacheDir)
         state = AppState(
             Platform(
                 store = store,
@@ -49,7 +51,9 @@ class MainActivity : ComponentActivity() {
                 sha256 = { MessageDigest.getInstance("SHA-256").digest(it) },
                 speaker = sounds,
                 voice = voice,
-                load = ArtFiles(cacheDir)::load,
+                load = art::load,
+                saved = art::saved,
+                near = near,
                 share = { link ->
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null))
                     false
@@ -87,6 +91,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         sounds.close()
         voice.end()
+        near.end()
         super.onDestroy()
     }
 }

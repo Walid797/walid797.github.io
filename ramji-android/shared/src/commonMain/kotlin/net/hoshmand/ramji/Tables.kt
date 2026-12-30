@@ -283,15 +283,16 @@ fun LobbyPage(state: AppState, game: Online, s: Strings) {
     Before(state, game, s)
     val view = game.view
     val here = view.seats.count { it != null }
+    val near = game.near
     val address = "ramji.hoshmand.net/t/${game.seat.code}"
     Page {
         Hero(430f, 1f, state.profile?.takeIf { state.token != null }?.table ?: 1, -125f, 4f, 640f) {
             Txt(s.yourTable, Modifier.offset(y = 18.dp).fillMaxWidth(), size = 40f, weight = W900, line = 1.25f, align = TextAlign.Center, shadow = OnTable)
             LeftToRight { Box(Modifier.fillMaxSize()) { for (p in listOf(1, 0, 2)) Place(game, p, s) } }
-            if (view.bet == 0) Txt(if (here < 3) s.seated(here) else s.tableFull, Modifier.offset(y = 206.dp).fillMaxWidth().testTag("count"), size = 19f, weight = W900, color = GoldText, align = TextAlign.Center, shadow = OnTable)
+            if (view.bet == 0) Txt(if (near != null && !near.host) s.nrWait else if (here < 3) s.seated(here) else s.tableFull, Modifier.offset(y = 206.dp).fillMaxWidth().testTag("count"), size = 19f, weight = W900, color = GoldText, align = TextAlign.Center, shadow = OnTable)
         }
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (here < 3) {
+            if (near == null && here < 3) {
                 Column(
                     Modifier.fillMaxWidth().heightIn(min = 88.dp).tap { if (state.platform.share("${s.tableText} https://$address")) state.say(s.tableCopied) }.clip(RoundedCornerShape(30.dp)).background(Ink.champ).sheen().padding(horizontal = 22.dp, vertical = 12.dp).testTag("share"),
                     verticalArrangement = Arrangement.Center,
@@ -303,7 +304,8 @@ fun LobbyPage(state: AppState, game: Online, s: Strings) {
                     Txt(address, Modifier.fillMaxWidth().testTag("link"), size = 14f, color = Color(0xFFC9DADC), align = TextAlign.Center, direction = TextDirection.Ltr)
                 }
             }
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (state.near?.free == true) BigButton(s.nrAdd, Modifier.testTag("nadd"), Ink.champ, Ink.night) { state.near.fix() }
+            if (near == null) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Txt(s.stakeRules(view.goal, view.bet), Modifier.testTag("rules"), weight = W800, align = TextAlign.Center)
                 if (view.bet > 0) {
                     if (here < 3) Txt(s.seated(here), size = 14f, line = 1.7f, color = Dim)
@@ -311,8 +313,8 @@ fun LobbyPage(state: AppState, game: Online, s: Strings) {
                     else BigButton(s.accept(view.bet), Modifier.testTag("accept"), Ink.champ, Ink.night) { state.launch { if (game.acceptBet()) state.sounds.play("bet"); state.refresh() } }
                 }
             }
-            if (view.lead == 0) Switch(s.watching, s.watchingWhy, view.open, "open") { state.launch { if (game.openWatching(!view.open) == "net") state.say(s.error("net")) } }
-            val friends = if (here < 3) state.live?.online.orEmpty().filter { x -> view.seats.none { it?.uid == x.id } } else emptyList()
+            if (near == null && view.lead == 0) Switch(s.watching, s.watchingWhy, view.open, "open") { state.launch { if (game.openWatching(!view.open) == "net") state.say(s.error("net")) } }
+            val friends = if (near == null && here < 3) state.live?.online.orEmpty().filter { x -> view.seats.none { it?.uid == x.id } } else emptyList()
             if (friends.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Txt(s.callFriends, size = 16f, weight = W800)
                 for (x in friends) FriendRow(x, s.status(x.on)) {
@@ -330,17 +332,19 @@ fun LobbyPage(state: AppState, game: Online, s: Strings) {
 private fun BoxScope.Place(game: Online, p: Int, s: Strings) {
     val view = game.view
     val person = view.seats[p]
+    // در بازی بی‌انترنت تنها میزبان کامپیوتر می‌نشاند
+    val changes = game.near?.host != false
     val spot = when (p) { 1 -> Modifier.align(Alignment.TopEnd).offset((-14).dp, 92.dp); 2 -> Modifier.offset(14.dp, 92.dp); else -> Modifier.offset(130.dp, 250.dp) }
     Box(spot.width(130.dp).testTag("place$p"), contentAlignment = Alignment.TopCenter) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (person == null) {
                 Vacant()
                 Txt(s.seatEmpty, size = 15f, weight = W800, shadow = OnTable, align = TextAlign.Center)
-                if (view.bet == 0) SeatButton(s.putComputer, "bot$p") { game.addComputer(p) }
+                if (view.bet == 0 && changes) SeatButton(s.putComputer, "bot$p") { game.addComputer(p) }
             } else {
                 Portrait(person, 64f, Modifier.padding(top = 12.dp, bottom = 16.dp))
                 Txt(if (p == 0) s.youAre(person.name) else nameOf(person, p, s), size = 15f, weight = W800, shadow = OnTable, align = TextAlign.Center)
-                if (person.bot > 0 || p != 0 && !person.present) SeatButton(s.remove, "unbot$p") { game.removeSeat(p) }
+                if (changes && (person.bot > 0 || p != 0 && !person.present)) SeatButton(s.remove, "unbot$p") { game.removeSeat(p) }
                 else if (view.bet > 0) Txt(s.hasPaid(person.paid), Modifier.background(Color(0xB304161C), RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 4.dp), size = 14f, weight = W700, color = if (person.paid) Ink.mint else Pale)
             }
         }

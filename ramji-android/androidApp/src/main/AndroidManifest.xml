@@ -6,6 +6,11 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- بازی بدون انترنت: دوربین تنها کد QR گوشی دوست را می‌خواند و همان وقت پرسیده می‌شود -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- کتابخانه ورود این‌ها را می‌آورد؛ ورود گوگل به آن‌ها نیاز ندارد -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />

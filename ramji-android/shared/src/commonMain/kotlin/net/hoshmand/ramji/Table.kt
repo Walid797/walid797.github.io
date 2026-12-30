@@ -225,7 +225,7 @@ fun TableScreen(state: AppState, game: Play, s: Strings) {
                     )
                 }
             }
-            if (sheet) Sheet(game, board, w, close = { sheet = false }) { if (online != null) online.leave() else state.leave() }
+            if (sheet) Sheet(game, board, w, s, state.near, close = { sheet = false }) { if (online != null) online.leave() else state.leave() }
             if (online != null) Trouble(online, s)
         }
     }
@@ -736,7 +736,7 @@ private fun Counted(board: Board, c: Tally, w: Words) {
 
 /* ---------- جدول امتیازها ---------- */
 @Composable
-private fun Sheet(game: Play, board: Board, w: Words, close: () -> Unit, leave: () -> Unit) {
+private fun Sheet(game: Play, board: Board, w: Words, s: Strings, near: Near?, close: () -> Unit, leave: () -> Unit) {
     val view = game.view
     val live = board.current
     // تا پایان نمایش، دور تازه با امتیاز پیش از وقتش دیده نمی‌شود
@@ -802,7 +802,11 @@ private fun Sheet(game: Play, board: Board, w: Words, close: () -> Unit, leave: 
                     listOf(w.sum(view.goal)) + (0..2).map { w.signed(board.total[it] + (live?.points?.get(it) ?: 0)) },
                     Modifier.padding(top = 10.dp).background(Ink.night, RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
                 ) { t, n -> Txt(t, Modifier.testTag("sum$n"), size = if (n == 0) 14f else 21f, weight = W900, color = Ink.champ, align = TextAlign.Center) }
-                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (near?.free == true) Box(
+                    Modifier.padding(top = 12.dp).fillMaxWidth().height(50.dp).tap { close(); near.fix() }.background(Ink.night, RoundedCornerShape(25.dp)).testTag("nadd2"),
+                    contentAlignment = Alignment.Center,
+                ) { Txt(s.nrAdd, weight = W600, color = Ink.champ) }
+                Row(Modifier.padding(top = if (near?.free == true) 10.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     val round = RoundedCornerShape(25.dp)
                     Box(Modifier.weight(1f).height(50.dp).tap(onClick = close).background(Color(0x1404161C), round).testTag("close"), contentAlignment = Alignment.Center) { Txt(w.close, weight = W600, color = Ink.night) }
                     Box(
@@ -810,6 +814,7 @@ private fun Sheet(game: Play, board: Board, w: Words, close: () -> Unit, leave: 
                             if (sure || view.solo) leave() else {
                                 sure = true
                                 if (view.bet > 0 && !view.watching && view.result?.over != true && view.stage != Stage.LOBBY) board.tell(w.quitBet)
+                                if ((game as? Online)?.near?.host == true) board.tell(s.nrQuit)
                             }
                         }.border(1.dp, Color(0x66B3240E), round).padding(horizontal = 20.dp).testTag("quit"),
                         contentAlignment = Alignment.Center,

@@ -60,6 +60,10 @@ class Platform(
     val voice: VoiceGear? = null,
     /** یک فایل از سرور (عکس طرح‌ها). */
     val load: suspend (String) -> ByteArray? = { null },
+    /** همان عکس، تنها اگر پیش‌تر بارگیری شده و در گوشی مانده باشد. */
+    val saved: suspend (String) -> ByteArray? = { null },
+    /** اتصال گوشی به گوشی و دوربین برای بازی بدون انترنت؛ null یعنی این سکو هنوز ندارد. */
+    val near: NearGear? = null,
     /** ورود داخلی گوشی (فقط اندروید)؛ null یعنی مرورگر. */
     val google: NativeSignIn? = null,
     /** عکسی از گوشی، مربع ۱۹۲ پیکسلی (data:image/jpeg)؛ null یعنی هیچ برگزیده نشد. */
@@ -77,7 +81,7 @@ const val STAGE_H = 800f
 class AppState(val platform: Platform) {
     private val store = platform.store
     private val http: Http = SignedHttp(platform.http, platform.cookie) { token }
-    internal val art = Art(platform.load)
+    internal val art = Art(platform.load, platform.saved)
     val sounds = Sounds(store, platform.speaker)
     val mutes = Mutes(store)
     /** نشست حساب گوگل؛ null یعنی وارد نشده. */
@@ -142,6 +146,9 @@ class AppState(val platform: Platform) {
         private set
     internal var scope: CoroutineScope? = null
     private var hiddenAt = 0L
+    /** بازی بدون انترنت با دوستان. */
+    val near = platform.near?.let { Near(this, it) }
+    internal val offGrid get() = near?.playing == true
     private var look by mutableStateOf(store.get("look")?.toIntOrNull() ?: Random.nextInt(12).also { store.put("look", "$it") })
     val face get() = profile?.look?.takeIf { token != null } ?: look
     /** تازه‌کار: هنوز نه آموزش را دیده و نه یک بازی را تمام کرده است. */
@@ -190,6 +197,7 @@ class AppState(val platform: Platform) {
 
     /** خانه: بازی با کامپیوتر ذخیره می‌ماند. */
     fun leave() {
+        near?.drop()
         (game as? Game)?.let {
             it.save()
             hasSaved = !it.over
@@ -251,8 +259,24 @@ class AppState(val platform: Platform) {
 
     fun openCreate() = go("bet")
     fun openArena() = go("arena")
-    // این صفحه هنوز از سایت به اپ آورده نشده است
-    fun openNear() = say(strings.soon)
+    fun openNear() { if (near != null) near.open() else say(strings.soon) }
+
+    /** سر میز بی‌انترنت نشستم. */
+    internal fun sitNear(online: Online) {
+        choosing = null
+        me = null
+        note = null
+        (game as? Game)?.save()
+        game = online
+    }
+
+    /** میز بی‌انترنت تمام شد. */
+    internal fun nearEnded(why: String?) {
+        game = null
+        me = null
+        go("menu")
+        if (why != null) say(why)
+    }
     fun openFriends() = go("friends")
 
     fun openFriend(id: String) {
@@ -626,6 +650,7 @@ class AppState(val platform: Platform) {
         live = now
         mutes.blocked = now.blocked
         store.put("live", got.raw)
+        near?.thumb()
         picks = picks.filter { id -> now.online.any { it.id == id } }
         if (page == "prof" && now.friends.none { it.id == friend }) page = "friends"
         if (was == null || was.id != now.id) return
@@ -776,9 +801,10 @@ class AppState(val platform: Platform) {
 
     /** برنامه از پیش چشم رفت / برگشت. */
     fun hidden() {
+        near?.hidden()
         hiddenAt = platform.clock()
         fromLink = false
-        store.put("away.at", if ((game as? Online)?.view?.stage == Stage.LOBBY) null else "$hiddenAt")
+        store.put("away.at", if (offGrid || (game as? Online)?.view?.stage == Stage.LOBBY) null else "$hiddenAt")
         away = true
         sounds.hidden = true
         game?.save()
@@ -798,6 +824,7 @@ class AppState(val platform: Platform) {
         if (hiddenAt == 0L) return
         val gone = platform.clock() - hiddenAt
         hiddenAt = 0
+        if (offGrid) return
         val rest = longAway()
         store.put("away.at", null)
         if (!rest) {
@@ -848,7 +875,7 @@ fun App(state: AppState) {
         ) {
             // تا حال میز نرسیده، صفحه پیشین باز می‌ماند؛ پیش از آغاز، صفحه انتظار یا جستجو است
             val table = game?.takeIf { it !is Online || it.view.seats.any { p -> p != null } }
-            if (state.token != null && game !is Game) LaunchedEffect(state.token, table == null || table.view.stage == Stage.LOBBY) {
+            if (state.token != null && game !is Game && !state.offGrid) LaunchedEffect(state.token, table == null || table.view.stage == Stage.LOBBY) {
                 while (true) {
                     delay(if (table == null || table.view.stage == Stage.LOBBY) 20_000 else 60_000)
                     if (!state.away) state.refresh()
@@ -875,6 +902,7 @@ fun App(state: AppState) {
                     LocalLayoutDirection provides if (state.fa) LayoutDirection.Rtl else LayoutDirection.Ltr,
                 ) { Panels(state, table, strings) }
             }
+            state.near?.let { NearLayer(state, it, strings) }
         }
     }
 }

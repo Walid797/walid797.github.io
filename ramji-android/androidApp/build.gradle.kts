@@ -56,6 +56,12 @@ dependencies {
     constraints { implementation("androidx.fragment:fragment:1.8.9") }
     // گپ صوتی مستقیم گوشی به گوشی
     implementation("io.github.webrtc-sdk:android:150.7871.10")
+    // بازی بدون انترنت: دوربین و کد QR
+    val camera = "1.7.0"
+    implementation("androidx.camera:camera-camera2:$camera")
+    implementation("androidx.camera:camera-lifecycle:$camera")
+    implementation("androidx.camera:camera-view:$camera")
+    implementation("com.google.zxing:core:3.5.4")
     implementation(project(":shared"))
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("org.jetbrains.compose.foundation:foundation:1.13.0")

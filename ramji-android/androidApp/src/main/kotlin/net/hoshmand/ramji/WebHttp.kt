@@ -8,8 +8,13 @@ import kotlinx.coroutines.withContext
 
 /** عکس طرح‌ها: یک بار بارگیری می‌شود و در گوشی می‌ماند. */
 class ArtFiles(private val cache: File, private val base: String = "https://ramji.hoshmand.net") {
+    private fun file(path: String) = File(cache, "art" + path.replace('/', '_'))
+
+    /** تنها از حافظه گوشی. */
+    suspend fun saved(path: String): ByteArray? = withContext(Dispatchers.IO) { file(path).takeIf { it.length() > 0 }?.readBytes() }
+
     suspend fun load(path: String): ByteArray? = withContext(Dispatchers.IO) {
-        val file = File(cache, "art" + path.replace('/', '_'))
+        val file = file(path)
         if (file.length() > 0) return@withContext file.readBytes()
         val c = URL(base + path).openConnection() as HttpURLConnection
         c.connectTimeout = 8_000

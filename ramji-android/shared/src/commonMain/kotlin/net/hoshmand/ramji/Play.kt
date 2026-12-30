@@ -143,9 +143,11 @@ data class TableView(
     /** بازیکن و تماشاچی با هم گپ می‌زنند. */
     val mix: Boolean = false,
     val offer: Offer? = null,
+    /** بازی بدون انترنت با دوستان. */
+    val near: Boolean = false,
 ) {
     /** من لیدر این میز هستم. */
-    val boss get() = !solo && !watching && lead == 0
+    val boss get() = !solo && !near && !watching && lead == 0
     val myself get() = watchers.find { it.number == watcher }
     /** چوکی کامپیوتری که کسی به آن وعده نشده است. */
     val freeSeat get() = seats.withIndex().any { (i, p) -> p != null && p.bot > 0 && p.name.isEmpty() && watchers.none { it.seat == i } }
