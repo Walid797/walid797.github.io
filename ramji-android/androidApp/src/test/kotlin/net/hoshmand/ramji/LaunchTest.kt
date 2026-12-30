@@ -38,14 +38,23 @@ class LaunchTest {
     @Test
     fun `the app opens, deals a table and survives leaving and returning`() {
         app.mainClock.advanceTimeBy(1_000)
+        assertTrue("sign-in screen", has("signIn"))
+        shot("android-login")
+        app.onNodeWithTag("guest").performClick()
+        app.mainClock.advanceTimeBy(1_000)
         assertTrue("home screen", has("play"))
         shot("android-home")
         app.onNodeWithTag("play").performClick()
         app.mainClock.advanceTimeBy(500)
-        assertTrue("table", has("home"))
-        Thread.sleep(2_500) // کارت‌ها با ساعت واقعی پخش می‌شوند
-        app.mainClock.advanceTimeBy(1_000)
-        assertTrue("cards dealt", has("minus") && has("ready") && has("tray0"))
+        assertTrue("table", has("seat0"))
+        // بُر زدن و پخش با ساعت واقعی: حدود ۲۵ ثانیه
+        val end = System.currentTimeMillis() + 60_000
+        while (!has("tray0") && !(has("title") && has("clock")) && System.currentTimeMillis() < end) {
+            Thread.sleep(200)
+            app.mainClock.advanceTimeBy(200)
+        }
+        // اگر چهاروالی آمده باشد، چیدن نیست و دور همان‌جا تمام می‌شود
+        assertTrue("cards dealt", has("scores") && has("go") && (has("tray0") && has("minus") && has("hand") || has("title")))
         shot("android-table")
         app.activityRule.scenario.recreate()
         app.mainClock.advanceTimeBy(1_000)

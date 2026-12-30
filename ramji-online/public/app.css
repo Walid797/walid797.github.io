@@ -317,4 +317,6 @@ body:not(.play) #stage{visibility:hidden}
 
 /* داخل اپ: فقط بخش‌های حساب من؛ خروج و پاک کردن حساب (شرط گوگل و اپل) هم می‌ماند */
 body.inapp :is(#acct .hero,#acct .mee,#aform,#ggo,#aid,#acct .box.rows,#aconn,#arts,#acct .ft2 .ver,#nav){display:none!important}
-body.inapp #acct{padding-top:16px}body.inapp.wait #acct{visibility:hidden}
+body.inapp #acct{padding-top:16px}body:is(.inapp,.infull).wait #acct{visibility:hidden}
+/* نسخه کامل «من» برای اپ: همان صفحه سایت، بی آنچه تنها در مرورگر معنا دارد */
+body.infull :is(#install,#prow,#arts,#acct .rows>div:has(#msnd)){display:none!important}body.infull #acct .ver{visibility:hidden}

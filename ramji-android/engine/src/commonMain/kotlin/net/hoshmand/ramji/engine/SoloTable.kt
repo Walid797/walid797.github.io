@@ -18,7 +18,8 @@ class SoloTable(
     enum class Refused { OLD, DONE, BAD, FEW, LOCKED, LATE }
 
     data class Laid(val hands: List<List<Int>>, val rest: List<Int>)
-    data class Result(val kind: Kind, val seat: Int, val points: List<Int>, val winners: List<Int>, val over: Boolean)
+    /** [shown]: کارت‌های برنده هر دست، برای جدول امتیازها. */
+    data class Result(val kind: Kind, val seat: Int, val points: List<Int>, val winners: List<Int>, val over: Boolean, val shown: List<List<Int>> = emptyList())
 
     var dealer: Int = dealer
         private set
@@ -156,7 +157,7 @@ class SoloTable(
             "${list(total)}|${list(negatives.toList())}|${list(pressedNext.map { if (it) 1 else 0 })}|${botAt.joinToString(",")}",
             laid.joinToString("|") { l -> l?.hands?.joinToString(";") { list(it) } ?: "-" },
         )
-        for (r in history) lines += "${r.kind.ordinal}|${r.seat}|${list(r.points)}|${list(r.winners)}|${if (r.over) 1 else 0}"
+        for (r in history) lines += "${r.kind.ordinal}|${r.seat}|${list(r.points)}|${list(r.winners)}|${if (r.over) 1 else 0}|${r.shown.joinToString(";") { list(it) }}"
         return lines.joinToString("\n")
     }
 
@@ -192,8 +193,10 @@ class SoloTable(
             }
         }
         for (line in lines.drop(4)) {
-            val (k, seat, points, winners, over) = line.split('|')
-            history += Result(Kind.entries[k.toInt()], seat.toInt(), ints(points), ints(winners), over == "1")
+            val f = line.split('|')
+            // نسخه‌های پیشین کارت‌ها را نگه نمی‌داشتند
+            val shown = f.getOrNull(5)?.takeIf { it.isNotEmpty() }?.split(';')?.map(::ints).orEmpty()
+            history += Result(Kind.entries[f[0].toInt()], f[1].toInt(), ints(f[2]), ints(f[3]), f[4] == "1", shown)
         }
         result = if (phase == Phase.REST) history.lastOrNull() else null
     }
@@ -245,14 +248,15 @@ class SoloTable(
         settle(
             if (z.hammer >= 0) Kind.HAMMER else Kind.SHOW, z.hammer, z.points, z.winners,
             now + 2500 + 5 * 2900 + count * 1100 + extra,
+            z.winners.mapIndexed { n, w -> hands[w].getOrNull(n).orEmpty() },
         )
     }
 
-    private fun settle(kind: Kind, seat: Int, points: List<Int>, winners: List<Int>, seen: Long) {
+    private fun settle(kind: Kind, seat: Int, points: List<Int>, winners: List<Int>, seen: Long, shown: List<List<Int>> = emptyList()) {
         for (i in 0..2) totals[i] += points[i]
         if (seat == 0 && kind == Kind.HAMMER) hammers++
         if (seat == 0 && kind == Kind.FOUR) fourOfAKinds++
-        val r = Result(kind, seat, points, winners, totals.max() >= goal)
+        val r = Result(kind, seat, points, winners, totals.max() >= goal, shown)
         history += r
         result = r
         phase = Phase.REST

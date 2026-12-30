@@ -105,6 +105,7 @@ class Online(
     var problem by mutableStateOf<String?>(null)
     var sending by mutableStateOf(false)
         private set
+    override val busy get() = sending
     val bubbles = mutableStateListOf<Bubble>()
     var hidden = false
 
@@ -113,7 +114,7 @@ class Online(
     private var key = ""
     private var game = 0
     private var lastEvent = 0
-    private val log = mutableListOf<List<Int>>()
+    private val log = mutableListOf<Past>()
     private var offset = 0L
     private var bestTrip = Long.MAX_VALUE
     private var fails = 0
@@ -186,7 +187,7 @@ class Online(
             val from = l["n"].int() ?: 0
             while (log.size > from) log.removeAt(log.lastIndex)
             // آنچه سرور از جای n به بعد فرستاده
-            if (log.size == from) l["l"].arr().forEach { log.add(it.obj()?.get("s").ints()) }
+            if (log.size == from) l["l"].arr().forEach { x -> log.add(past(x.obj())) }
         }
         fun time(e: JsonElement?) = e.long()?.takeIf { it > 0 }?.let { it - offset } ?: 0L
         val seats = v["seats"].arr().map { e ->
@@ -215,7 +216,7 @@ class Online(
             counts = turned(List(3) { if (it == owner) 18 else 17 })
             ready = turned(v["ready"].arr().map { it.int() ?: -1 }.let { if (it.size == 3) it else listOf(-1, -1, -1) })
             mine = v["mine"].obj()?.get("h")?.arr()?.map { it.ints() }
-            if (stage == Stage.REST) result = outcome(v["res"].obj(), r["four"].obj())
+            if (stage == Stage.REST) result = outcome(v["res"].obj(), r["four"].obj(), v["pay"].arr())
         }
         val round = v["rid"].int()?.let { g * 100_000 + it } ?: 0
         val next = TableView(
@@ -224,7 +225,7 @@ class Online(
             goal = v["goal"].int() ?: 100,
             seats = turned(if (seats.size == 3) seats else List(3) { null }),
             total = turned(v["tot"].ints()),
-            log = log.map { turned(it) },
+            log = log.map { p -> p.copy(points = turned(p.points), won = p.won.map { (w, c) -> local(w) to c }) },
             cards = cards,
             counts = counts,
             mine = mine,
@@ -241,6 +242,19 @@ class Online(
             bet = v["bet"].int() ?: 0,
             paid = v["seats"].arr().getOrNull(me).obj()?.get("pd").flag(),
             watching = v["me"].int() != null,
+            dealer = local(r?.get("dealer").int() ?: 0),
+            got = r?.get("got").ints(),
+            field = r?.get("field").int() ?: -1,
+            key = r?.get("key").int() ?: -1,
+            owner = r?.get("owner").int()?.takeIf { it >= 0 }?.let(::local) ?: -1,
+            spare = v["mine"].obj()?.get("x").ints(),
+            lockedBy = v["lock"].int()?.takeIf { it >= 0 }?.let(::local) ?: -1,
+            restEnd = time(v["restEnd"]),
+            kick = time(v["kick"]),
+            next = turned(List(3) { v["next"].arr().getOrNull(it).flag() }),
+            gone = turned(List(3) { time(v["gone"].arr().getOrNull(it)) }),
+            lead = v["lead"].int()?.takeIf { it >= 0 }?.let(::local) ?: -1,
+            arena = v["ar"].int() ?: 0,
             waitingNext = stage == Stage.REST && v["next"].arr().getOrNull(me).flag(),
         )
         val fresh = next.round != view.round
@@ -249,15 +263,30 @@ class Online(
         events(v)
     }
 
-    private fun outcome(res: JsonObject?, four: JsonObject?): Outcome? {
+    private fun kind(text: String?) = when (text) {
+        "show" -> SoloTable.Kind.SHOW
+        "hammer" -> SoloTable.Kind.HAMMER
+        "minus" -> SoloTable.Kind.MINUS
+        "four" -> SoloTable.Kind.FOUR
+        else -> null
+    }
+
+    private fun past(x: JsonObject?) = Past(
+        x?.get("s").ints(), kind(x?.get("k").text()) ?: SoloTable.Kind.SHOW,
+        x?.get("h").arr().mapNotNull { it.obj() }.map { (it["w"].int() ?: 0) to it["c"].ints() },
+    )
+
+    private fun prize(x: JsonObject) = Prize(
+        points = x["n"].int() ?: 0, coins = x["z"].int() ?: 0, place = x["pl"].int() ?: 0, onlyBots = x["one"].flag(),
+        account = !x["uid"].text().isNullOrEmpty(), before = x["a"].int() ?: 0, after = x["b"].int() ?: -1,
+        win = x["w"].int() ?: 0, hammer = x["h"].int() ?: 0, four = x["f"].int() ?: 0,
+        coinPart = x["c"].int() ?: 0, missions = x["q"].int() ?: 0, full = x["full"].flag(),
+    )
+
+    private fun outcome(res: JsonObject?, four: JsonObject?, pay: List<JsonElement>): Outcome? {
         if (res == null) return null
-        val kind = when (res["k"].text()) {
-            "show" -> SoloTable.Kind.SHOW
-            "hammer" -> SoloTable.Kind.HAMMER
-            "minus" -> SoloTable.Kind.MINUS
-            "four" -> SoloTable.Kind.FOUR
-            else -> return null
-        }
+        val kind = kind(res["k"].text()) ?: return null
+        val rest = res["x"].arr().map { it.ints() }
         val p = res["p"].int() ?: -1
         val hands = res["h"].arr().map { seat -> seat.arr().map { it.ints() } }
         return Outcome(
@@ -268,6 +297,8 @@ class Online(
             over = res["over"].flag(),
             hands = if (hands.size == 3) turned(hands) else emptyList(),
             four = four?.get("c").ints(),
+            rest = if (rest.size == 3) turned(rest) else emptyList(),
+            prizes = if (pay.size == 3) turned(pay.map { x -> x.obj()?.let(::prize) }) else emptyList(),
         )
     }
 
@@ -299,7 +330,9 @@ class Online(
         // مهلت تمام شد: آنچه درست چیده‌اید فرستاده می‌شود (یک بار در هر دور)
         if (building && view.buildEnd > 0 && now >= view.buildEnd && autoSent != view.round) {
             autoSent = view.round
-            send(goodHands())
+            val hands = goodHands()
+            late = hands.size
+            send(hands)
         }
     }
 

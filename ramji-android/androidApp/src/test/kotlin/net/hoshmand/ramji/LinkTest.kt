@@ -21,13 +21,15 @@ class LinkTest {
     val app = createEmptyComposeRule()
 
     @Test
-    fun `an invite link opens the friends screen with the table filled in`() {
+    fun `an invite link says so before signing in`() {
         val link = "https://ramji.hoshmand.net/t/abcdefghjk"
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link), ApplicationProvider.getApplicationContext(), MainActivity::class.java)
         ActivityScenario.launch<MainActivity>(intent).use {
             app.waitForIdle()
-            assertTrue(app.onAllNodesWithTag("join").fetchSemanticsNodes().isNotEmpty())
-            assertTrue(app.onAllNodesWithText(link).fetchSemanticsNodes().isNotEmpty())
+            app.mainClock.advanceTimeBy(500)
+            // مثل سایت: نخست ورود، بعد خودکار سر همان میز
+            assertTrue(app.onAllNodesWithTag("guest").fetchSemanticsNodes().isNotEmpty())
+            assertTrue(app.onAllNodesWithText(Strings(false).invitedBy).fetchSemanticsNodes().isNotEmpty())
         }
     }
 }

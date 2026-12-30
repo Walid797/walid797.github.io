@@ -98,9 +98,12 @@ class AccountTest {
                 repeat(4) { pass() }
             }
             fun shot(name: String) {
+                Zoom.now = 1f
                 repeat(5) { pass(200) }
                 File("build/shots").mkdirs()
                 File("build/shots/account-$name.png").writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                Zoom.now = Zoom.SMALL
+                repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
             }
             fun signIn() {
                 tap("signIn")
@@ -111,16 +114,16 @@ class AccountTest {
                 until("signed in") { state.token != null && state.profile != null }
             }
 
-            setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.size(412.dp, 800.dp)) { App(state) } } }
+            setContent { Small { App(state) } }
             pass(500)
-            shot("home")
-            tap("me")
             shot("sign-in")
             signIn()
             assertEquals("Nadia", state.profile?.name)
             nativeToo = true
+            shot("home")
+            tap("me")
             until("the me page") { pages.isNotEmpty() }
-            assertTrue(pages.last().url.endsWith("/?app=me&lang=fa"))
+            assertTrue(pages.last().url.endsWith("/?app=full&lang=fa&p=acct"), pages.last().url)
             assertTrue(pages.last().cookie.startsWith("rs=${state.token};"))
 
             // خروج از داخل صفحه
@@ -137,7 +140,8 @@ class AccountTest {
             // لیول ۴ می‌شود؛ طرح‌های تازه باید روی میز اپ بیایند
             val sql = "const{DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1]);d.exec('PRAGMA busy_timeout=3000');d.exec('UPDATE users SET pts=5000')"
             assertEquals(0, ProcessBuilder("node", "--no-warnings", "-e", sql, db).inheritIO().start().waitFor())
-            tap("meBack")
+            tap("me")
+            runOnIdle { pages.last().command("menu") }
             until("the new level") { state.profile?.level == 4 }
             assertEquals(4, state.profile?.table)
 

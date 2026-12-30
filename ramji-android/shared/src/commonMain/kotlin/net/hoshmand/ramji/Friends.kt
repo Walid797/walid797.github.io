@@ -62,15 +62,10 @@ fun Field(value: String, onValue: (String) -> Unit, hint: String, modifier: Modi
 /** بازی با دوستان: نام، میز نو یا رفتن سر میز با لینک و کد. */
 @Composable
 fun FriendsPanel(state: AppState, s: Strings) {
-    var name by remember { mutableStateOf(state.name) }
     Box(Modifier.fillMaxSize().zIndex(20f).background(Ink.night).clickable { }.padding(20.dp)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Label(s.friends, Modifier.fillMaxWidth(), size = 24, weight = FontWeight.Black)
-            if (state.token != null && state.profile != null) Label(state.player, Modifier.fillMaxWidth().testTag("account"), color = Ink.mint, size = 18, weight = FontWeight.ExtraBold)
-            else {
-                Label(s.yourName, color = Ink.soft, size = 13)
-                Field(name, { name = it; state.rename(it) }, s.yourName, Modifier.fillMaxWidth().testTag("name"), max = 14)
-            }
+            Label(state.player, Modifier.fillMaxWidth().testTag("account"), color = Ink.mint, size = 18, weight = FontWeight.ExtraBold)
             Pill(s.newTable, Modifier.fillMaxWidth().height(64.dp).testTag("newTable"), fill = Ink.champ, ink = Ink.night, size = 19, enabled = !state.busy) { state.createTable() }
             Label(s.joinHint, Modifier.fillMaxWidth().padding(top = 12.dp), color = Ink.soft, size = 13)
             Field(state.invite, { state.invite = it }, "ramji.hoshmand.net/t/…", Modifier.fillMaxWidth().testTag("invite")) { state.joinTable() }

@@ -23,7 +23,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import net.hoshmand.ramji.engine.Rules
-import net.hoshmand.ramji.engine.SoloTable
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 
@@ -41,7 +40,7 @@ class MemoryStore : Store {
 
 /** برنامه را واقعاً می‌کشد و با لمس بازی می‌کند؛ عکس‌ها در build/shots. */
 @OptIn(ExperimentalTestApi::class)
-class AppTest {
+abstract class WholeGame {
     private var time = 1_000_000L
 
     // کشیدن تصویر بدون کارت گرافیک کُند است: زمان با گام‌های بزرگ جلو می‌رود
@@ -57,10 +56,13 @@ class AppTest {
     }
 
     private fun ComposeUiTest.shot(name: String) {
+        Zoom.now = 1f
         pass(600)
         val bytes = Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes
         File("build/shots").mkdirs()
         File("build/shots/$name.png").writeBytes(bytes)
+        Zoom.now = Zoom.SMALL
+        repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
     }
 
     private fun ComposeUiTest.has(tag: String) = onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
@@ -69,72 +71,89 @@ class AppTest {
         pass(400, 100) // تا کارت به جایش برسد
     }
 
-    private fun play(fa: Boolean) = runComposeUiTest(testTimeout = 30.minutes) {
+    private fun ComposeUiTest.until(what: String, step: Long = 2500, done: () -> Boolean) {
+        var n = 0
+        while (!done()) { pass(step, step); assertTrue(++n < 400, "waited too long: $what") }
+    }
+    private fun words(state: AppState) = state.game!!.board.words
+
+    protected fun play(fa: Boolean) = runComposeUiTest(testTimeout = 30.minutes) {
         val store = MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("goal", "50") }
         val state = AppState(Platform(store, { time }, NoNet))
         mainClock.autoAdvance = false
         setContent {
-            CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.size(412.dp, 800.dp)) { App(state) } }
+            Small { App(state) }
         }
         val l = if (fa) "fa" else "en"
         pass(1000)
-        shot("$l-home")
+        tap("guest")
         tap("play")
-        pass(5000)
-        var game = assertNotNull(state.game as? Game)
+        val game = assertNotNull(state.game as? Game)
+        val board = game.board
         var rounds = 0
-        var shotBuild = false
-        var shotReveal = false
         while (rounds < 40) {
-            val t = game.table
-            if (t.phase == SoloTable.Phase.BUILD && t.laid(0) == null) {
-                pass(3000)
-                if (!shotBuild) shot("$l-deal")
-                val best = Rules.arrange(t.deal!!.all[0])
+            until("the round starts") { board.arranging || game.view.stage == Stage.REST }
+            if (board.arranging) {
+                pass(600)
+                val best = Rules.arrange(game.view.cards)
                 if (best.size < 3) {
                     tap("minus")
+                    assertTrue(board.minus == MinusButton.SURE && onAllNodesWithText(words(state).sure).fetchSemanticsNodes().isNotEmpty(), "minus asks first")
+                    tap("minus")
                 } else {
-                    for (hand in best) for (card in hand) tap("card$card")
-                    assertTrue(game.canReady, "hands on the table are accepted: ${game.trays}")
-                    if (!shotBuild) shot("$l-built")
-                    shotBuild = true
-                    tap("ready")
-                    if (game.table.phase == SoloTable.Phase.BUILD) {
-                        assertTrue(onAllNodesWithText(Strings(fa).readyNow).fetchSemanticsNodes().isNotEmpty(), "my seat shows ready")
-                        assertTrue(!has("ready"), "the ready button goes away")
-                    }
+                    for (hand in best) for (card in hand) { touchCard(board, card); pass(60, 60) }
+                    assertTrue(game.canReady && board.goOn, "hands on the table are accepted: ${game.trays}")
+                    if (rounds == 0) shot("$l-built")
+                    tap("go")
+                    assertTrue(game.view.mine != null && !board.arranging, "my hands are laid down")
                 }
             }
-            // منتظر کامپیوترها و باز شدن دست‌ها
-            var waited = 0
-            while (game.table.phase == SoloTable.Phase.BUILD && waited < 30) { pass(2000, 2000); waited++ }
-            assertTrue(game.table.phase == SoloTable.Phase.REST, "the round ends")
-            if (has("skip")) {
-                if (!shotReveal) { pass(2500); shot("$l-reveal"); shotReveal = true }
-                if (has("skip")) tap("skip")
-            }
-            assertTrue(has("next"), "the summary shows the next button")
+            until("the round ends") { game.view.stage == Stage.REST }
+            until("the round has been shown") { board.current == null && board.goOn }
             rounds++
-            println("$l round $rounds: ${game.table.total} ${game.table.result?.kind} at ${System.currentTimeMillis() / 1000}")
+            assertTrue(board.total == game.table.total.toList(), "the seats show the totals")
+            println("$l round $rounds: ${board.total} ${game.table.result?.kind} at ${System.currentTimeMillis() / 1000}")
             if (rounds == 1) {
-                shot("$l-summary")
                 tap("scores"); shot("$l-scores")
-                state.leave(); pass(500); shot("$l-home-saved")
-                assertTrue(has("resume"), "the game can be continued")
+                tap("quit"); pass(500)
+                assertTrue(state.game == null && has("resume"), "the game can be continued")
                 tap("resume")
-                game = assertNotNull(state.game as? Game)
-                pass(500)
-                if (has("skip")) tap("skip")
+                return@runComposeUiTest again(state, l, rounds)
             }
-            val over = game.table.result!!.over
-            if (over) { shot("$l-over"); break }
-            tap("next")
-            pass(3000)
         }
-        assertTrue(game.table.result!!.over, "a whole game to 50 finishes (rounds: $rounds)")
-        println("$l: a game finished in $rounds rounds, totals ${game.table.total}")
     }
 
-    @Test fun `a whole game in English`() = play(false)
-    @Test fun `a whole game in Persian`() = play(true)
+    /** بازی ذخیره‌شده از صفحه خانه تا پایان. */
+    private fun ComposeUiTest.again(state: AppState, l: String, first: Int) {
+        var rounds = first
+        val game = assertNotNull(state.game as? Game)
+        val board = game.board
+        until("the saved round is shown at once", 200) { board.goOn }
+        while (!game.table.result!!.over) {
+            assertTrue(rounds < 40)
+            tap("go")
+            until("the next round") { game.view.stage == Stage.BUILD }
+            until("the cards") { board.arranging || game.view.stage == Stage.REST }
+            if (board.arranging) {
+                val best = Rules.arrange(game.view.cards)
+                if (best.size < 3) { tap("minus"); tap("minus") } else {
+                    for (hand in best) for (card in hand) { touchCard(board, card); pass(60, 60) }
+                    tap("go")
+                }
+            }
+            until("the round has been shown") { game.view.stage == Stage.REST && board.current == null && board.goOn }
+            rounds++
+            println("$l round $rounds: ${board.total} ${game.table.result?.kind} at ${System.currentTimeMillis() / 1000}")
+        }
+        until("the win page") { board.won }
+        shot("$l-win")
+        assertTrue(has("win") && has("again"))
+        tap("again")
+        until("a new game") { game.view.stage == Stage.BUILD && game.table.total.all { it == 0 } }
+        assertTrue(!has("win"), "the win page closes")
+        println("$l: a game finished in $rounds rounds")
+    }
 }
+
+class EnglishGameTest : WholeGame() { @Test fun `a whole game`() = play(false) }
+class PersianGameTest : WholeGame() { @Test fun `a whole game`() = play(true) }

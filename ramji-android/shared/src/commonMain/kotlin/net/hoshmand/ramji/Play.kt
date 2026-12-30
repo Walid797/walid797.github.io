@@ -21,6 +21,16 @@ data class Person(
     val frame: Int = 0,
 )
 
+/** یک دور تمام‌شده در جدول امتیازها. [won]: برنده هر دست و کارت‌هایش. */
+data class Past(val points: List<Int>, val kind: Kind, val won: List<Pair<Int, List<Int>>> = emptyList())
+
+/** آنچه یک نفر در پایان بازی گرفت، چنان که سرور حساب کرده (pay). */
+data class Prize(
+    val points: Int = 0, val coins: Int = 0, val place: Int = 0, val onlyBots: Boolean = false, val account: Boolean = false,
+    val before: Int = 0, val after: Int = -1, val win: Int = 0, val hammer: Int = 0, val four: Int = 0,
+    val coinPart: Int = 0, val missions: Int = 0, val full: Boolean = false,
+)
+
 data class Outcome(
     val kind: Kind,
     val seat: Int,
@@ -30,6 +40,9 @@ data class Outcome(
     /** دست‌های هر سه نفر، وقتی باز می‌شود. */
     val hands: List<List<List<Int>>> = emptyList(),
     val four: List<Int> = emptyList(),
+    /** کارت‌های اضافه هر نفر. */
+    val rest: List<List<Int>> = emptyList(),
+    val prizes: List<Prize?> = emptyList(),
 )
 
 /** آنچه صفحه میز می‌کشد؛ جای ۰ همیشه خود شماست. زمان‌ها به ساعت همین گوشی است. */
@@ -39,7 +52,7 @@ data class TableView(
     val goal: Int = 100,
     val seats: List<Person?> = List(3) { null },
     val total: List<Int> = listOf(0, 0, 0),
-    val log: List<List<Int>> = emptyList(),
+    val log: List<Past> = emptyList(),
     /** کارت‌های شما (۱۷ یا ۱۸). */
     val cards: List<Int> = emptyList(),
     /** چند کارت دست هر نفر است. */
@@ -66,6 +79,25 @@ data class TableView(
     val paid: Boolean = false,
     /** برگشته‌اید و از دور بعد سر جای خود می‌نشینید. */
     val watching: Boolean = false,
+    /** کارت‌های دور به ترتیب پخش، و کارت میدان که به [owner] می‌رسد. */
+    val dealer: Int = 0,
+    val got: List<Int> = emptyList(),
+    val field: Int = -1,
+    val key: Int = -1,
+    val owner: Int = -1,
+    /** کارت‌های اضافه من پس از آماده شدن. */
+    val spare: List<Int> = emptyList(),
+    val lockedBy: Int = -1,
+    val restEnd: Long = 0,
+    /** کسی که تا این وقت آماده نشود، از میز بیرون می‌شود (۰ یعنی مهلتی نیست). */
+    val kick: Long = 0,
+    val next: List<Boolean> = listOf(false, false, false),
+    /** برای کسی که قطع شده: پایان مهلتش. */
+    val gone: List<Long> = listOf(0, 0, 0),
+    val lead: Int = -1,
+    /** شماره میدان سکه؛ ۰ یعنی میز دوستان. */
+    val arena: Int = 0,
+    val solo: Boolean = false,
 )
 
 /** آنچه بازی با کامپیوتر و بازی آنلاین مشترک دارند: چیدن دست‌ها. */
@@ -76,8 +108,19 @@ abstract class Play(protected val store: Store, protected val clock: () -> Long)
         protected set
     var current by mutableIntStateOf(0)
         protected set
-    var bySuit by mutableStateOf(store.get("bySuit") == "1")
+    var bySuit by mutableStateOf(false)
         private set
+    /** آخرین چیدن، دست‌های کامل را از قوی به ضعیف جابه‌جا کرد. */
+    var reordered by mutableStateOf(false)
+        private set
+    /** وقت تمام شد و این شمار دست خودش فرستاده شد؛ ۱- یعنی نه. */
+    var late by mutableIntStateOf(-1)
+        protected set
+    /** کاری در راه سرور است. */
+    open val busy: Boolean get() = false
+    fun time() = clock()
+    /** گرداننده میز برای این بازی. */
+    val board by lazy { Board(this) }
     var now by mutableStateOf(clock())
         protected set
 
@@ -97,6 +140,9 @@ abstract class Play(protected val store: Store, protected val clock: () -> Long)
         if (next.round != view.round && view.round != 0) {
             trays = EMPTY
             current = 0
+            bySuit = false
+            reordered = false
+            late = -1
         }
         view = next
     }
@@ -109,12 +155,11 @@ abstract class Play(protected val store: Store, protected val clock: () -> Long)
         }
     }
 
-    /** کارت‌هایی که هنوز در دست است، به ترتیب نمایش. */
-    fun hand(): List<Int> {
-        val used = (view.mine ?: trays).flatten().toSet()
+    /** همه کارت‌ها به ترتیب نمایش؛ جای هر کارت در دست ثابت است، حتی وقتی کارت‌های دیگر به خانه‌ها می‌رود. */
+    fun order(): List<Int> {
         val order = if (bySuit) compareBy<Int> { Rules.suit(it) }.thenByDescending { Rules.value(it) }
         else compareByDescending<Int> { Rules.value(it) }.thenBy { Rules.suit(it) }
-        return view.cards.filter { it !in used }.sortedWith(order)
+        return view.cards.sortedWith(order)
     }
 
     fun tapCard(card: Int) {
@@ -123,9 +168,33 @@ abstract class Play(protected val store: Store, protected val clock: () -> Long)
         if (i < 0) return
         val next = trays.toMutableList()
         next[i] = next[i] + card
-        if (next[i].size == 3) next[i] = Rules.tidy(next[i])
-        trays = strongestFirst(next)
-        if (trays[current].size == 3) current = firstOpen(trays)
+        settle(next)
+    }
+
+    /** کارت کشیده و رها شده: به خانه [tray] (نزدیک کارت شماره [at])، یا null یعنی بیرون از خانه‌ها. */
+    fun drop(card: Int, tray: Int?, at: Int) {
+        if (!building) return
+        val next = trays.map { it.toMutableList() }
+        val from = next.indexOfFirst { card in it }
+        if (from >= 0) next[from].remove(card)
+        if (tray != null) {
+            if (next[tray].size == 3) {
+                // جای کارت دیگری می‌نشیند؛ آن کارت به خانه‌ای می‌رود که این از آن آمده
+                val old = next[tray].removeAt(at.coerceIn(0, 2))
+                if (from >= 0) next[from].add(old)
+            }
+            next[tray].add(at.coerceIn(0, next[tray].size), card)
+        }
+        settle(next)
+    }
+
+    /** خانه‌ها مرتب می‌شود: در هر خانه بزرگ به کوچک، و دست‌های کامل از قوی به ضعیف. */
+    private fun settle(next: List<List<Int>>) {
+        val tidy = next.map(Rules::tidy)
+        val sorted = strongestFirst(tidy)
+        reordered = sorted != tidy
+        trays = sorted
+        if (trays[current].size == 3) current = trays.indexOfFirst { it.size < 3 }.takeIf { it >= 0 } ?: current
         save()
     }
 
@@ -133,25 +202,25 @@ abstract class Play(protected val store: Store, protected val clock: () -> Long)
         if (!building) return
         val i = trays.indexOfFirst { card in it }
         if (i < 0) return
-        trays = trays.mapIndexed { n, t -> if (n == i) t - card else t }
         current = i
-        save()
+        settle(trays.mapIndexed { n, t -> if (n == i) t - card else t })
     }
 
     fun choose(tray: Int) {
-        if (building && trays[tray].size < 3) current = tray
+        if (!building) return
+        current = tray
+        settle(trays)
     }
 
     fun clear() {
         if (!building) return
-        trays = EMPTY
         current = 0
-        save()
+        settle(EMPTY)
     }
 
     fun toggleOrder() {
         bySuit = !bySuit
-        store.put("bySuit", if (bySuit) "1" else "0")
+        settle(trays)
     }
 
     fun isBad(tray: List<Int>): Boolean = tray.size == 3 && Rules.power(tray) <= 0
@@ -167,7 +236,8 @@ abstract class Play(protected val store: Store, protected val clock: () -> Long)
         return out
     }
 
-    val canReady: Boolean get() = building && goodHands().size >= 3 && trays.none(::isBad)
+    /** دست‌کم سه دست، همه درست، و هیچ خانه‌ای نیمه‌کاره نیست. */
+    val canReady: Boolean get() = building && goodHands().size >= 3 && trays.all { it.isEmpty() || isGood(it) }
 
     fun ready() {
         if (canReady) send(goodHands())

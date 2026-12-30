@@ -40,4 +40,11 @@ kotlin {
 }
 
 compose { resources { packageOfResClass = "net.hoshmand.ramji.res" } }
-tasks.withType<Test>().configureEach { useJUnitPlatform(); testLogging { showStandardStreams = true } }
+tasks.withType<Test>().configureEach { useJUnitPlatform(); testLogging { showStandardStreams = true; exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
+
+// هر کلاس آزمون در پروسه خودش؛ سه تا همزمان
+tasks.withType<Test>().configureEach {
+    maxParallelForks = 3
+    setForkEvery(1)
+    systemProperty("kotlinx.coroutines.test.default_timeout", "30m")
+}

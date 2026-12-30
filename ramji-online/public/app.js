@@ -4,7 +4,7 @@ const R=Ramji,$=i=>document.getElementById(i), fa=n=>lang==='fa'?String(n).repla
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* داخل اپ نیتیو (?app=me): فقط بخش‌های حساب من (لیول، سکه، ماموریت، چهره، جایزه و فروشگاه) از همین سایت، تا برای تغییرشان اپ نو لازم نشود */
-const QS=new URLSearchParams(location.search), APP=QS.get('app')==='me', APPPAGES=['acct','level','gifts','quest','hist','learn','blk','panel','reps','cloud'], toApp=k=>{location.href='ramji-app://'+k};
+const QS=new URLSearchParams(location.search), FULL=QS.get('app')==='full', APP=FULL||QS.get('app')==='me', APPG=FULL&&QS.has('g'), APPPAGES=['acct','level','gifts','quest','hist','learn','blk','panel','reps','cloud'], toApp=k=>{location.href='ramji-app://'+k};
 let appReady=false;
 /* S آخرین وضعیت میز از سرور (یا از موتور داخل گوشی). شماره محلی ۰ همیشه خود من است */
 let AC=null; /* پخش‌کننده صدا، با نخستین لمس ساخته می‌شود */
@@ -155,9 +155,9 @@ Object.assign(T.fa,{fast:['آفرین!','لطفاً سریع‌تر','چه دس�
  LS1:[['هدف بازی','سه نفر هر کدام ۱۷ کارت می‌گیرند و تا پنج دست سه‌کارتی می‌سازند. هر کس اول به ۱۰۰ امتیاز برسد، برنده است.'],['کارت میدان','یک کارت روی میز باز است. کسی که ۲ همان خال را دارد، آن را می‌گیرد. اگر خود کارت ۲ باشد، آس همان خال آن را می‌گیرد.'],['دست‌ها، از ضعیف به قوی','اگر هر سه کارت وند از یک خال باشد، از رامجی قوی‌تر است.'],['باز کردن دست‌ها','نفر بعد از تقسیم‌کننده دست اول را باز می‌کند. قوی‌ترین دست می‌برد و صاحبش دست بعدی را باز می‌کند. در دست مساوی، آخرین نفر می‌برد. دست اول ۱ امتیاز و دست پنجم ۵ امتیاز دارد.'],['امتیازهای ویژه','']],
  LSX:[['چکش','هر پنج دست را ببرید','۲۰+'],['چهاروالی','هر چهار کارت ۴ به شما برسد، یا هر چهار کارت دو نمرهٔ دیگر، مثل چهار آس و چهار ۵','۱۵+'],['منفی','کارت شما خراب است و از دور می‌گذرید','<bdi>منفی ۳، ۵، ۷</bdi>'],['دست‌کم سه دست','باید در ۵ دقیقه سه دست یا بیشتر بسازید','']]});
 const money=n=>fa(String(n).replace(/\B(?=(\d{3})+$)/g,lang==='fa'?'٬':',')), COINP='<img class="ci" src="/i/coin.webp" alt="">';
-Object.assign(T.en,{secL:'From levels',secS:'Special, with coins',shop:'Shop',mGifts:'Rewards & shop',mQuest:'Missions',SPN:['Rose','Pearl','Amethyst','Emerald','Diamond','Peacock'],coins:n=>`${money(n)} coins`,forever:'Keep forever',days:n=>`${n} days`,left:x=>`${x} left`,sure:'Tap again to buy',poor:n=>`${money(n)} more coins needed`,bought:'It is yours. You are wearing it now.',stale:'Your coins just changed. Look again and tap once more.',rentS:x=>`Yours for ${x} more`,mineS:'Yours forever',
+Object.assign(T.en,{secL:'From levels',secS:'Special, with coins',shop:'Shop',mGifts:'Rewards & shop',mQuest:'Missions',SPN:['Rose','Pearl','Amethyst','Emerald','Diamond','Peacock'],coins:n=>`${money(n)} coins`,forever:'Keep forever',days:n=>`${n} days`,left:x=>`${x} left`,sureBuy:'Tap again to buy',poor:n=>`${money(n)} more coins needed`,bought:'It is yours. You are wearing it now.',stale:'Your coins just changed. Look again and tap once more.',rentS:x=>`Yours for ${x} more`,mineS:'Yours forever',
  today:'Today’s missions',tW:'This week',tM:'30-day challenge',tS:'Days in a row',capS:(a,b)=>`Coins today: ${money(a)} of ${money(b)}`,qgm:n=>`Finish ${n} online game${n>1?'s':''}`,qwn:n=>`Win ${n} online game${n>1?'s':''}`,qhm:n=>n>1?`Make ${n} hammers`:'Make a hammer',qst:n=>`Play ${n} days in a row`,forD:(g,s,n)=>`${s} ${g.toLowerCase()}, ${n} days`,howC:'Coins come from the daily gift (100), missions, tables with friends (first 200, second 100; half in a 50-point game), coin arenas and new friends you invite. They can never be bought with money.',ends:x=>`ends in ${x}`,dH:(d,h)=>d?`${d} day${d>1?'s':''}`:h?`${h} hour${h>1?'s':''}`:'less than an hour',lnC:'Coins',lnQ:'Missions',capF:'You reached today’s coin limit.',wonG:(g,s,n)=>`Challenge won: ${s} ${g.toLowerCase()} for ${n} days`,misL:(a,b)=>`Today’s missions: ${a} of ${b}`,frW:'This week',frA:'All time',weekP:'Starts again every Saturday'});
-Object.assign(T.fa,{secL:'با لیول',secS:'ویژه، با سکه',shop:'فروشگاه',mGifts:'جایزه‌ها و فروشگاه',mQuest:'ماموریت‌ها',SPN:['گلاب','مروارید','یاقوت بنفش','زمرد سیاه','الماس','طاووس'],coins:n=>`${money(n)} سکه`,forever:'برای همیشه',days:n=>`${fa(n)} روز`,left:x=>`${x} مانده`,sure:'برای خرید دوباره بزنید',poor:n=>`${money(n)} سکه دیگر لازم است`,bought:'از شما شد و همین حالا استفاده می‌شود.',stale:'سکه شما همین حالا تغییر کرد. ببینید و دوباره بزنید.',rentS:x=>`${x} دیگر از شماست`,mineS:'برای همیشه از شماست',
+Object.assign(T.fa,{secL:'با لیول',secS:'ویژه، با سکه',shop:'فروشگاه',mGifts:'جایزه‌ها و فروشگاه',mQuest:'ماموریت‌ها',SPN:['گلاب','مروارید','یاقوت بنفش','زمرد سیاه','الماس','طاووس'],coins:n=>`${money(n)} سکه`,forever:'برای همیشه',days:n=>`${fa(n)} روز`,left:x=>`${x} مانده`,sureBuy:'برای خرید دوباره بزنید',poor:n=>`${money(n)} سکه دیگر لازم است`,bought:'از شما شد و همین حالا استفاده می‌شود.',stale:'سکه شما همین حالا تغییر کرد. ببینید و دوباره بزنید.',rentS:x=>`${x} دیگر از شماست`,mineS:'برای همیشه از شماست',
  today:'ماموریت‌های امروز',tW:'چالش هفته',tM:'چالش ۳۰ روزه',tS:'روزهای پشت سر هم',capS:(a,b)=>`سکه امروز: ${money(a)} از ${money(b)}`,qgm:n=>`${fa(n)} بازی آنلاین را تمام کنید`,qwn:n=>n>1?`${fa(n)} بازی آنلاین ببرید`:'یک بازی آنلاین ببرید',qhm:n=>n>1?`${fa(n)} چکش بزنید`:'یک چکش بزنید',qst:n=>`${fa(n)} روز پشت سر هم بازی کنید`,forD:(g,s,n)=>`${g} ${s}، ${fa(n)} روز`,howC:'سکه از جایزه روز (۱۰۰)، ماموریت‌ها، میز دوستان (اول ۲۰۰ و دوم ۱۰۰؛ در بازی ۵۰ امتیازی نصف)، میدان‌های سکه و دعوت دوست نو می‌آید. سکه هیچ‌وقت با پول خریده نمی‌شود.',ends:x=>`${x} تا پایان`,dH:(d,h)=>d?`${fa(d)} روز`:h?`${fa(h)} ساعت`:'کمتر از یک ساعت',lnC:'سکه',lnQ:'ماموریت‌ها',capF:'به سقف سکه امروز رسیدید.',wonG:(g,s,n)=>`چالش را بردید: ${g} ${s} برای ${fa(n)} روز`,misL:(a,b)=>`ماموریت‌های امروز: ${fa(a)} از ${fa(b)}`,frW:'این هفته',frA:'همه وقت',weekP:'هر شنبه از نو آغاز می‌شود'});
 Object.assign(T.en,{seatT:'Table',watch:'Watch',watching:'Watching',openW:'Friends may watch',openP:'Friends of the players, up to five. They never see hidden cards.',mixW:'Everyone talks together',mixP:'Off: watchers talk only among themselves.',noW:'Nobody is watching',crowdT:n=>`Watching: ${n}`,seatHim:'Give a seat',seatOff:'Cancel seat',seatNo:'No free seat',nextSit:'Sits down next round',micY:'Allow voice',micN:'Stop voice',kickB:'Send out',muteB:n=>`Mute ${n} for me`,unmuteB:n=>`Unmute ${n}`,giveB:n=>`Make ${n} the leader`,giveS:n=>`Asked ${n}. The answer comes within 30 seconds.`,giveQ:n=>`${n} wants to make you the leader of the table.`,leadIs:n=>`${n} leads the table.`,leadMe:'You lead the table now.',leader:'Leader',askSeat:'I want to play',askMic:'Let me talk',askS:'Sent to the leader.',askW:'Please wait a little before asking again.',askF:'There is no free seat now.',qSeat:n=>`${n} wants to play.`,qMic:n=>`${n} wants to talk.`,micOk:'You may talk now. Tap the microphone.',micOffd:'The leader closed your voice.',micAsk:'The leader has to allow your voice. Tap again to ask.',sitSoon:'You take a seat when the next round starts.',come:n=>`${n} is watching.`,goneW:n=>`${n} stopped watching.`,free:n=>`${n}’s seat is free. Tap the eye to seat a watcher.`,kicked:'The leader ended your watching.',closed:'This table is closed for watching.',crowd:'Five people are already watching.',faded:'The connection was lost, so watching ended.',outW:'Stop watching',yesB:'Yes',noB:'No'});
 Object.assign(T.fa,{seatT:'میز',watch:'تماشا',watching:'در حال تماشا',openW:'دوستان تماشا کنند',openP:'دوستان بازیکن‌ها، تا پنج نفر. کارت پنهان را نمی‌بینند.',mixW:'همه با هم گپ بزنند',mixP:'خاموش: تماشاچی‌ها فقط میان خود گپ می‌زنند.',noW:'هنوز کسی تماشا نمی‌کند',crowdT:n=>`تماشاچی‌ها: ${fa(n)}`,seatHim:'بنشیند',seatOff:'لغو نشستن',seatNo:'جای خالی نیست',nextSit:'از دور بعد می‌نشیند',micY:'اجازه صدا',micN:'بستن صدا',kickB:'بیرون کردن',muteB:n=>`صدای ${n} را نشنوم`,unmuteB:n=>`صدای ${n} را بشنوم`,giveB:n=>`لیدری را به ${n} بدهید`,giveS:n=>`از ${n} پرسیده شد. تا ۳۰ ثانیه جواب می‌آید.`,giveQ:n=>`${n} می‌خواهد لیدری میز را به شما بدهد.`,leadIs:n=>`لیدر میز اکنون ${n} است.`,leadMe:'اکنون شما لیدر میز هستید.',leader:'لیدر',askSeat:'می‌خواهم بازی کنم',askMic:'می‌خواهم گپ بزنم',askS:'به لیدر فرستاده شد.',askW:'کمی صبر کنید و بعد دوباره بپرسید.',askF:'اکنون جای خالی نیست.',qSeat:n=>`${n} می‌خواهد بازی کند.`,qMic:n=>`${n} می‌خواهد گپ بزند.`,micOk:'اجازه صدا دارید. میکروفون را بزنید.',micOffd:'لیدر صدای شما را بست.',micAsk:'لیدر باید اجازه صدا بدهد. برای درخواست دوباره بزنید.',sitSoon:'با آغاز دور بعد سر میز می‌نشینید.',come:n=>`${n} تماشا می‌کند.`,goneW:n=>`${n} از تماشا رفت.`,free:n=>`جای ${n} خالی شد. با دکمه چشم، یک تماشاچی را بنشانید.`,kicked:'لیدر تماشای شما را پایان داد.',closed:'تماشای این میز بسته است.',crowd:'پنج نفر این میز را تماشا می‌کنند و جا نیست.',faded:'انترنت قطع شد و تماشا پایان یافت.',outW:'پایان تماشا',yesB:'بله',noB:'نه'});
@@ -869,6 +869,7 @@ const myLv=()=>ACC.u?R.level(ACC.u.pts||0):1, my=k=>ACC.u&&ACC.u[k]||1, myFace=(
 const inPage=()=>!$('home').hidden&&!$('home').classList.contains('bye');
 function menu(){if(APP){screen('acct');return paint()} $('backs').hidden=!src; if(!me)return screen('login'); screen('menu'); paint()}
 function go(id){
+  if(FULL&&(id==='menu'||id==='friends'))return toApp(id);
   if(APP&&!APPPAGES.includes(id))id='acct';
   if(['gifts','quest','learn'].includes(id)&&TABS.includes(page)){from=page;UP.gifts=UP.quest=UP.learn=page;document.querySelectorAll('#gifts .bk,#quest .bk,#learn .bk').forEach(b=>b.dataset.back=page)}
   if(!me)return screen('login'); if(!['menu','acct','learn','arena','bet'].includes(id)&&!ACC.u)id='menu'; if(id==='menu')return menu();
@@ -997,7 +998,7 @@ function gifts(keep){
   html($('gtab'),Object.keys(G).map(k=>`<button data-gk="${k}" aria-pressed="${k===gk}">${G[k]}</button>`).join(''));
   $('gsec').hidden=gk==='ti'; html($('gsec'),[0,1].map(k=>`<button data-gsp="${k}" aria-pressed="${gsp===k}">${t(k?'secS':'secL')}</button>`).join(''));
   html($('gl'),[1,2,3,4,5,6].map(i=>gk!=='ti'&&gsp?i+R.FIRST-1:i).map(i=>{const lk=!can(i),on=my(gk)===i,sp=i>=R.FIRST,o=sp&&mineOf(gk,i);return `<button data-g="${i}" class="${lk&&!sp?'lk':on?'on':''}" aria-pressed="${gs[gk]===i}"><span class="pv1">${gk==='ti'?t('TIT')[i-1]:picD(gk,i)}</span><span>${lk&&!sp?`<i>${ico('lock')}</i>`:on?`<i>${ico('ok')}</i>`:''}${nameD(i)}</span>${sp?`<small>${o?o.t?t('left',span(o.t)):t('mineS'):COINP+money(R.PRICE[gk])}</small>`:''}</button>`}).join(''));
-  const x=gs[gk], o=mineOf(gk,x), c=u.coin||0, sell=x>=R.FIRST&&!(o&&!o.t)&&!u.all, p=R.PRICE[gk], r=sell&&R.rent(gk), B=(e,k,n,l)=>{e.hidden=!sell;if(!sell)return;e.disabled=c<n;html(e,sureB===k?`<b>${t('sure')}</b>`:`<b>${l}</b><span>${COINP}${money(n)}</span>`)};
+  const x=gs[gk], o=mineOf(gk,x), c=u.coin||0, sell=x>=R.FIRST&&!(o&&!o.t)&&!u.all, p=R.PRICE[gk], r=sell&&R.rent(gk), B=(e,k,n,l)=>{e.hidden=!sell;if(!sell)return;e.disabled=c<n;html(e,sureB===k?`<b>${t('sureBuy')}</b>`:`<b>${l}</b><span>${COINP}${money(n)}</span>`)};
   $('guse').hidden=sell&&(!can(x)||my(gk)===x); $('guse').disabled=!can(x)||my(gk)===x; $('guse').textContent=!can(x)?t('lockT',x):t(my(gk)===x?'used':'use');
   B($('gfor'),'gfor',p,t('forever')); B($('grent'),'grent',r,t('days',R.RENT)); $('gsay').textContent=o?o.t?t('rentS',span(o.t)):'':sell&&c<r?t('poor',r-c):sell&&c<p?t('poor',p-c)+(lang==='fa'?'، برای همیشه':' to keep it forever'):'';
 }
@@ -1211,12 +1212,14 @@ function befriend(){
   const f=u.friends.some(x=>x.id===s.uid), o=u.out.includes(s.uid); addB.disabled=f||o; addB.textContent=t(f?'aIs':o?'aSent':u.reqs.some(x=>x.id===s.uid)?'aAcc':'aAdd',NAMES[to]);
 }
 addB.addEventListener('click',async()=>{const i=srv(to);addB.disabled=true;asked(await acc('seat',{c:src.id,i}));befriend()});
+/* نام و چهره مهمان را اپ نگه می‌دارد: چهره.نام به شانزده‌شانزدهی */
+const guestApp=()=>{if(APPG)toApp('guest?'+me.look+'.'+[...new TextEncoder().encode(me.name)].map(b=>b.toString(16).padStart(2,'0')).join(''))};
 const signIn=p=>{if(APP)return toApp(p==='drive'?'drive':'signin');if(navigator.onLine===false)return note(t('netE'));if(inv)LS.set('ramji-inv',inv);if(fl)LS.set('ramji-fl',fl);location.href='/g/auth/'+p};
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('#home button'); if(!b)return; const d=b.dataset;
   if(d.in)return signIn(d.in);
-  if(d.look){const x=+d.look;if(ACC.u){if(await acc('look',{x}))return}else{me={...me,look:x};LS.set('ramji-me',me)}$('faceb').hidden=true;$('pick').setAttribute('aria-expanded','false');paint();return note(t('aSaved'))}
-  if(d.go||d.back)return go(d.go||d.back); if(d.l){if(d.l!==lang){LS.set('ramji-lang',d.l);speak(d.l)}return}
+  if(d.look){const x=+d.look;if(ACC.u){if(await acc('look',{x}))return}else{me={...me,look:x};LS.set('ramji-me',me);guestApp()}$('faceb').hidden=true;$('pick').setAttribute('aria-expanded','false');paint();return note(t('aSaved'))}
+  if(d.go||d.back)return go(d.go||d.back); if(d.l){if(d.l!==lang){LS.set('ramji-lang',d.l);speak(d.l);if(FULL)toApp('lang-'+d.l)}return}
   if(d.wk){wk=+d.wk;return level()} if(d.lt){lvt=d.lt;return level()} if(d.gk){unsure();gk=d.gk;return gifts(true)} if(d.gsp){unsure();gsp=+d.gsp;gs[gk]=gsp?(my(gk)>=R.FIRST?my(gk):R.FIRST):(my(gk)<R.FIRST?my(gk):myLv());return gifts(true)} if(d.g){unsure();gs[gk]=+d.g;return gifts(true)} if(d.prof){pf=d.prof;go('prof');return prof()}
   if(d.seat){const x=ACC.u&&ACC.u.friends.find(f=>f.on&&!picks.includes(f.id));if(x){picks.push(x.id);return paint()}return $('create').click()}
   if(d.pickf){picks=picks.includes(d.pickf)?picks.filter(x=>x!==d.pickf):[...picks.slice(-1),d.pickf];return paint()}
@@ -1231,7 +1234,7 @@ document.addEventListener('click',async e=>{
 });
 $('pick').addEventListener('click',()=>{const o=$('faceb').hidden;$('faceb').hidden=!o;$('pick').setAttribute('aria-expanded',String(o))}); $('lvl').addEventListener('click',()=>{lvt='tLv';go('level')}); $('toG').addEventListener('click',()=>go('gifts'));
 $('nameb').addEventListener('click',()=>{const f=$('aform');f.hidden=!f.hidden;if(!f.hidden){$('ainp').value=me.name;$('ainp').focus()}}); $('shw').addEventListener('click',async()=>{const b=$('shw');if(b.disabled)return;b.disabled=true;await acc('show',{x:ACC.u&&ACC.u.shw?0:1});b.disabled=false;paint()}); $('msnd').addEventListener('click',()=>{$('snd').click();paint()});
-$('aform').addEventListener('submit',async e=>{e.preventDefault();const x=R.cleanName($('ainp').value);if(!x)return note(t('needName'));$('ainp').blur();if(ACC.u){if(await acc('name',{x}))return}else{me={...me,name:x};LS.set('ramji-me',me);LS.set('ramji-gn',x)}$('aform').hidden=true;paint();note(t('aSaved'))});
+$('aform').addEventListener('submit',async e=>{e.preventDefault();const x=R.cleanName($('ainp').value);if(!x)return note(t('needName'));$('ainp').blur();if(ACC.u){if(await acc('name',{x}))return}else{me={...me,name:x};LS.set('ramji-me',me);LS.set('ramji-gn',x);guestApp()}$('aform').hidden=true;paint();note(t('aSaved'))});
 $('apick').addEventListener('click',()=>$('afile').click());
 $('afile').addEventListener('change',async()=>{
   const f=$('afile').files[0]; $('afile').value=''; if(!f)return;
@@ -1239,7 +1242,7 @@ $('afile').addEventListener('change',async()=>{
 });
 $('aback').addEventListener('click',()=>acc('unphoto'));
 $('alink').addEventListener('click',async()=>{const url=location.origin+'/f/'+ACC.u.link;$('alinkt').hidden=false;if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:t('name'),text:t('aLinkX'),url});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(url);note(t('aCopied'))}catch(e){getSelection().selectAllChildren($('alinkt'))}});
-const bye=()=>{me=null;picks=[];LS.del('ramji-me');screen('login')};
+const bye=()=>{if(FULL)return toApp('signout');me=null;picks=[];LS.del('ramji-me');screen('login')};
 $('aout').addEventListener('click',async()=>{if(!ACC.u||await acc('out',{x:await pushStop(true)})==='')bye()});
 $('adel').addEventListener('click',async()=>{if(!sureDel){$('adel').textContent=t('aDel2');sureDel=setTimeout(()=>{sureDel=0;$('adel').textContent=t('aDel')},5000);return}clearTimeout(sureDel);sureDel=0;$('adel').textContent=t('aDel');if(await acc('delete')===''){bye();note(t('aGone'))}});
 /* نخستین بار پس از باز شدن، و سپس آرام: در منو هر ۲۰ ثانیه، سر میز هر ۶۰ ثانیه، فقط برای کسی که حساب دارد */
@@ -1572,10 +1575,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(lostAt
 const mineT=me&&saved&&saved.c&&saved.t&&(!inv||inv===saved.c);
 /* دکمه بازگشت گوشی را اپ می‌فرستد: true یعنی همین‌جا یک صفحه عقب رفت، false یعنی اپ این صفحه را ببندد */
 if(APP){
-  document.body.classList.add('inapp','wait'); LS.set('ramji-lang',lang); window.ramjiBack=()=>{if(page==='acct'||!APPPAGES.includes(page))return false;go(UP[page]||'acct');return true};
+  document.body.classList.add(FULL?'infull':'inapp','wait'); LS.set('ramji-lang',lang); window.ramjiBack=()=>{if(page==='acct'||!APPPAGES.includes(page))return false;go(UP[page]||'acct');return true};
   screen('acct');
-  const boot=async()=>{const e=await look(), u=ACC.u; if(u){appReady=true;me={name:u.name,look:u.look};document.body.classList.remove('wait');screen('acct');paint()}else if(!e)toApp('signout');else{note(t('netE'));setTimeout(boot,4000)}};
-  boot();
+  const start=()=>{const p=QS.get('p');document.body.classList.remove('wait');if(p&&APPPAGES.includes(p)&&p!=='acct'){go(p);UP[p]='menu';document.querySelectorAll('#'+p+' .bk').forEach(b=>b.dataset.back='menu')}};
+  if(APPG){const m=location.hash.match(/^#(\d{1,2})\.((?:[\da-f]{2})+)$/);ACC={p:ACC.p,u:null};me={name:R.cleanName(m?new TextDecoder().decode(new Uint8Array(m[2].match(/../g).map(x=>parseInt(x,16)))):'')||t('guestL'),look:m?+m[1]%R.LOOKS:0};LS.set('ramji-me',me);screen('acct');paint();start();look()}
+  const boot=async()=>{const e=await look(), u=ACC.u; if(u){appReady=true;me={name:u.name,look:u.look};screen('acct');paint();start()}else if(!e)toApp('signout');else{note(t('netE'));setTimeout(boot,4000)}};
+  if(!APPG)boot();
 }
 else if(me&&(alone||mineT&&navigator.onLine===false)){inv='';going=true;if(!alone)toast(t('offMode'));sit(solo())}
 else if(mineT){inv='';lostAt=Date.now()-3500;resume();setTimeout(()=>{if(!S&&!going&&src)menu()},1500)}
@@ -1585,7 +1590,7 @@ else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEA
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(APP){}else if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.9.6', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.9.7', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator&&!APP){

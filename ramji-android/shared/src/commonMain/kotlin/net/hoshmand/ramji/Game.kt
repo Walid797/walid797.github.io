@@ -13,6 +13,12 @@ interface Store {
 /** یک بازی با کامپیوتر، همه روی همین گوشی. */
 class Game private constructor(val table: SoloTable, store: Store, clock: () -> Long) : Play(store, clock) {
     private var savedAt = 0L
+    /** نام، چهره و طرح‌های خود شما. */
+    var me = Person()
+        set(value) {
+            field = value
+            view = view.copy(seats = listOf(value) + view.seats.drop(1))
+        }
 
     init {
         view = snapshot()
@@ -20,6 +26,8 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
 
     private fun changed() {
         show(snapshot())
+        // برای «تازه آمده‌اید؟» در منو
+        if (table.phase == SoloTable.Phase.REST && table.result?.over == true) store.put("pc.games", "1")
         save()
     }
 
@@ -28,7 +36,11 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
         var moved = table.advance(now)
         // مهلت تمام شد: دست‌های درستی که چیده‌اید فرستاده می‌شود
         if (table.phase == SoloTable.Phase.BUILD && table.laid(0) == null && now >= table.buildEnd) {
-            moved = table.ready(table.round, goodHands(), now) == null || moved
+            val hands = goodHands()
+            if (table.ready(table.round, hands, now) == null) {
+                late = hands.size
+                moved = true
+            }
         }
         if (moved) changed() else if (now - savedAt > 3000) save()
     }
@@ -69,6 +81,7 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
             Outcome(
                 r.kind, r.seat, r.points, r.winners, r.over,
                 hands = if (r.kind == SoloTable.Kind.SHOW || r.kind == SoloTable.Kind.HAMMER) laid.map { it?.hands.orEmpty() } else emptyList(),
+                rest = if (r.kind == SoloTable.Kind.SHOW || r.kind == SoloTable.Kind.HAMMER) laid.map { it?.rest.orEmpty() } else emptyList(),
                 four = if (r.kind == SoloTable.Kind.FOUR) Rules.fours(deal!!.all[r.seat]) else emptyList(),
             )
         }
@@ -80,9 +93,9 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
             },
             round = table.round,
             goal = table.goal,
-            seats = listOf(Person(), Person(bot = 1), Person(bot = 2)),
+            seats = listOf(me, Person(bot = 1), Person(bot = 2)),
             total = table.total,
-            log = table.log.map { it.points },
+            log = table.log.map { r -> Past(r.points, r.kind, r.winners.mapIndexed { n, w -> w to r.shown.getOrElse(n) { emptyList() } }) },
             cards = deal?.all?.get(0).orEmpty(),
             counts = deal?.all?.map { it.size } ?: listOf(17, 17, 17),
             mine = laid[0]?.hands,
@@ -93,6 +106,15 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
             roundAt = table.roundAt,
             showAt = table.showAt,
             result = result,
+            dealer = deal?.dealer ?: 0,
+            got = deal?.got?.get(0).orEmpty(),
+            field = deal?.field ?: -1,
+            key = deal?.key ?: -1,
+            owner = deal?.owner ?: -1,
+            spare = laid[0]?.rest.orEmpty(),
+            lockedBy = table.lock,
+            restEnd = table.restEnd,
+            solo = true,
         )
     }
 

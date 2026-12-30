@@ -1,31 +1,31 @@
 package net.hoshmand.ramji
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -33,26 +33,59 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import kotlin.math.PI
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.sin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import net.hoshmand.ramji.engine.Rules
-import net.hoshmand.ramji.engine.SoloTable
+import net.hoshmand.ramji.engine.SoloTable.Kind
 import net.hoshmand.ramji.res.Res
 import net.hoshmand.ramji.res.ava1
+import net.hoshmand.ramji.res.ava10
+import net.hoshmand.ramji.res.ava11
+import net.hoshmand.ramji.res.ava12
 import net.hoshmand.ramji.res.ava13
 import net.hoshmand.ramji.res.ava14
 import net.hoshmand.ramji.res.ava2
@@ -63,104 +96,27 @@ import net.hoshmand.ramji.res.ava6
 import net.hoshmand.ramji.res.ava7
 import net.hoshmand.ramji.res.ava8
 import net.hoshmand.ramji.res.ava9
-import net.hoshmand.ramji.res.ava10
-import net.hoshmand.ramji.res.ava11
-import net.hoshmand.ramji.res.ava12
 import net.hoshmand.ramji.res.chair1
 import net.hoshmand.ramji.res.chair2
-import net.hoshmand.ramji.res.chair3
+import net.hoshmand.ramji.res.coin
+import net.hoshmand.ramji.res.frame1
+import net.hoshmand.ramji.res.frame2
+import net.hoshmand.ramji.res.lead
 import net.hoshmand.ramji.res.tall1
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.graphics.shadow.Shadow as Glow
 
-/* مدت‌ها؛ با زمان‌بندی engine.js هماهنگ است (۲۹۰۰ میلی‌ثانیه برای هر دست) */
-private const val OPEN_AFTER = 600L
-private const val PER_HAND = 2900L
-private const val WINNER_AFTER = 1300L
-private const val DEAL_STEP = 55
+/* صفحه میز: همان لایه‌ها، جاها و رنگ‌های #stage در سایت (۴۱۲×۸۰۰). گرداننده آن Board است. */
 
-/* جای پنج دست، جای صندلی‌ها و جای دست‌های باز شده، همان اندازه‌های سایت */
-private val TRAYS = listOf(102 to 306, 206 to 306, 310 to 306, 154 to 402, 258 to 402)
-private val CHAIR = listOf(120 to 631, 236 to 0, 4 to 0)
-private val SHOWN = listOf(206 to 548, 307 to 248, 105 to 248)
+private val Glass = Color(0xE604161C)
+private val Hair = Color(0x47ECD8B4)
+private val OnFelt = Shadow(Color(0xE6000000), Offset(0f, 2f), 9f)
+private val HOME = listOf(120 to 631, 236 to 0, 4 to 0)
 
-private data class Spot(val x: Float, val y: Float, val width: Float, val turn: Float, val z: Float)
-
-/** آنچه پس از چیدن دیده می‌شود: کدام دست باز است (۰ تا ۴)، یا خلاصه دور. */
-private fun revealStep(view: TableView, now: Long): Int {
-    val kind = view.result?.kind ?: return 5
-    if (kind != SoloTable.Kind.SHOW && kind != SoloTable.Kind.HAMMER) return 5
-    val since = now - view.showAt - OPEN_AFTER
-    return if (since < 0) 0 else (since / PER_HAND).toInt().coerceAtMost(5)
-}
-
-@Composable
-fun TableScreen(state: AppState, game: Play, s: Strings) {
-    var sheet by remember(game) { mutableStateOf(false) }
-    var skipped by remember(game) { mutableStateOf(0) }
-    var talking by remember(game) { mutableStateOf(false) }
-    var leaving by remember(game) { mutableStateOf(false) }
-    val online = game as? Online
-    LaunchedEffect(game) {
-        while (true) {
-            game.tick()
-            delay(100)
-        }
-    }
-    val goHome = { if (online != null) leaving = true else state.leave() }
-    state.platform.keepAwake()
-    state.platform.backHandler(true) {
-        when {
-            talking -> talking = false
-            leaving -> leaving = false
-            sheet -> sheet = false
-            else -> goHome()
-        }
-    }
-
-    val view = game.view
-    val names = (0..2).map { nameOf(view.seats[it], it, s) }
-    val rest = view.stage == Stage.REST
-    val revealed by remember(game) { derivedStateOf { revealStep(game.view, game.now) } }
-    val step = if (!rest) -1 else if (skipped == view.round) 5 else revealed
-    val building = view.stage == Stage.BUILD && view.mine == null && view.cards.isNotEmpty()
-
-    val backNumber = if (game is Online) view.back else state.profile?.back ?: 1
-    CompositionLocalProvider(LocalCardBack provides remoteArt(if (backNumber > 1) "/i/back$backNumber.webp" else null)) {
-    Box(Modifier.fillMaxSize()) {
-        // در بازی آنلاین میز و پشت کارت لیدر، و با کامپیوتر طرح خودتان
-        val felt = if (game is Online) view.table else state.profile?.table ?: 1
-        val tall = remoteArt(if (felt > 1) "/i/tall$felt.webp" else null) ?: painterResource(Res.drawable.tall1)
-        Image(tall, null, Modifier.offset(3.dp, 114.dp).size(406.dp, 583.dp), contentScale = ContentScale.FillBounds)
-        for (seat in 0..2) if (view.seats[seat] != null) Seat(seat, game, s, names[seat], if (seat == 0 && game !is Online) state.profile else null)
-
-        if (view.stage != Stage.LOBBY) {
-            for (seat in 1..2) Opponent(seat, game)
-            if (building) Trays(game, s)
-            MyCards(game, step, s.fa)
-            if (step in 0..4) Reveal(game, s, names, step)
-        }
-        if (online != null) Bubbles(online, s)
-        if (view.watching) Note(s.waitingOthers, Modifier.offset(y = 420.dp))
-
-        // بالا: امتیازها و ساعت
-        if (view.stage != Stage.LOBBY) Pill(s.scores, Modifier.offset(164.dp, 18.dp).size(84.dp, 40.dp).testTag("scores"), fill = Ink.pearl, ink = Ink.night, size = 13) { sheet = true }
-        if (view.stage == Stage.BUILD) Clock(game, s)
-        RoundButton(Modifier.offset(6.dp, 662.dp).size(46.dp).testTag("home"), ::homeIcon, goHome)
-        if (online != null) RoundButton(Modifier.offset(58.dp, 662.dp).size(46.dp).testTag("chat"), ::chatIcon) { talking = true }
-
-        if (building) BuildButtons(game, s)
-        if (step in 0..4) Pill(s.skip, Modifier.offset(276.dp, 724.dp).size(126.dp, 62.dp).testTag("skip").zIndex(30f)) { skipped = view.round }
-        if (view.stage == Stage.LOBBY && online != null) LobbyCard(state, online, s)
-        if (rest && step >= 5) Summary(game, s, names)
-        if (sheet) ScoreSheet(game, s, names) { sheet = false }
-        if (online != null) {
-            Trouble(state, online, s)
-            if (talking) Talk(online, s) { talking = false }
-            if (leaving) Ask(s.leaveTitle, s.leaveText, s.leave, s.stay, { leaving = false; online.leave() }) { leaving = false }
-        }
-    }
-    }
-}
+internal val AVATARS = listOf(
+    Res.drawable.ava1, Res.drawable.ava2, Res.drawable.ava3, Res.drawable.ava4, Res.drawable.ava5, Res.drawable.ava6,
+    Res.drawable.ava7, Res.drawable.ava8, Res.drawable.ava9, Res.drawable.ava10, Res.drawable.ava11, Res.drawable.ava12,
+)
 
 fun nameOf(person: Person?, seat: Int, s: Strings): String = when {
     person != null && person.bot > 0 -> s.computer(person.bot)
@@ -168,298 +124,602 @@ fun nameOf(person: Person?, seat: Int, s: Strings): String = when {
     else -> person?.name.orEmpty()
 }
 
-/** دکمه گرد با آیکن کشیده‌شده، تا در همه گوشی‌ها یکسان باشد. */
 @Composable
-private fun RoundButton(modifier: Modifier, icon: (DrawScope) -> Unit, onClick: () -> Unit) {
-    Box(modifier.clip(RoundedCornerShape(23.dp)).background(Color(0xCC04161C)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(22.dp)) { icon(this) }
+fun TableScreen(state: AppState, game: Play, s: Strings) {
+    val board = game.board
+    val w = board.words
+    var sheet by remember(game) { mutableStateOf(false) }
+    var talking by remember(game) { mutableStateOf(false) }
+    val online = game as? Online
+    LaunchedEffect(game) { while (true) { game.tick(); delay(100) } }
+    LaunchedEffect(board) { board.run() }
+    // ساعت نقاشی تنها هنگام حرکت می‌رود؛ میز آرام، باتری نمی‌خورد
+    LaunchedEffect(board) {
+        while (true) {
+            snapshotFlow { board.busyUntil }.first { it > game.time() }
+            while (game.time() < board.busyUntil) withFrameNanos { board.frame = game.time() }
+            board.frame = maxOf(game.time(), board.busyUntil)
+        }
+    }
+    LaunchedEffect(board.toastId) { if (board.toast != null) { delay(4200); board.toastDone() } }
+    online?.let { Comings(it, board) }
+    state.platform.keepAwake()
+    state.platform.backHandler(true) { if (talking) talking = false else sheet = !sheet }
+
+    val view = game.view
+    // در بازی آنلاین میز و پشت کارت لیدر، و با کامپیوتر طرح خودتان
+    val back = if (online != null) view.back else state.profile?.back ?: 1
+    val felt = if (online != null) view.table else state.profile?.table ?: 1
+    CompositionLocalProvider(LocalCardBack provides remoteArt(if (back > 1) "/i/back$back.webp" else null)) {
+        val art = rememberCardArt()
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().shaken(board)) {
+                for (seat in 1..2) Chair(view, board, seat)
+                Box(Modifier.offset(16.dp, 132.dp).size(380.dp, 552.dp).dropShadow(RoundedCornerShape(150.dp), Glow(24.dp, Color(0xBB000000), offset = DpOffset(0.dp, 22.dp))))
+                Image(remoteArt(if (felt > 1) "/i/tall$felt.webp" else null) ?: painterResource(Res.drawable.tall1), null, Modifier.offset(3.dp, 114.dp).size(406.dp, 583.dp), contentScale = ContentScale.FillBounds)
+                if (view.stage != Stage.LOBBY) Message(board)
+                if (board.arranging) Trays(game, w)
+                if (view.stage != Stage.LOBBY) Cards(board, art, above = false)
+                Chair(view, board, 0)
+                if (board.arranging) Touch(board, game)
+                for (seat in 0..2) Person(game, board, seat)
+                if (view.stage != Stage.LOBBY) {
+                    Clock(game, board, s)
+                    Pot(view, w, s)
+                    Box(
+                        Modifier.offset(164.dp, 18.dp).size(84.dp, 40.dp).tap { sheet = true }.dropShadow(RoundedCornerShape(20.dp), Glow(20.dp, Color(0x77000000), offset = DpOffset(0.dp, 8.dp)))
+                            .background(Ink.pearl, RoundedCornerShape(20.dp)).testTag("scores"),
+                        contentAlignment = Alignment.Center,
+                    ) { Txt(w.scores, size = 14f, weight = W900, color = Ink.night) }
+                    if (board.arranging) Tools(game, w)
+                }
+                if (online != null) {
+                    RoundIcon(FACE, Modifier.offset(362.dp, 664.dp).testTag("face")) { talking = true }
+                    RoundIcon(CHAT, Modifier.offset(362.dp, 612.dp).testTag("chat")) { talking = true }
+                }
+                if (view.stage != Stage.LOBBY) {
+                    Buttons(board, w, view.minusCost)
+                    Cards(board, art, above = true)
+                    Effects(board, w)
+                }
+                if (online != null) Bubbles(online, s)
+            }
+            board.toast?.let {
+                Box(Modifier.fillMaxWidth().offset(y = 626.dp).zIndex(3f), contentAlignment = Alignment.TopCenter) {
+                    Txt(
+                        it, Modifier.widthIn(max = 360.dp).dropShadow(RoundedCornerShape(20.dp), Glow(30.dp, Color(0x99000000), offset = DpOffset(0.dp, 12.dp)))
+                            .background(Ink.pearl, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 8.dp).testTag("toast"),
+                        size = 15f, color = Ink.night, align = TextAlign.Center,
+                    )
+                }
+            }
+            if (view.stage == Stage.LOBBY && online != null) {
+                LobbyCard(state, online, s)
+                RoundIcon(EXIT, Modifier.offset(4.dp, 664.dp).zIndex(2f).testTag("home")) { sheet = true }
+            }
+            if (sheet) Sheet(game, board, w, close = { sheet = false }) { if (online != null) online.leave() else state.leave() }
+            if (online != null) {
+                Trouble(state, online, s)
+                if (talking) Talk(online, s) { talking = false }
+            }
+        }
     }
 }
 
-private fun homeIcon(d: DrawScope) = d.line { w, h ->
-    moveTo(w * .08f, h * .46f); lineTo(w * .5f, h * .08f); lineTo(w * .92f, h * .46f)
-    moveTo(w * .2f, h * .38f); lineTo(w * .2f, h * .92f); lineTo(w * .8f, h * .92f); lineTo(w * .8f, h * .38f)
+/** قطع شدن، برگشت و رفتن دیگران؛ همان پیام‌های سایت. */
+@Composable
+private fun Comings(game: Online, board: Board) {
+    LaunchedEffect(game) {
+        var old: List<Person?> = game.view.seats
+        snapshotFlow { game.view.seats }.collect { seats ->
+            val w = board.words
+            if (game.view.stage != Stage.LOBBY) for (i in 1..2) {
+                val a = old.getOrNull(i) ?: continue
+                val b = seats[i] ?: continue
+                if (a.bot == 0 && b.bot > 0) board.tell(w.left(a.name))
+                else if (a.bot > 0 && b.bot == 0) board.tell(w.cameBack(b.name))
+                else if (a.bot == 0 && a.present && !b.present) board.tell(if (game.view.bet > 0) w.awayBet(i) else w.awayTap(i))
+                else if (a.bot == 0 && !a.present && b.present) board.tell(w.cameBack(b.name))
+            }
+            old = seats
+        }
+    }
 }
 
-private fun chatIcon(d: DrawScope) = d.line { w, h ->
-    moveTo(w * .1f, h * .14f); lineTo(w * .9f, h * .14f); lineTo(w * .9f, h * .72f); lineTo(w * .46f, h * .72f)
-    lineTo(w * .2f, h * .92f); lineTo(w * .2f, h * .72f); lineTo(w * .1f, h * .72f); close()
+private fun Modifier.shaken(board: Board) = graphicsLayer {
+    val u = (board.frame - board.quakeAt) / 500f
+    if (board.quakeAt > 0 && u in 0f..1f) {
+        val (x, y) = path(u, SHAKE)
+        translationX = x * density
+        translationY = y * density
+    }
 }
-
-private fun DrawScope.line(build: Path.(Float, Float) -> Unit) {
-    val path = Path().apply { build(size.width, size.height) }
-    drawPath(path, Ink.champ, style = Stroke(width = size.width * .09f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+private val SHAKE = listOf(0f to 0f, -7f to 4f, 6f to -5f, -4f to 3f, 3f to -2f, 0f to 0f)
+private fun path(u: Float, points: List<Pair<Float, Float>>): Pair<Float, Float> {
+    val p = u.coerceIn(0f, 1f) * (points.size - 1)
+    val i = p.toInt().coerceAtMost(points.size - 2)
+    val f = p - i
+    return points[i].first + (points[i + 1].first - points[i].first) * f to points[i].second + (points[i + 1].second - points[i].second) * f
 }
 
 @Composable
-private fun Clock(game: Play, s: Strings) {
-    val left by remember(game) { derivedStateOf { ((game.view.buildEnd - game.now).coerceIn(0, SoloTable.BUILD) + 999) / 1000 } }
-    val text = "${s.num((left / 60).toInt())}:${s.num((left % 60 / 10).toInt())}${s.num((left % 10).toInt())}"
-    Box(Modifier.offset(166.dp, 70.dp).size(80.dp, 30.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xE604161C)), contentAlignment = Alignment.Center) {
-        Label(text, size = 17, color = if (left <= 30) Ink.coral else Ink.pearl, weight = FontWeight.Black)
+private fun chairOf(person: Person) =
+    (if (person.bot > 0) person.bot else person.chair.coerceAtLeast(1)).let { n -> remoteArt(if (n > 2) "/i/chair$n.webp" else null) ?: painterResource(if (n == 2) Res.drawable.chair2 else Res.drawable.chair1) }
+
+@Composable
+private fun Chair(view: TableView, board: Board, seat: Int) {
+    val person = view.seats[seat] ?: return
+    val (x, y) = HOME[seat]
+    val art = chairOf(person)
+    val glow = when (board.marks[seat].value) { Mark.OK -> Ink.mint; Mark.LEAD -> Color(0xFFFFDF95); Mark.NONE -> null }
+    val place = Modifier.offset(x.dp, y.dp).size(172.dp)
+    if (glow != null) for (r in listOf(12, 3)) Image(art, null, place.blur(r.dp, BlurredEdgeTreatment.Unbounded), colorFilter = ColorFilter.tint(glow))
+    Image(art, null, place)
+}
+
+@Composable
+private fun frameOf(n: Int) = remoteArt(if (n > 2) "/i/frame$n.webp" else null) ?: painterResource(if (n == 2) Res.drawable.frame2 else Res.drawable.frame1)
+
+/** عکس با قالبش؛ کامپیوتر چهره خودش را دارد. */
+@Composable
+fun Portrait(person: Person, size: Float, modifier: Modifier = Modifier, off: Boolean = false) {
+    val shape = RoundedCornerShape(8.dp)
+    val gray = if (off) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f); for (i in 0..14) if (i % 5 < 3) values[i] *= .7f }) else null
+    Box(modifier.size(size.dp).dropShadow(shape, Glow(10.dp, Color(0xAA000000), offset = DpOffset(0.dp, 4.dp))).background(Ink.deep, shape)) {
+        val face = when (person.bot) { 0 -> AVATARS[person.look.coerceIn(0, AVATARS.lastIndex)]; 2 -> Res.drawable.ava14; else -> Res.drawable.ava13 }
+        Image(painterResource(face), null, Modifier.fillMaxSize().clip(shape), colorFilter = gray)
+        remoteArt(if (person.pic.isNotEmpty()) "/g/p/${person.pic}" else null)?.let { Image(it, null, Modifier.fillMaxSize().clip(shape), contentScale = ContentScale.Crop, colorFilter = gray) }
+        Image(frameOf(if (person.bot > 0) person.bot else person.frame.coerceAtLeast(1)), null, Modifier.align(Alignment.Center).wrapContentSize(unbounded = true).requiredSize((size * 1.852f).dp), colorFilter = gray)
     }
 }
 
 @Composable
-private fun Seat(seat: Int, game: Play, s: Strings, name: String, own: Profile?) {
+private fun BoxScope.Person(game: Play, board: Board, seat: Int) {
     val view = game.view
     val person = view.seats[seat] ?: return
-    val (x, y) = CHAIR[seat]
-    val chair = listOf(Res.drawable.chair3, Res.drawable.chair1, Res.drawable.chair2)[seat]
-    // طرح‌های کسی که حساب دارد از سرور؛ با کامپیوتر، طرح خودتان
-    val seatChair = own?.chair ?: person.chair
-    val frame = own?.frame ?: person.frame
-    val pic = own?.pic ?: person.pic
-    Image(remoteArt(if (seatChair > 0) "/i/chair$seatChair.webp" else null) ?: painterResource(chair), null, Modifier.offset(x.dp, y.dp).size(172.dp))
-    val face = if (own != null) AVATARS[own.look.coerceIn(0, AVATARS.lastIndex)] else avatarOf(person, seat, game is Online)
-    val spot = Modifier.offset((x + 60).dp, (y + 44).dp).size(52.dp)
-    Image(painterResource(face), null, spot.clip(RoundedCornerShape(12.dp)))
-    remoteArt(if (pic.isNotEmpty()) "/g/p/$pic" else null)?.let { Image(it, null, spot.clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop) }
-    // قالب دور عکس، به همان اندازه سایت (۱۸۵٪ عکس)
-    remoteArt(if (frame > 0) "/i/frame$frame.webp" else null)?.let { Image(it, null, Modifier.offset((x + 38).dp, (y + 22).dp).size(96.dp)) }
-    val arranging = view.stage == Stage.BUILD
-    val status = when {
-        !person.present -> "…"
-        arranging -> if (view.ready[seat] >= 0) s.readyNow else s.arranging
-        view.stage == Stage.LOBBY -> s.readyNow
-        else -> s.num(view.total[seat])
-    }
-    Column(
-        Modifier.offset((x + 36).dp, (y + 112).dp).width(100.dp).zIndex(5f).clip(RoundedCornerShape(16.dp)).background(Color(0xE604161C)).padding(vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Label(name, size = 12, weight = FontWeight.ExtraBold)
-        Label(status, size = 11, color = if (arranging && view.ready[seat] >= 0) Ink.mint else Ink.champ)
-    }
-    // کسی که وسط بازی قطع شده
-    if (!person.present && seat != 0 && game is Online && view.stage != Stage.LOBBY) {
-        Pill(s.subIn, Modifier.offset((x + 26).dp, (y + 150).dp).size(120.dp, 34.dp).zIndex(12f), fill = Ink.champ, ink = Ink.night, size = 11) { game.substitute(seat) }
-    }
-}
-
-private fun avatarOf(person: Person, seat: Int, online: Boolean): DrawableResource = when {
-    person.bot == 2 -> Res.drawable.ava14
-    person.bot > 0 -> Res.drawable.ava13
-    !online && seat == 0 -> Res.drawable.ava1
-    else -> AVATARS[person.look.coerceIn(0, AVATARS.lastIndex)]
-}
-
-private val AVATARS = listOf(
-    Res.drawable.ava1, Res.drawable.ava2, Res.drawable.ava3, Res.drawable.ava4, Res.drawable.ava5, Res.drawable.ava6,
-    Res.drawable.ava7, Res.drawable.ava8, Res.drawable.ava9, Res.drawable.ava10, Res.drawable.ava11, Res.drawable.ava12,
-)
-
-/** کارت‌های کامپیوتر، پشت به شما: باز در دست، یا چیده در دسته‌های سه‌تایی. */
-@Composable
-private fun Opponent(seat: Int, game: Play) {
-    val view = game.view
-    if (view.stage != Stage.BUILD) return
-    val centre = if (seat == 1) 307 else 105
-    val hands = view.ready[seat]
-    if (hands < 0) {
-        val n = view.counts[seat]
-        for (i in 0 until n) {
-            val off = i - (n - 1) / 2f
-            CardBack(34f, Modifier.offset((centre - 17 + off * 5.6f).dp, (196 + off * off * .06f).dp).graphicsLayer { rotationZ = off * 2.2f })
+    val w = board.words
+    val (x, y) = HOME[seat]
+    val off = !person.present && person.bot == 0 && view.stage != Stage.LOBBY
+    var asked by remember(game) { mutableStateOf(false) }
+    val online = game as? Online
+    Portrait(
+        person, 52f,
+        Modifier.offset((x + 60).dp, (y + 44).dp).testTag("seat$seat").graphicsLayer { feel(board, seat) }.clickable(remember { MutableInteractionSource() }, null, enabled = off && online != null && view.bet == 0 && seat != 0) {
+            if (asked) { online?.substitute(seat); board.tell(w.subbed(person.name)) } else board.tell(w.subAsk(seat))
+            asked = !asked
+        },
+        off,
+    )
+    if (view.lead == seat && !view.solo) Image(painterResource(Res.drawable.lead), null, Modifier.offset((x + 19).dp, (y + 3).dp).width(50.dp).graphicsLayer { rotationZ = -17f }, contentScale = ContentScale.FillWidth)
+    val lead = board.marks[seat].value == Mark.LEAD
+    val shape = RoundedCornerShape(14.dp)
+    // نام در میانه چوکی می‌نشیند، هر قدر هم که دراز باشد
+    Box(Modifier.offset((x - 14).dp, (y + if (seat == 0) 114 else 117).dp).width(200.dp), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.dropShadow(shape, Glow(12.dp, Color(0x99000000), offset = DpOffset(0.dp, 5.dp))).background(if (lead) Ink.champ else Color(0xE604100F), shape)
+                .border(1.dp, Color(0x80ECD8B4), shape).padding(start = 13.dp, end = 13.dp, top = 3.dp, bottom = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val name = nameAt(view, seat, w.fa)
+            Txt(if (seat == 0 && !view.watching) w.you(person.name.ifEmpty { name }) else name, Modifier.testTag("name$seat"), size = 15f, weight = W900, line = 1.3f, color = if (lead) Ink.night else Ink.pearl, maxLines = 1)
+            Txt(
+                if (view.stage == Stage.LOBBY) "" else board.tags[seat].value, Modifier.testTag("tag$seat"), size = 12f, line = 1.733f, maxLines = 1,
+                color = when (board.marks[seat].value) { Mark.LEAD -> Color(0xFF4B3F29); Mark.OK -> Ink.mint; Mark.NONE -> Ink.champ },
+            )
         }
-    } else repeat(hands) { h ->
-        val x = centre - 15 + (h - (hands - 1) / 2f) * 33
-        for (i in 0..2) CardBack(28f, Modifier.offset((x + i * 1.5f).dp, (198 - i * 1.5f).dp))
+    }
+    if (off) Box(Modifier.offset((x + 36).dp, (y + 14).dp).width(100.dp), contentAlignment = Alignment.TopCenter) {
+        Txt(w.away, Modifier.background(Color(0xFFFFB3A7), RoundedCornerShape(10.dp)).padding(horizontal = 8.dp), size = 12f, weight = W600, line = 1.6f, color = Color(0xFF2A0803))
     }
 }
 
-private fun trayX(i: Int, fa: Boolean): Int = if (fa) 412 - TRAYS[i].first else TRAYS[i].first
+/** joy، sad و act از CSS. */
+private fun androidx.compose.ui.graphics.GraphicsLayerScope.feel(board: Board, seat: Int) {
+    val f = board.feels[seat].value ?: return
+    val t = (board.frame - f.at).toFloat()
+    if (t < 0) return
+    when (f.mood) {
+        Mood.JOY -> if (t < 1650) {
+            val u = t % 550 / 550
+            val (y, r) = when {
+                u < .4f -> -11f * (u / .4f) to -5f * (u / .4f)
+                u < .7f -> ((u - .4f) / .3f).let { -11f * (1 - it) to -5f + 9 * it }
+                else -> 0f to 4f * (1 - (u - .7f) / .3f)
+            }
+            translationY = y * density
+            rotationZ = r
+            val k = if (u < .4f) 1 + .08f * u / .4f else 1 + .08f * (1 - (u - .4f) / .6f)
+            scaleX = k; scaleY = k
+        }
+        Mood.SAD -> if (t < 840) sin(t % 420 / 420 * 2 * PI.toFloat()).let { translationX = -4 * it * density; rotationZ = -3 * it }
+        Mood.ACT -> if (t < 500) { val k = 1 + .12f * sin(t / 500 * PI.toFloat()); scaleX = k; scaleY = k }
+    }
+}
 
 @Composable
-private fun Trays(game: Play, s: Strings) {
+private fun Message(board: Board) {
+    val tip = board.tip
+    if (tip != null) Box(Modifier.offset(24.dp, 447.dp).width(364.dp), contentAlignment = Alignment.TopCenter) {
+        Txt(tip, Modifier.testTag("tip"), size = 14f, color = Color.White, align = TextAlign.Center, shadow = OnFelt)
+    } else Column(Modifier.offset(60.dp, 432.dp).width(292.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (board.title.isNotEmpty()) Txt(board.title, Modifier.testTag("title"), size = 24f, weight = W900, line = 1.35f, color = Ink.champ, align = TextAlign.Center, shadow = OnFelt)
+        if (board.text.isNotEmpty()) Txt(board.text, size = 15f, color = Color(0xFFE2EEEE), align = TextAlign.Center, shadow = OnFelt)
+    }
+}
+
+@Composable
+private fun Trays(game: Play, w: Words) {
+    val board = game.board
+    val shape = RoundedCornerShape(16.dp)
     for (i in 0..4) {
         val cards = game.trays[i]
         val bad = game.isBad(cards)
-        val edge = when {
-            bad -> Ink.coral
-            cards.size == 3 -> Ink.gold
-            game.current == i -> Ink.mint
-            else -> Color(0x8CECD8B4)
+        val now = game.current == i && cards.size < 3
+        val full = cards.size == 3 && !bad
+        val (x, y) = board.tray(i)
+        val glow = if (bad) null else if (now) Glow(20.dp, Color(0x668FE6D2), 3.dp) else if (full) Glow(16.dp, Color(0x80FFD98A), 2.dp) else null
+        var m = Modifier.offset((x - 49).dp, (y - 42).dp).size(98.dp, 84.dp)
+        if (glow != null) m = m.drawBehind {
+            // درخشش بیرون خانه؛ زیر خودش را تیره نمی‌کند
+            val c = glow.color
+            for (n in 1..7) {
+                val d = (n * 2.2f).dp.toPx()
+                drawRoundRect(c.copy(alpha = c.alpha * .17f), Offset(-d / 2, -d / 2), Size(size.width + d, size.height + d), CornerRadius(16.dp.toPx() + d / 2), style = Stroke(d))
+            }
         }
-        Box(
-            Modifier.offset((trayX(i, s.fa) - 49).dp, (TRAYS[i].second - 42).dp).size(98.dp, 84.dp).clip(RoundedCornerShape(16.dp))
-                .background(if (bad) Color(0x40FF6A55) else Color(0x40000000)).border(if (game.current == i || cards.size == 3) 2.5.dp else 1.5.dp, edge, RoundedCornerShape(16.dp))
-                .testTag("tray$i").clickable { game.choose(i) },
-            contentAlignment = Alignment.Center,
-        ) { if (cards.isEmpty()) Label(s.hand(i), size = 13, color = if (game.current == i) Ink.mint else Ink.champ, weight = FontWeight.ExtraBold) }
+        m = m.clip(shape)
+        m = when {
+            bad -> m.background(Color(0x40FF6A55)).border(2.5.dp, Ink.coral, shape)
+            now -> m.background(Color(0x1F8FE6D2)).background(Inset).border(2.5.dp, Ink.mint, shape)
+            full -> m.background(Color(0x1FFFD98A)).background(Inset).border(2.dp, Ink.gold, shape)
+            else -> m.background(Brush.verticalGradient(listOf(Color(0x4D000000), Color(0x1F000000)))).background(Inset).border(1.5.dp, Color(0x8CECD8B4), shape)
+        }
+        Box(m.testTag("tray$i"), contentAlignment = Alignment.Center) {
+            if (cards.isEmpty()) Txt(w.hand(i), size = 13f, weight = W800, color = if (now) Color(0xFFBFF5EA) else Ink.champ)
+        }
     }
-    val spare = game.hand().size
-    val hint = when {
-        game.trays.any(game::isBad) -> s.badHint
-        game.trays.all { it.size == 3 } && spare > 0 -> s.extraHint(spare)
-        else -> s.tapHint
-    }
-    Box(Modifier.offset(24.dp, 446.dp).width(364.dp), contentAlignment = Alignment.Center) {
-        Label(hint, Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xCC04161C)).padding(horizontal = 12.dp), size = 13, color = if (game.trays.any(game::isBad)) Ink.coral else Ink.champ)
+}
+private val Inset = Brush.verticalGradient(0f to Color(0x80000000), .22f to Color(0x00000000))
+
+/** انگشت روی کارت‌ها: زدن، یا کشیدن پس از ۸ پیکسل. */
+@Composable
+private fun Touch(board: Board, game: Play) {
+    Box(Modifier.offset(y = 260.dp).size(STAGE_W.dp, 400.dp).testTag("hand").pointerInput(board) {
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            fun x(o: Offset) = o.x / density
+            fun y(o: Offset) = o.y / density + 260
+            val card = board.pick(x(down.position), y(down.position))
+            var last = down.position
+            var moving = false
+            while (true) {
+                val e = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                if (e == null) { if (moving) board.cancelDrag(); break }
+                if (!e.pressed) {
+                    e.consume()
+                    if (card == null) {
+                        val q = (0..4).firstOrNull { i -> board.tray(i).let { (a, b) -> kotlin.math.abs(a - x(last)) < 49 && kotlin.math.abs(b - y(last)) < 42 } }
+                        if (q != null) game.choose(q)
+                    } else if (moving && card != null) board.drop(card, x(last), y(last))
+                    else if (card != null) board.tap(card)
+                    break
+                }
+                if (e.positionChange() != Offset.Zero) {
+                    last = e.position
+                    if (card != null) {
+                        if (!moving && hypot(last.x - down.position.x, last.y - down.position.y) > 8 * density) moving = true
+                        if (moving) { board.drag(card, x(last), y(last)); e.consume() }
+                    }
+                }
+            }
+        }
+    })
+}
+
+@Composable
+private fun Tools(game: Play, w: Words) {
+    val shape = RoundedCornerShape(14.dp)
+    @Composable
+    fun tool(text: String, x: Int, tag: String, go: () -> Unit) = Box(
+        Modifier.offset(x.dp, 377.dp).size(50.dp).tap(onClick = go).background(Color(0xCC04161C), shape).border(1.dp, Hair, shape).padding(2.dp).testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) { Txt(text, size = 11f, weight = W600, line = 1.35f, align = TextAlign.Center) }
+    tool(if (game.bySuit) w.byRank else w.bySuit, 46, "sort") { game.toggleOrder() }
+    tool(w.clear, 316, "clear") { game.clear() }
+}
+
+@Composable
+private fun RoundIcon(path: String, modifier: Modifier, go: () -> Unit) =
+    Box(
+        modifier.size(46.dp).tap(onClick = go).dropShadow(CircleShape, Glow(18.dp, Color(0x66000000), offset = DpOffset(0.dp, 8.dp))).background(Glass, CircleShape).border(1.dp, Hair, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { Icon(path, 24.dp, Ink.champ) }
+
+private const val FACE = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M8 14.5c2 2.7 6 2.7 8 0M9 9.5v.1M15 9.5v.1"
+private const val CHAT = "M4 5h16v11h-9l-4 4v-4h-3z"
+private const val EXIT = "M10 4H5v16h5M9 12h11M16 8l4 4-4 4"
+
+/** ساعت با خط باقی‌مانده؛ نیم دقیقه آخر سرخ. */
+@Composable
+private fun Clock(game: Play, board: Board, s: Strings) {
+    val alarm = board.alarm ?: return
+    val text by remember(alarm, s) { derivedStateOf { clockText(alarm.end - game.now, alarm.all, s) } }
+    val left by remember(alarm) { derivedStateOf { ((alarm.end - game.now).coerceIn(0, alarm.all).toFloat() / alarm.all * 100).toInt() / 100f } }
+    val hot by remember(alarm) { derivedStateOf { alarm.end - game.now <= 30_000 } }
+    val shape = RoundedCornerShape(18.dp)
+    val ink = if (hot) Color(0xFF2A0803) else Ink.champ
+    Box(
+        Modifier.offset(166.dp, 70.dp).size(80.dp, 29.dp).clip(shape).background(if (hot) Ink.coral else Glass).border(1.dp, Hair, shape)
+            .drawBehind { drawRect(ink, Offset(0f, size.height - 3.dp.toPx()), Size(size.width * left, 3.dp.toPx())) }.testTag("clock"),
+        contentAlignment = Alignment.Center,
+    ) { Txt(text, size = 19f, weight = W900, line = 1.4f, color = if (hot) Color(0xFF2A0803) else Ink.pearl, direction = TextDirection.Ltr) }
+}
+
+@Composable
+private fun Pot(view: TableView, w: Words, s: Strings) {
+    if (view.bet == 0 && view.goal != 50) return
+    Box(Modifier.offset(106.dp, 101.dp).width(200.dp), contentAlignment = Alignment.TopCenter) {
+        Row(Modifier.height(32.dp).background(Glass, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (view.bet > 0) {
+                Image(painterResource(Res.drawable.coin), null, Modifier.size(20.dp))
+                Txt(s.money(view.bet * 3), size = 15f, weight = W900, color = Color(0xFFFFE9BF))
+            }
+            if (view.goal == 50) Txt(w.to50, size = 13f, weight = W700, color = Color(0xFFCFE3E2))
+        }
     }
 }
 
-/** کارت‌های شما: در دست، در خانه‌های دست‌ها، یا آماده و منتظر. هر کارت از جای قبلی به جای نو می‌رود. */
 @Composable
-private fun MyCards(game: Play, step: Int, fa: Boolean) {
-    val view = game.view
-    if (view.stage == Stage.REST && step >= 0) return
-    val laid = view.mine
-    val trays = laid ?: game.trays
-    val hand = game.hand()
-    val spots = HashMap<Int, Spot>()
-    trays.forEachIndexed { t, cards ->
-        cards.forEachIndexed { i, card ->
-            val x = trayX(t, fa) + (i - (cards.size - 1) / 2f) * 23
-            spots[card] = Spot(x, TRAYS[t].second.toFloat(), 40f, (i - 1) * 4f, 10f + t * 3 + i)
-        }
+private fun Buttons(board: Board, w: Words, cost: Int) {
+    val shape = RoundedCornerShape(31.dp)
+    if (board.go.isNotEmpty()) {
+        val on = board.goOn
+        Box(
+            Modifier.offset(276.dp, 724.dp).size(126.dp, 62.dp).tap(on) { board.press() }.dropShadow(shape, Glow(26.dp, Color(0x77000000), offset = DpOffset(0.dp, 10.dp)))
+                .background(if (on) Ink.champ else Color(0xC704161C), shape).then(if (on) Modifier else Modifier.border(1.dp, Hair, shape)).padding(horizontal = 10.dp, vertical = 4.dp).testTag("go"),
+            contentAlignment = Alignment.Center,
+        ) { Txt(board.go, size = if (on) 15f else 13.5f, weight = W900, line = 1.25f, color = if (on) Ink.night else Color(0xFFBFD0D2), align = TextAlign.Center) }
     }
-    val twoRows = hand.size > 9
-    val first = if (twoRows) (hand.size + 1) / 2 else hand.size
-    hand.forEachIndexed { index, card ->
-        val top = index < first && twoRows
-        val row = if (index < first) hand.subList(0, first) else hand.subList(first, hand.size)
-        val off = row.indexOf(card) - (row.size - 1) / 2f
-        val y = (if (top) 510f else 594f) + off * off * .35f
-        // پس از آماده شدن، کارت‌های اضافه کنار می‌روند
-        spots[card] = if (laid != null) Spot(206 + off * 14, 500f, 40f, off * 5, 20f + index)
-        else Spot(206 + off * 39.5f, y, 66f, off * 1.3f, 40f + index)
-    }
-    var dealt by remember(view.round) { mutableStateOf(false) }
-    val dealing by remember(view.round) { derivedStateOf { game.now - game.view.roundAt < 1500 } }
-    LaunchedEffect(view.round) { dealt = true }
-    view.cards.forEachIndexed { order, card ->
-        val spot = spots[card] ?: return@forEachIndexed
-        key(view.round, card) {
-            val to = if (dealt) spot else Spot(206f, 360f, 40f, 0f, spot.z)
-            val spec = tween<Float>(260, delayMillis = if (dealing) order * DEAL_STEP else 0)
-            val x by animateFloatAsState(to.x, spec)
-            val y by animateFloatAsState(to.y, spec)
-            val w by animateFloatAsState(to.width, spec)
-            val turn by animateFloatAsState(to.turn, spec)
-            CardFace(
-                card, spot.width,
-                Modifier.zIndex(spot.z).offset((x - spot.width / 2).dp, (y - spot.width * 40 / 58).dp)
-                    .graphicsLayer {
-                        rotationZ = turn
-                        scaleX = w / spot.width
-                        scaleY = w / spot.width
-                        transformOrigin = TransformOrigin.Center
-                    }
-                    .testTag("card$card")
-                    .clickable(remember { MutableInteractionSource() }, indication = null) {
-                        if ((game.view.mine ?: game.trays).any { card in it }) game.untap(card) else game.tapCard(card)
-                    },
+    val state = board.minus
+    if (state != MinusButton.HIDDEN) {
+        val sure = state == MinusButton.SURE
+        val shut = state == MinusButton.SHUT
+        Box(
+            Modifier.offset(10.dp, 724.dp).size(126.dp, 62.dp).tap(!shut) { board.pressMinus() }.background(if (sure) Ink.coral else Color(0xE004161C), shape)
+                .border(1.5.dp, if (shut) Color(0x2EFFFFFF) else Ink.coral, shape).padding(horizontal = 6.dp).testTag("minus"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Txt(
+                if (sure) w.sure else if (shut) w.minusOff else w.minus(cost), size = 16f, weight = if (sure) W900 else W600, line = 1.25f, align = TextAlign.Center,
+                color = if (sure) Color(0xFF2A0803) else if (shut) Color(0xFFA5B9BC) else Color(0xFFFFB3A7),
             )
         }
     }
 }
 
+/* ---------- جرقه، نام بزرگ، چکش و امتیاز ---------- */
 @Composable
-private fun BuildButtons(game: Play, s: Strings) {
-    val view = game.view
-    val good = game.goodHands().size
-    val inTrays = game.trays.sumOf { it.size }
-    if (inTrays > 0) Pill(s.again, Modifier.offset(314.dp, 664.dp).size(92.dp, 46.dp).testTag("clear").zIndex(60f), fill = Color(0xCC04161C), size = 11) { game.clear() }
-    else Pill(if (game.bySuit) s.byRank else s.bySuit, Modifier.offset(314.dp, 664.dp).size(92.dp, 46.dp).zIndex(60f), fill = Color(0xCC04161C), size = 11) { game.toggleOrder() }
-    if (!view.locked) {
-        Pill(s.minus(view.minusCost), Modifier.offset(10.dp, 724.dp).size(126.dp, 62.dp).testTag("minus"), fill = Color(0x33FF6A55), ink = Color(0xFFFFB3A8), size = 15) { game.minus() }
-    }
-    val text = if (good >= 3) s.ready(good) else s.need((9 - inTrays).coerceAtLeast(1))
-    Pill(text, Modifier.offset(276.dp, 724.dp).size(126.dp, 62.dp).testTag("ready"), fill = Ink.champ, ink = Ink.night, size = 14, enabled = game.canReady) { game.ready() }
-}
-
-@Composable
-private fun Reveal(game: Play, s: Strings, names: List<String>, step: Int) {
-    val view = game.view
-    val res = view.result ?: return
-    val judged by remember(game, view.round, step) { derivedStateOf { game.now - game.view.showAt - OPEN_AFTER - step * PER_HAND >= WINNER_AFTER } }
-    val winner = res.winners.getOrNull(step) ?: return
-    for (seat in 0..2) {
-        val hand = res.hands.getOrNull(seat)?.getOrNull(step) ?: continue
-        val (cx, cy) = SHOWN[seat]
-        key(view.round, step, seat) {
-            var seen by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { seen = true }
-            val grow by animateFloatAsState(if (!seen) .3f else if (judged && seat == winner) 1.08f else 1f, tween(300))
-            Box(Modifier.offset((cx - 62).dp, (cy - 48).dp).size(124.dp, 96.dp).zIndex(if (seat == winner) 25f else 20f).graphicsLayer { scaleX = grow; scaleY = grow }) {
-                hand.forEachIndexed { i, card ->
-                    CardFace(card, 62f, Modifier.offset((i * 31).dp, (if (i == 1) 0 else 4).dp).graphicsLayer { rotationZ = (i - 1) * 6f }, glow = judged && seat == winner, dim = judged && seat != winner)
-                }
+private fun Effects(board: Board, w: Words) {
+    Canvas(Modifier.fillMaxSize()) {
+        val t = board.frame
+        val u = size.width / STAGE_W
+        val flash = (t - board.flashAt) / 900f
+        if (board.flashAt > 0 && flash in 0f..1f) drawRect(
+            Brush.radialGradient(.3f to Color(0x00FF6A55), 1f to Color(0xB3FF6A55), center = center, radius = size.maxDimension * .6f),
+            Offset(-size.width, -size.height), Size(size.width * 3, size.height * 3), alpha = .9f * (1 - flash),
+        )
+        val ring = (t - board.ringAt) / 800f
+        if (board.ringAt > 0 && ring in 0f..1f) {
+            val k = .2f + 4f * (1 - (1 - ring) * (1 - ring))
+            drawCircle(Ink.champ.copy(alpha = 1 - ring), 60 * k * u, Offset(206 * u, 350 * u), style = Stroke(5 * k * u))
+        }
+        for (s in board.sparks) {
+            val v = (t - s.at).toFloat() / s.ms
+            if (v !in 0f..1f) continue
+            val p = 1 - (1 - v) * (1 - v) * (1 - v)
+            val a = (p / .55f).coerceAtMost(1f)
+            val b = ((p - .55f) / .45f).coerceIn(0f, 1f)
+            val k = if (b > 0) 1 - .6f * b else .3f + .7f * a
+            val turn = s.turn * (90 * a + 110 * b)
+            withTransform({
+                translate((s.x + (s.u - s.x) * a) * u, (s.y + (s.v - s.y) * a + s.drop * b * b) * u)
+                rotate(turn, Offset.Zero)
+                scale(k * u, k * u, Offset.Zero)
+            }) {
+                if (s.bar) drawRoundRect(s.color.copy(alpha = 1 - b), Offset.Zero, Size(7f, 15f), CornerRadius(2f)) else drawCircle(s.color.copy(alpha = 1 - b), 4.5f, Offset(4.5f, 4.5f))
             }
         }
+        val ham = (t - board.hammerAt) / 1250f
+        if (board.hammerAt > 0 && ham in 0f..1f) hammer(ham, u)
     }
-    Column(Modifier.offset(76.dp, 352.dp).width(260.dp).clip(RoundedCornerShape(22.dp)).background(Color(0xD904161C)).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Label(s.hand(step), size = 24, color = Ink.champ, weight = FontWeight.Black)
-        if (judged) Label(s.takes(names[winner], step + 1, winner == 0), size = 15)
+    board.points?.let { p ->
+        val x0 = SPOT[p.seat].first
+        val y0 = SPOT[p.seat].second - if (p.seat != 0) -46 else 66
+        val (hx, hy) = HEAD[p.seat]
+        Box(Modifier.offset(x0.dp - 90.dp, y0.dp - 40.dp).size(180.dp, 80.dp).graphicsLayer {
+            val t = board.frame
+            val a = 1 - (1 - (t - p.at) / 460f).coerceIn(0f, 1f).let { it * it }
+            val b = ((t - p.gone) / 450f).coerceIn(0f, 1f).let { it * it }
+            var k = if (a < .6f) .2f + 1.05f * a / .6f else 1.25f - .25f * (a - .6f) / .4f
+            if (b > 0) {
+                val mx = (hx - x0) / 2 + 24
+                val my = (hy - y0) / 2
+                if (b < .6f) (b / .6f).let { translationX = mx * it * density; translationY = my * it * density; k = 1 + .1f * it }
+                else ((b - .6f) / .4f).let {
+                    translationX = (mx + (hx - x0 - mx) * it) * density
+                    translationY = (my + (hy + 20 - y0 - my) * it) * density
+                    k = 1.1f - .75f * it
+                    alpha = 1 - it
+                }
+            }
+            if (t < p.at || b >= 1) alpha = 0f
+            scaleX = k; scaleY = k
+        }, contentAlignment = Alignment.Center) {
+            Txt(p.text, Modifier.background(Ink.coral, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 4.dp), size = 19f, weight = W900, color = Color(0xFF2A0803))
+        }
+    }
+    board.slam?.let { Slammed(board, it) }
+    board.tally?.let { Counted(board, it, w) }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.hammer(p: Float, u: Float) {
+    // کلیدهای همان حرکت: زمان، x، y، زاویه، پیدایی
+    val keys = listOf(listOf(0f, 90f, 30f, 30f, 0f), listOf(.32f, 0f, 0f, 22f, 1f), listOf(.5f, 0f, 0f, -76f, 1f), listOf(.64f, 0f, 0f, -58f, 1f), listOf(.76f, 0f, 0f, -74f, 1f), listOf(1f, 120f, 30f, -40f, 0f))
+    val i = keys.indexOfLast { it[0] <= p }.coerceIn(0, keys.size - 2)
+    val f = ((p - keys[i][0]) / (keys[i + 1][0] - keys[i][0])).let { if (i == 1) it * it * it else it }
+    val v = List(5) { keys[i][it] + (keys[i + 1][it] - keys[i][it]) * f }
+    fun part(x: Float, y: Float, w: Float, h: Float, r: Float, c: Long) = drawRoundRect(Color(c), Offset(x, y), Size(w, h), CornerRadius(r), alpha = v[4])
+    withTransform({
+        scale(u, u, Offset.Zero)
+        translate(325 + v[1], 148 + v[2])
+        rotate(v[3], Offset(60f, 200f))
+    }) {
+        part(52f, 44f, 16f, 152f, 8f, 0xFFC98D64); part(60f, 44f, 8f, 152f, 4f, 0x26000000)
+        part(50f, 150f, 20f, 46f, 9f, 0xFFFF6A55); part(12f, 10f, 96f, 52f, 10f, 0xFFECD8B4); part(12f, 38f, 96f, 24f, 10f, 0x21000000)
+        part(4f, 5f, 20f, 62f, 7f, 0xFFF8F4ED); part(96f, 5f, 20f, 62f, 7f, 0xFFC9AB7A)
     }
 }
 
 @Composable
-private fun Summary(game: Play, s: Strings, names: List<String>) {
-    val view = game.view
-    val res = view.result ?: return
-    val headline = when (res.kind) {
-        SoloTable.Kind.HAMMER -> s.hammer
-        SoloTable.Kind.FOUR -> s.four
-        SoloTable.Kind.MINUS -> s.minusBy(names[res.seat], -res.points[res.seat])
-        SoloTable.Kind.SHOW -> s.round(view.log.size)
+private fun Slammed(board: Board, b: Slam) {
+    val pen = rememberTextMeasurer()
+    val font = vazir()
+    // نوشته دراز کوچک می‌شود تا از ۳۵۰ نگذرد
+    val size = remember(b, font) { val wide = pen.measure(b.text, TextStyle(fontSize = 110.sp, fontWeight = W900, fontFamily = font)).size.width.toFloat(); wide }
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    val px = min(110f, 110 * 350 / (size / density).coerceAtLeast(1f))
+    Box(Modifier.offset(y = b.top.dp).fillMaxWidth().graphicsLayer {
+        val u = (board.frame - b.at).toFloat() / b.ms
+        val (k, a) = when {
+            u < 0 || u >= 1 -> 1f to 0f
+            u < .09f -> (u / .09f).let { it * it * it }.let { 3.4f - 2.4f * it to it }
+            u < .92f -> 1 + .05f * (u - .09f) / .83f to 1f
+            else -> ((u - .92f) / .08f).let { 1.05f - .15f * it to 1 - it }
+        }
+        scaleX = k; scaleY = k; alpha = a
+        clip = false
+    }, contentAlignment = Alignment.Center) {
+        Txt(b.text, Modifier.wrapContentSize(unbounded = true), size = px, weight = W900, color = Ink.champ, maxLines = 1, shadow = Shadow(Color(0xBB000000), Offset(0f, 12 * density), 40 * density))
     }
-    Box(Modifier.offset(22.dp, 170.dp).width(368.dp).zIndex(50f)) {
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Color(0xF704161C)).border(1.dp, Color(0x55ECD8B4), RoundedCornerShape(30.dp)).padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+}
+
+@Composable
+private fun Counted(board: Board, c: Tally, w: Words) {
+    val n by remember(c) { derivedStateOf { c.value(board.frame) } }
+    val home = Board.COIN[c.seat]
+    Box(Modifier.size(128.dp).graphicsLayer {
+        val t = board.frame
+        var x = CX; var y = c.y; var k = 1f
+        val a = (t - c.at) / 320f
+        if (a < 0) k = 0f else if (a < 1) k = if (a < .7f) 1.15f * a / .7f else 1.15f - .15f * (a - .7f) / .3f
+        val b = (t - c.full) / 380f
+        if (b in 0f..1f) k = if (b < .35f) 1 + .32f * b / .35f else 1.32f - .32f * (b - .35f) / .65f
+        val g = ((t - c.leave) / 520f).coerceIn(0f, 1f).let { it * it }
+        if (g > 0) {
+            val mx = (CX + home.first) / 2 + if (c.seat != 0) 26 else 40
+            val my = (c.y + home.second) / 2
+            if (g < .6f) (g / .6f).let { x += (mx - x) * it; y += (my - y) * it; k = 1 - .2f * it }
+            else ((g - .6f) / .4f).let { x = mx + (home.first - mx) * it; y = my + (home.second + 20 - my) * it; k = .8f - .58f * it; alpha = 1 - it }
+        }
+        translationX = (x - 64) * density
+        translationY = (y - 64) * density
+        scaleX = k; scaleY = k
+        transformOrigin = TransformOrigin.Center
+    }.drawBehind { drawCircle(Color(0x40FF6A55), 70.dp.toPx()) }.background(Ink.coral, CircleShape), contentAlignment = Alignment.Center) {
+        Txt(w.n(n), size = 66f, weight = W900, line = 1.1f, color = Ink.night)
+    }
+}
+
+/* ---------- جدول امتیازها ---------- */
+@Composable
+private fun Sheet(game: Play, board: Board, w: Words, close: () -> Unit, leave: () -> Unit) {
+    val view = game.view
+    val live = board.current
+    // تا پایان نمایش، دور تازه با امتیاز پیش از وقتش دیده نمی‌شود
+    val log = if (live != null) view.log.take(board.round - 1) + live else view.log
+    var open by remember { mutableIntStateOf(log.size - 1) }
+    var sure by remember { mutableStateOf(false) }
+    LaunchedEffect(sure) { if (sure) { delay(4000); sure = false } }
+    val shape = RoundedCornerShape(32.dp)
+    val scroll = rememberScrollState()
+    LaunchedEffect(Unit) { scroll.scrollTo(Int.MAX_VALUE) }
+    CompositionLocalProvider(LocalLayoutDirection provides if (w.fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        Box(
+            Modifier.fillMaxSize().zIndex(5f).drawBehind { drawRect(Color(0xD104161C), Offset(-size.width, -size.height), Size(size.width * 3, size.height * 3)) }
+                .clickable(remember { MutableInteractionSource() }, null, onClick = close),
+            contentAlignment = Alignment.Center,
         ) {
-            if (res.over) {
-                val best = view.total.max()
-                val top = (0..2).filter { view.total[it] == best }
-                Label(if (top == listOf(0)) s.youWin else s.wins(top.joinToString(" · ") { names[it] }), size = 26, color = Ink.champ, weight = FontWeight.Black)
-            }
-            Label(headline, size = if (res.over) 15 else 19, color = Ink.champ, weight = FontWeight.ExtraBold)
-            if (res.kind == SoloTable.Kind.FOUR) {
-                val cards = res.four
-                Label(names[res.seat], size = 15)
-                cards.chunked(4).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { row.forEach { CardFace(it, 54f) } }
-                }
-            }
-            val place = Rules.place(view.total)
-            (0..2).sortedByDescending { view.total[it] }.forEach { seat ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (seat == 0) Ink.panel else Ink.deep).padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val line = @Composable {
-                        Label(s.num(place[seat] + 1), Modifier.width(26.dp), color = Ink.soft)
-                        Label(names[seat], Modifier.width(150.dp), weight = FontWeight.ExtraBold)
-                        val p = res.points[seat]
-                        Label(if (p > 0) "+" + s.num(p) else s.num(p), Modifier.width(60.dp), color = if (p < 0) Ink.coral else Ink.mint)
-                        Label(s.num(view.total[seat]), Modifier.width(70.dp), size = 22, color = Ink.champ, weight = FontWeight.Black)
+            Column(
+                Modifier.width(388.dp).heightIn(max = 770.dp).dropShadow(shape, Glow(70.dp, Color(0xAA000000), offset = DpOffset(0.dp, 30.dp))).background(Ink.pearl, shape)
+                    .clickable(remember { MutableInteractionSource() }, null) {}.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp).testTag("sheet"),
+            ) {
+                Txt(w.sheet, size = 24f, weight = W900, line = 1.3f, color = Ink.night)
+                Txt(w.sheetHint, Modifier.padding(bottom = 10.dp), size = 14f, color = Color(0xFF4D6268))
+                Line(listOf("") + (0..2).map { nameAt(view, it, w.fa) }, Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) { t, _ -> Txt(t, size = 15f, weight = W600, color = Ink.night, align = TextAlign.Center) }
+                Column(Modifier.weight(1f, fill = false).heightIn(min = 90.dp).verticalScroll(scroll)) {
+                    if (log.isEmpty()) Txt(w.noRounds, Modifier.fillMaxWidth(), color = Ink.night, align = TextAlign.Center)
+                    log.forEachIndexed { i, g ->
+                        val note = if (g === live) w.live else when (g.kind) { Kind.FOUR -> w.four; Kind.HAMMER -> w.hammer; Kind.MINUS -> w.minusNote; Kind.SHOW -> "" }
+                        Line(
+                            listOf(w.round(i + 1)) + g.points.map(w::signed),
+                            Modifier.drawBehind { drawRect(Color(0x1F04161C), size = Size(size.width, 1.dp.toPx())) }.heightIn(min = 48.dp).clickable(remember { MutableInteractionSource() }, null) { open = if (open == i) -1 else i }
+                                .padding(horizontal = 10.dp, vertical = 9.dp).testTag("round$i"),
+                        ) { t, n ->
+                            if (n == 0) Column(Modifier.fillMaxWidth()) {
+                                Txt(t, size = 15f, weight = W600, color = Ink.night)
+                                if (note.isNotEmpty()) Txt(note, size = 13f, line = 1.3f, color = Color(0xFF1B6B7D))
+                            } else g.points[n - 1].let { p ->
+                                Txt(t, size = 18f, weight = if (p == 0) FontDefault else W600, color = if (p < 0) Color(0xFFC72A12) else if (p == 0) Color(0xFF7B8D91) else Ink.night, align = TextAlign.Center)
+                            }
+                        }
+                        if (open == i) Column(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 10.dp)) {
+                            if (g.won.isEmpty()) Txt(if (g === live) w.noneYet else w.noHands, Modifier.padding(vertical = 3.dp), size = 14f, color = Ink.night)
+                            g.won.forEachIndexed { n, (who, cards) ->
+                                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Txt(w.hand(n), Modifier.width(76.dp), size = 14f, color = Ink.night)
+                                    Txt(nameAt(view, who, w.fa), Modifier.weight(1f), size = 14f, weight = W700, color = Ink.night)
+                                    if (cards.isEmpty()) Txt(w.noHand, size = 14f, color = Ink.night)
+                                    else CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                            for (c in cards) Row(Modifier.background(Color.White, RoundedCornerShape(5.dp)).border(1.dp, Color(0x2604161C), RoundedCornerShape(5.dp)).padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                                val ink = if (Rules.suit(c) % 2 == 1) Color(0xFFDF2B47) else Color(0xFF0B2028)
+                                                Txt(rank(c), size = 14f, weight = W700, line = 1.15f, color = ink)
+                                                SuitMark(Rules.suit(c), 10f, ink)
+                                            }
+                                        }
+                                    }
+                                    Txt(w.points(n + 1), Modifier.width(62.dp), size = 14f, color = Color(0xFF1B6B7D), align = TextAlign.End)
+                                }
+                            }
+                        }
                     }
-                    line()
+                }
+                Line(
+                    listOf(w.sum(view.goal)) + (0..2).map { w.signed(board.total[it] + (live?.points?.get(it) ?: 0)) },
+                    Modifier.padding(top = 10.dp).background(Ink.night, RoundedCornerShape(20.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
+                ) { t, n -> Txt(t, Modifier.testTag("sum$n"), size = if (n == 0) 14f else 21f, weight = W900, color = Ink.champ, align = TextAlign.Center) }
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val round = RoundedCornerShape(25.dp)
+                    Box(Modifier.weight(1f).height(50.dp).tap(onClick = close).background(Color(0x1404161C), round).testTag("close"), contentAlignment = Alignment.Center) { Txt(w.close, weight = W600, color = Ink.night) }
+                    Box(
+                        Modifier.height(50.dp).tap {
+                            if (sure || view.solo) leave() else {
+                                sure = true
+                                if (view.bet > 0 && !view.watching && view.result?.over != true && view.stage != Stage.LOBBY) board.tell(w.quitBet)
+                            }
+                        }.border(1.dp, Color(0x66B3240E), round).padding(horizontal = 20.dp).testTag("quit"),
+                        contentAlignment = Alignment.Center,
+                    ) { Txt(if (sure) w.sure else w.quit, weight = W600, color = Color(0xFFB3240E)) }
                 }
             }
-            Pill(if (view.waitingNext) s.waitingOthers else if (res.over) s.fresh else s.next, Modifier.fillMaxWidth().height(56.dp).testTag("next"), fill = Ink.champ, ink = Ink.night, size = 18, enabled = !view.waitingNext && !view.watching) { game.next() }
         }
     }
 }
+private val FontDefault = androidx.compose.ui.text.font.FontWeight.Normal
 
+/** یک سطر جدول: ۸۶ پیکسل و سه ستون برابر. */
 @Composable
-private fun ScoreSheet(game: Play, s: Strings, names: List<String>, close: () -> Unit) {
-    val view = game.view
-    Box(Modifier.fillMaxSize().zIndex(80f).background(Color(0xF204161C)).clickable { }.padding(18.dp)) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Label(s.scores + " · " + s.goal + " " + s.num(view.goal), Modifier.fillMaxWidth(), size = 20, weight = FontWeight.Black)
-            val row = @Composable { head: String, cells: List<String>, strong: Boolean ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (strong) Ink.panel else Ink.deep).padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Label(head, Modifier.width(82.dp), size = 13, color = Ink.soft)
-                    cells.forEach { Label(it, Modifier.width(92.dp), size = if (strong) 17 else 14, weight = if (strong) FontWeight.Black else FontWeight.Medium) }
-                }
-            }
-            row("", names, false)
-            Column(Modifier.fillMaxWidth().height(560.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                view.log.forEachIndexed { i, points -> row(s.round(i + 1), points.map(s::num), false) }
-            }
-            row(s.total, view.total.map(s::num), true)
-        }
-        Pill(s.close, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(56.dp), fill = Ink.champ, ink = Ink.night) { close() }
+private fun Line(cells: List<String>, modifier: Modifier, cell: @Composable (String, Int) -> Unit) =
+    Row(Modifier.fillMaxWidth().then(modifier), verticalAlignment = Alignment.CenterVertically) {
+        cells.forEachIndexed { i, t -> Box(if (i == 0) Modifier.width(86.dp) else Modifier.weight(1f), contentAlignment = if (i == 0) Alignment.CenterStart else Alignment.Center) { cell(t, i) } }
     }
-}

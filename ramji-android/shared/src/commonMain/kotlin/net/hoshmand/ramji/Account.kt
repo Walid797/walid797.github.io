@@ -102,7 +102,7 @@ object Auth {
     }
 
     sealed interface Fetched {
-        data class Account(val profile: Profile) : Fetched
+        data class Account(val profile: Profile, val live: Live, val raw: String) : Fetched
         /** سرور دیگر این نشست را نمی‌شناسد. */
         data object SignedOut : Fetched
         data object Offline : Fetched
@@ -126,6 +126,8 @@ object Auth {
                     chair = u.int("ch") ?: 0,
                     frame = u.int("fr") ?: 0,
                 ),
+                Live.of(u),
+                u.toString(),
             )
         }
     } catch (e: CancellationException) {

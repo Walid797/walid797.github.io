@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -74,19 +75,23 @@ fun Talk(game: Online, s: Strings, close: () -> Unit) {
     }
 }
 
-/** جمله یا شکلک کنار عکس گوینده. جمله آماده به زبان خود شما دیده می‌شود. */
+/** جمله یا شکلک کنار عکس گوینده (.say). جمله آماده به زبان خود شما دیده می‌شود. */
 @Composable
 fun Bubbles(game: Online, s: Strings) {
-    val spots = listOf(106 to 596, 228 to 136, 8 to 136)
     for (b in game.bubbles) {
-        val (x, y) = spots[b.from]
-        Box(Modifier.offset(x.dp, y.dp).width(176.dp).zIndex(65f), contentAlignment = Alignment.Center) {
-            val words = if (b.quick in s.quick.indices) s.quick[b.quick] else b.text
-            Label(
-                words,
-                Modifier.widthIn(max = 176.dp).clip(RoundedCornerShape(16.dp)).background(if (b.face) Color(0x00000000) else Ink.pearl).padding(horizontal = 10.dp, vertical = 2.dp),
-                size = if (b.face) 34 else 13, color = Ink.night, weight = FontWeight.ExtraBold,
-            )
+        val mine = b.from == 0
+        val words = if (b.quick in s.quick.indices) s.quick[b.quick] else b.text
+        val left = when (b.from) { 0 -> 86; 1 -> 236; else -> 4 }
+        val fill = if (mine) Ink.champ else Ink.pearl
+        Box(
+            Modifier.offset(left.dp, if (mine) 560.dp else 170.dp).width(if (mine) 240.dp else 172.dp).height(100.dp),
+            contentAlignment = if (mine) Alignment.BottomCenter else Alignment.TopCenter,
+        ) {
+            if (b.face) Txt(words, size = 46f, line = 1f)
+            else {
+                Box(Modifier.offset(y = if (mine) 7.dp else (-7).dp).size(16.dp).graphicsLayer { rotationZ = 45f }.background(fill, RoundedCornerShape(3.dp)))
+                Txt(words, Modifier.widthIn(max = if (mine) 240.dp else 172.dp).background(fill, RoundedCornerShape(18.dp)).padding(horizontal = 15.dp, vertical = 8.dp), size = 16f, weight = W600, line = 1.45f, color = Ink.night, align = androidx.compose.ui.text.style.TextAlign.Center)
+            }
         }
     }
 }

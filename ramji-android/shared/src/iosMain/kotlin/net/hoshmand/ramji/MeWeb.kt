@@ -24,6 +24,7 @@ import platform.WebKit.WKNavigationActionPolicy
 import platform.WebKit.WKNavigationDelegateProtocol
 import platform.WebKit.WKWebView
 import platform.WebKit.WKWebViewConfiguration
+import platform.WebKit.WKWebsiteDataStore
 import platform.darwin.NSObject
 
 private const val HOST = "ramji.hoshmand.net"
@@ -35,7 +36,7 @@ private class Guard(private val page: () -> WebPage) : NSObject(), WKNavigationD
             decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyAllow)
             return
         }
-        if (url?.scheme == "ramji-app") page().command(url.host.orEmpty())
+        if (url?.scheme == "ramji-app") page().command(url.host.orEmpty() + (url.query?.let { "?$it" } ?: ""))
         else if (url != null) UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>(), null)
         decisionHandler(WKNavigationActionPolicy.WKNavigationActionPolicyCancel)
     }
@@ -50,10 +51,11 @@ fun MeWeb(page: WebPage, modifier: Modifier) {
     UIKitView(
         modifier = modifier,
         factory = {
-            val web = WKWebView(CGRectZero.readValue(), WKWebViewConfiguration())
+            val web = WKWebView(CGRectZero.readValue(), WKWebViewConfiguration().apply { websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore() })
             web.navigationDelegate = guard
             val pair = page.cookie.substringBefore(';')
-            val cookie = NSHTTPCookie.cookieWithProperties(
+            // مهمان نشست ندارد
+            val cookie = if (pair.endsWith('=')) null else NSHTTPCookie.cookieWithProperties(
                 mapOf<Any?, Any?>(
                     NSHTTPCookieName to pair.substringBefore('='),
                     NSHTTPCookieValue to pair.substringAfter('='),

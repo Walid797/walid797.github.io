@@ -43,7 +43,7 @@ fun MeWeb(page: WebPage, modifier: Modifier) {
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         val url = request.url
-                        if (url.scheme == "ramji-app") current.value.command(url.host.orEmpty())
+                        if (url.scheme == "ramji-app") current.value.command(url.host.orEmpty() + (url.encodedQuery?.let { "?$it" } ?: ""))
                         else if (url.scheme == "https" && url.host == HOST && url.path != "/privacy") return false
                         else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url)) }
                         return true

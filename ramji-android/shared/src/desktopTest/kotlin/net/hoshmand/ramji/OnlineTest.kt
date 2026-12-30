@@ -57,7 +57,7 @@ internal class LocalHttp(private val base: String) : Http {
 
 /** دو بازیکن واقعی روی سرور: یکی برنامه با صفحه، دیگری بی‌صفحه. */
 @OptIn(ExperimentalTestApi::class)
-class OnlineTest {
+abstract class PlayOnline {
     private val server: String? = System.getenv("RAMJI_SERVER")
     private fun clock() = System.currentTimeMillis()
 
@@ -83,13 +83,16 @@ class OnlineTest {
     }
 
     private fun ComposeUiTest.shot(name: String) {
+        Zoom.now = 1f
         repeat(4) { pass(150) }
         val bytes = Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes
         File("build/shots").mkdirs()
         File("build/shots/online-$name.png").writeBytes(bytes)
+        Zoom.now = Zoom.SMALL
+        repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
     }
 
-    private fun play(fa: Boolean) {
+    protected fun play(fa: Boolean) {
         val base = server ?: return println("RAMJI_SERVER is not set: online test skipped")
         val http = LocalHttp(base)
         val strings = Strings(fa)
@@ -101,12 +104,14 @@ class OnlineTest {
                 val shown = androidx.compose.runtime.mutableStateOf(state)
                 mainClock.autoAdvance = false
                 setContent {
-                    CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.size(412.dp, 800.dp)) { App(shown.value) } }
+                    Small { App(shown.value) }
                 }
                 pass(500)
-                tap("friends")
-                onNodeWithTag("name").performTextInput(if (fa) "مریم" else "Maryam")
+                tap("guest")
+                // نام تازه از صفحه «من» می‌آید
+                runOnIdle { state.command("guest?4." + (if (fa) "مریم" else "Maryam").encodeToByteArray().joinToString("") { "%02x".format(it) }) }
                 pass()
+                tap("friends")
                 shot("${if (fa) "fa" else "en"}-friends")
                 tap("newTable")
                 until("the table opens") { (state.game as? Online)?.view?.seats?.get(0) != null }
@@ -139,17 +144,19 @@ class OnlineTest {
                 tap("bot$free")
                 until("the cards are dealt") { mine.view.stage != Stage.LOBBY }
 
+                val board = mine.board
                 var rounds = 0
                 while (rounds < 2) {
                     until("a new round") { mine.view.stage != Stage.LOBBY && (mine.view.stage == Stage.BUILD || rounds == 0) }
-                    if (mine.view.stage == Stage.BUILD) {
-                        repeat(12) { pass(200) }
+                    until("arranging or the end") { board.arranging || mine.view.stage == Stage.REST }
+                    if (board.arranging) {
+                        repeat(4) { pass(200) }
                         val best = Rules.arrange(mine.view.cards)
-                        if (best.size < 3) tap("minus") else {
-                            for (hand in best) for (card in hand) tap("card$card")
+                        if (best.size < 3) { tap("minus"); tap("minus") } else {
+                            for (hand in best) for (card in hand) { touchCard(board, card); pass() }
                             assertTrue(mine.canReady, "hands accepted: ${mine.trays}")
                             if (rounds == 0) shot("${if (fa) "fa" else "en"}-built")
-                            tap("ready")
+                            tap("go")
                         }
                     }
                     until("the round ends") { mine.view.stage == Stage.REST }
@@ -162,16 +169,16 @@ class OnlineTest {
                         until("I see the friend's face") { mine.bubbles.any { it.face && it.text == "🔥" } }
                         shot("${if (fa) "fa" else "en"}-bubble")
                     }
-                    if (has("skip")) tap("skip")
-                    assertTrue(has("next"), "the summary is shown")
+                    until("the round has been shown", 90) { board.goOn && board.current == null }
+                    assertTrue(board.total == mine.view.total, "the seats show the totals")
                     if (rounds == 0) shot("${if (fa) "fa" else "en"}-summary")
-                    assertTrue(mine.view.total == mine.view.total.indices.map { seat -> mine.view.log.sumOf { it[seat] } }, "totals match the log")
+                    assertTrue(mine.view.total == mine.view.total.indices.map { seat -> mine.view.log.sumOf { it.points[seat] } }, "totals match the log")
                     val names = mine.view.seats.map { it!!.name }
                     val friendSeat = names.indexOf("Sara")
                     until("both phones have the same scores") { friend.view.total.sorted() == mine.view.total.sorted() }
                     assertTrue(friend.view.total[0] == mine.view.total[friendSeat], "the friend's score is the same on both")
                     val round = mine.view.round
-                    tap("next")
+                    tap("go")
                     until("the next round", 90) { mine.view.round != round }
                     rounds++
                 }
@@ -180,16 +187,15 @@ class OnlineTest {
                 state = AppState(Platform(store, ::clock, http))
                 shown.value = state
                 pass(500)
-                until("home offers the table") { has("return") }
-                shot("${if (fa) "fa" else "en"}-home-return")
-                tap("return")
-                until("back on the table") { (state.game as? Online)?.view?.cards?.isNotEmpty() == true }
+                until("the app returns to the table by itself") { (state.game as? Online)?.view?.cards?.isNotEmpty() == true }
+                until("the table is drawn") { has("scores") }
 
-                tap("home")
-                assertTrue(sees(strings.leaveTitle), "leaving asks first")
-                tap("yes")
+                tap("scores")
+                tap("quit")
+                assertTrue(state.game != null && sees(state.game!!.board.words.sure), "leaving asks first")
+                tap("quit")
                 until("home again") { state.game == null }
-                assertTrue(state.table == null && !has("return"), "the table is forgotten")
+                assertTrue(state.table == null && has("friends"), "the table is forgotten")
                 until("a computer took the chair") { friend.view.seats.count { it != null && it.bot > 0 } == 2 }
 
                 // کدی که وجود ندارد
@@ -203,7 +209,7 @@ class OnlineTest {
             other.cancel()
         }
     }
-
-    @Test fun `friends play online in English`() = play(false)
-    @Test fun `friends play online in Persian`() = play(true)
 }
+
+class EnglishOnlineTest : PlayOnline() { @Test fun `friends play online`() = play(false) }
+class PersianOnlineTest : PlayOnline() { @Test fun `friends play online`() = play(true) }
