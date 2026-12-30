@@ -75,6 +75,7 @@ class PhoneNear(private val activity: ComponentActivity) : NearGear {
         return answer.await()
     }
 
+    @androidx.annotation.OptIn(androidx.camera.camera2.interop.ExperimentalCamera2Interop::class)
     @Composable
     override fun Camera(lens: String, modifier: Modifier, eye: CameraNews) {
         val context = LocalContext.current
@@ -91,6 +92,7 @@ class PhoneNear(private val activity: ComponentActivity) : NearGear {
             val reader = Executors.newSingleThreadExecutor { Thread(it, "qr") }
             try {
                 val p = ProcessCameraProvider.awaitInstance(context).also { cameras = it }
+                @Suppress("DEPRECATION")
                 val all = p.availableCameraInfos.map { info ->
                     val id = androidx.camera.camera2.interop.Camera2CameraInfo.from(info).cameraId
                     Triple(id, info, Lens(id, if (info.lensFacing == CameraSelector.LENS_FACING_FRONT) LensKind.FRONT else LensKind.BACK))
@@ -132,7 +134,7 @@ class PhoneNear(private val activity: ComponentActivity) : NearGear {
         PeerConnectionFactory.builder().setOptions(PeerConnectionFactory.Options().apply { disableNetworkMonitor = true }).createPeerConnectionFactory().also { factory = it }
     }
 
-    private val net = activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    private val net by lazy { activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager }
 
     /**
      * وای‌فای هات‌سپات انترنت ندارد و اندروید در این وقت همه چیز را از سیم‌کارت می‌فرستد؛ پس اپ تا پایان بازی به وای‌فای بسته می‌شود.
@@ -144,7 +146,9 @@ class PhoneNear(private val activity: ComponentActivity) : NearGear {
         val wifi = all.firstOrNull { (_, c) -> c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !c.hasTransport(NetworkCapabilities.TRANSPORT_VPN) }?.first
         val known = all.mapNotNull { (n, _) -> net.getLinkProperties(n)?.interfaceName }
         val hotspot = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().any { i ->
-            i.isUp && !i.isLoopback && i.name !in known && i.inetAddresses.toList().any { it is Inet4Address && it.isSiteLocalAddress }
+            // خط‌های پنهان سیم‌کارت (IMS) هم نشانی خانگی دارند ولی پخش همگانی ندارند
+            i.isUp && !i.isLoopback && !i.isPointToPoint && i.name !in known && !SIM.containsMatchIn(i.name) &&
+                i.interfaceAddresses.any { it.broadcast != null && (it.address as? Inet4Address)?.isSiteLocalAddress == true }
         }
         net.bindProcessToNetwork(wifi.takeUnless { hotspot })
     }.onFailure { Log.w(TAG, "wifi", it) }
@@ -274,6 +278,7 @@ class PhoneNear(private val activity: ComponentActivity) : NearGear {
 
     /** اپ دوباره از هر شبکه‌ای که انترنت دارد کار می‌گیرد. */
     override fun rest() = later {
+        if (factory == null) return@later
         lines.toList().forEach { it.end() }
         factory?.dispose()
         factory = null
@@ -288,6 +293,7 @@ class PhoneNear(private val activity: ComponentActivity) : NearGear {
 
     companion object {
         private const val TAG = "RamjiNear"
+        private val SIM = Regex("rmnet|ccmni|pdp|seth|wwan|dummy|tun")
         private val HINTS = mapOf(DecodeHintType.TRY_HARDER to true)
 
         /** کد QR در مربع میانه یک تصویر دوربین؛ null یعنی نیست. */

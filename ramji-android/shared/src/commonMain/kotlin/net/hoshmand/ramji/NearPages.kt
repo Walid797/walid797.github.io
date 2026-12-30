@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -55,14 +54,13 @@ internal fun BoxScope.NearLayer(state: AppState, near: Near, s: Strings) {
         return
     }
     state.platform.backHandler(true, near::stop)
-    if (near.playing) state.platform.keepAwake()
-    BoxWithConstraints(Modifier.fillMaxSize().background(Ink.night).pointerInput(Unit) { detectTapGestures {} }.testTag("pair"), contentAlignment = Alignment.TopCenter) {
-        val tall = maxHeight
-        // وقتی جا هست در میانه می‌ایستد (margin:auto)
+    // کد باید تا خوانده شدن روی صفحه بماند
+    if (near.playing || page != NearPage.Home) state.platform.keepAwake()
+    Box(Modifier.fillMaxSize().background(Ink.night).pointerInput(Unit) { detectTapGestures {} }.testTag("pair"), contentAlignment = Alignment.TopCenter) {
         key(page) {
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = tall).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) { Column(Modifier.widthIn(max = 440.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) { Inside(state, near, page, s) } }
         }
         Box(Modifier.align(Alignment.TopEnd).padding(end = 16.dp, top = 14.dp).size(44.dp).tap(onClick = near::stop).background(Teal, CircleShape).testTag("pairx"), contentAlignment = Alignment.Center) {
@@ -90,7 +88,7 @@ private fun ColumnScope.Inside(state: AppState, near: Near, page: NearPage, s: S
         Column(Modifier.fillMaxWidth().background(Color(0xFF0A3340), RoundedCornerShape(26.dp)).padding(start = 12.dp, end = 18.dp, top = 16.dp, bottom = 10.dp)) {
             s.nrSteps.forEachIndexed { i, step ->
                 Row(Modifier.padding(bottom = 6.dp)) {
-                    Txt("${s.num(i + 1)}.", Modifier.widthIn(min = 26.dp).padding(end = 6.dp), line = 1.8f, align = TextAlign.End)
+                    Txt("${i + 1}.", Modifier.widthIn(min = 26.dp).padding(end = 6.dp), line = 1.8f, align = TextAlign.End)
                     Txt(step, Modifier.weight(1f), line = 1.8f)
                 }
             }

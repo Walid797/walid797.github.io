@@ -135,7 +135,7 @@ class Near internal constructor(private val state: AppState, private val gear: N
             if (u < limit) return (u % n).toInt()
         }
     }
-    private fun word(n: Int) = String(CharArray(n) { "0123456789abcdefghijklmnopqrstuvwxyz"[random(36)] })
+    private fun word(n: Int) = CharArray(n) { "0123456789abcdefghijklmnopqrstuvwxyz"[random(36)] }.concatToString()
     private val phone: String get() = store.get("near.gid")?.takeIf { GID.matches(it) } ?: word(12).also { store.put("near.gid", it) }
 
     /* ---------- یک اتصال ---------- */

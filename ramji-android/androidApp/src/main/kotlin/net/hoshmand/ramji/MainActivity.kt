@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
     private val voice = PhoneVoice(this)
 
     private val near = PhoneNear(this)
+    private var awake = 0
     private val photos = PhonePhoto(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,8 +63,9 @@ class MainActivity : ComponentActivity() {
                 // سر میز صفحه خاموش نمی‌شود
                 keepAwake = {
                     DisposableEffect(Unit) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                        onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+                        // میز و صفحه وصل شدن هر دو می‌خواهند؛ بسته شدن یکی دیگری را خاموش نمی‌کند
+                        if (awake++ == 0) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        onDispose { if (--awake == 0) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
                     }
                 },
             ),
