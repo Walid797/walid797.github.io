@@ -57,6 +57,15 @@ The signing key and its passwords are never committed.
 - iOS: not written yet; without a `VoiceGear` the button does not appear. The microphone text for `Info.plist` is needed then.
 - Tests: `DeskVoice.kt`, real WebRTC on the computer. `VoiceTest` sits at a table with real pages of the site: set `RAMJI_SERVER` and `RAMJI_PAGES=<path of tools/voice-pages.js>` (needs Playwright).
 
+## Friends, no internet
+
+`Near.kt` is the website's `near.js` in Kotlin, so phones with the app and phones with the website sit at one table, in either role. The host's phone runs the table (`NearRoom.kt`, the same steps as `engine.js`) and sends every guest only what that guest may see. Phones meet by two QR codes (`NearCode.kt`) and talk over WebRTC data channels on one hotspot or Wi-Fi; no server is involved. A change to the messages, the code or `PROTO` must be made on both sides together.
+
+- `RoomParityTest` replays `room.txt` (made from `engine.js` by `tools/make-room.js`; make it again after a change of the rules).
+- `NearTest`: three apps with real connections: lost links, a closed host, a guest away for two minutes. `NearWebTest`: the app with real pages of the site in both roles, with real QR pictures (`tools/near-pages.js`; same variables as `VoiceTest`). `NearLookTest`: by touch, with pictures.
+- Android: `PhoneNear.kt`. The camera (CameraX) opens only on the scanning page and nothing is kept; ZXing reads the code on the phone. The library's network monitor is off, because it hides the address of the phone's own hotspot. A hotspot has no internet, so Android would send through the SIM: while such a game lasts the app is bound to the Wi-Fi, except on the phone that is the hotspot itself.
+- iOS: not written yet; without a `NearGear` the menu says so. `Info.plist` needs the camera and local network texts then.
+
 ## The Me page
 
 - `Me.kt` draws the page itself. What a tap opens (level, shop, missions, last games, tutorial, blocked, and for the owner the panel, reports and Drive backup) are pages of the website in one web view.

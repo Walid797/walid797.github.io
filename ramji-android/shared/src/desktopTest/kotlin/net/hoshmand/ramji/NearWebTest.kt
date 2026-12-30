@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import net.hoshmand.ramji.NearTest.Companion.dealt
 import net.hoshmand.ramji.NearTest.Companion.until
 import net.hoshmand.ramji.NearTest.Phone
 
@@ -70,7 +71,7 @@ class NearWebTest {
                 a.on { a.read(answer) }
                 until("$n is connected") { a.near.page == null && !web.state(n)["pair"].flag() }
             }
-            until("all have cards") { a.view.stage == Stage.BUILD && listOf("Sara", "Omid").all { web.state(it).str("phase") == "build" } }
+            dealt("all have cards", { a.view }, { a.game!!.next(); for (n in listOf("Sara", "Omid")) web.ask("next $n") }) { a.view.stage == Stage.BUILD && listOf("Sara", "Omid").all { web.state(it).str("phase") == "build" } }
             assertEquals(listOf("Ali", "Sara", "Omid"), a.view.seats.map { it!!.name })
             assertEquals(listOf("Ali", "Sara", "Omid"), web.state("Sara").names())
             assertEquals("", web.ask("say Sara hello from the site"))
@@ -90,7 +91,7 @@ class NearWebTest {
             assertEquals(a.view.total, web.state("Omid")["tot"].arr().map { it.int() })
             a.game!!.next()
             for (n in listOf("Sara", "Omid")) assertEquals("", web.ask("next $n"))
-            until("the next round") { a.view.stage == Stage.BUILD && web.state("Omid").str("phase") == "build" }
+            dealt("the next round", { a.view }, { a.game!!.next(); for (n in listOf("Sara", "Omid")) web.ask("next $n") }) { a.view.stage == Stage.BUILD && web.state("Omid").str("phase") == "build" }
             web.ask("quit Omid")
             until("a computer sits for Omid") { a.view.seats[2]!!.bot > 0 }
             a.game!!.leave()
@@ -116,7 +117,7 @@ class NearWebTest {
             assertEquals(Stage.LOBBY, b.view.stage)
             val two = web.ask("more Hadi")
             web.ask("accept Hadi " + web.ask("guest Omid $two"))
-            until("all have cards") { b.view.stage == Stage.BUILD && web.state("Omid").str("phase") == "build" }
+            dealt("all have cards", { b.view }, { b.game!!.next(); for (n in listOf("Hadi", "Omid")) web.ask("next $n") }) { b.view.stage == Stage.BUILD && web.state("Omid").str("phase") == "build" }
             assertEquals(listOf("Bahar", "Omid", "Hadi"), b.view.seats.map { it!!.name })
             assertTrue(b.view.cards.size in 17..18)
             assertEquals("", b.game!!.write("hello from the app"))

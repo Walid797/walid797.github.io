@@ -13,6 +13,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import net.hoshmand.ramji.engine.Rules
+import net.hoshmand.ramji.engine.SoloTable.Kind
 
 /** بازی بدون انترنت با اتصال‌های واقعی: اپ با اپ، و اپ با صفحه‌های واقعی سایت در هر دو نقش. */
 class NearTest {
@@ -42,6 +43,19 @@ class NearTest {
             println("$what: ${System.currentTimeMillis() - start} ms")
         }
 
+        /** تا کارت‌ها پخش شود. اگر چهاروالی بیاید دور همان دم تمام است و چیدن ندارد؛ پس همه دور بعدی را می‌خواهند. */
+        internal suspend fun dealt(what: String, view: () -> TableView, next: suspend () -> Unit, all: suspend () -> Boolean) {
+            fun begun() = view().stage == Stage.BUILD || view().stage == Stage.REST && view().result?.kind == Kind.FOUR
+            until(what) { begun() }
+            while (view().stage != Stage.BUILD) {
+                val r = view().round
+                println("four of a kind in round $r")
+                next()
+                until("the round after it") { view().round != r && begun() }
+            }
+            until("$what, on every phone") { all() }
+        }
+
         /** دو اپ با دو کد وصل می‌شوند؛ [open] صفحه کد میزبان را باز می‌کند. */
         internal suspend fun connect(host: Phone, guest: Phone, again: Boolean = false) {
             val before = host.near.shown
@@ -67,7 +81,7 @@ class NearTest {
             assertEquals(Stage.LOBBY, b.view.stage)
             assertTrue(a.near.free); assertTrue(!b.near.free && !b.view.boss && !a.view.boss)
             connect(a, c, again = true)
-            until("the game begins by itself") { listOf(a, b, c).all { it.view.stage == Stage.BUILD } }
+            dealt("the game begins by itself", { a.view }, { for (p in listOf(a, b, c)) p.game!!.next() }) { listOf(a, b, c).all { it.view.stage == Stage.BUILD } }
             assertEquals(listOf("Ali", "سارا", "Parwiz"), a.view.seats.map { it!!.name })
             assertEquals(listOf("سارا", "Parwiz", "Ali"), b.view.seats.map { it!!.name })
             assertEquals(52, (a.view.cards + b.view.cards + c.view.cards).toSet().size, "every phone has its own cards")
@@ -108,7 +122,7 @@ class NearTest {
             until("nobody is missing") { a2.near.off.isEmpty() && a2.view.seats.all { it!!.present } }
             assertEquals(a2.view.total, b.view.total.let { listOf(it[2], it[0], it[1]) })
             for (p in listOf(a2, b, c)) p.game!!.next()
-            until("the next round") { listOf(a2, b, c).all { it.view.stage == Stage.BUILD } }
+            dealt("the next round", { a2.view }, { for (p in listOf(a2, b, c)) p.game!!.next() }) { listOf(a2, b, c).all { it.view.stage == Stage.BUILD } }
 
             // مهمان خداحافظی می‌کند، سپس میزبان میز را می‌بندد
             c.game!!.leave()
@@ -126,7 +140,7 @@ class NearTest {
         try {
             connect(a, b)
             a.game!!.addComputer(2)
-            until("cards") { a.view.stage == Stage.BUILD && b.view.stage == Stage.BUILD }
+            dealt("cards", { a.view }, { a.game!!.next(); b.game!!.next() }) { a.view.stage == Stage.BUILD && b.view.stage == Stage.BUILD }
             b.gear.cut(spares = true)
             until("Ali sees it") { a.near.off == listOf("Sara") }
             // دو دقیقه بعد، قدم به قدم تا ساعت میزبان «خواب» به شمار نرود

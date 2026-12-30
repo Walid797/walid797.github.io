@@ -95,7 +95,7 @@ class NearLookTest {
                 until("the note is gone") { state.note == null }
                 shot("lobbyh")
                 link(c, false)
-                until("the cards are dealt") { state.game!!.view.stage == Stage.BUILD && b.view.stage == Stage.BUILD }
+                until("the cards are dealt") { listOf(state.game!!.view, b.view).all { it.stage == Stage.BUILD || it.stage == Stage.REST } }
                 repeat(40) { pass(200) }
                 shot("table")
                 assertTrue(!has("nadd2"))
@@ -145,12 +145,15 @@ class NearLookTest {
                 // گوشی مهمان چند ثانیه یخ می‌زند (صفحه خاموش، زنگ)
                 Thread.sleep(frozen)
                 runBlocking { NearTest.connect(a, c, again = true) }
-                until("the cards", { "host ${a.view.stage} ${a.view.seats.map { it?.present }} ${a.near.off}, c ${c.view.stage}, me ${state.game?.view?.stage} ${near.off}" }) { state.game!!.view.stage == Stage.BUILD }
+                until("the cards", { "host ${a.view.stage} ${a.view.seats.map { it?.present }} ${a.near.off}, c ${c.view.stage}, me ${state.game?.view?.stage} ${near.off}" }) { state.game!!.view.stage.let { it == Stage.BUILD || it == Stage.REST } }
                 if (!whole) return@ui
+                var last = -1
                 for (round in 1..40) {
                     val g = state.game as Online
-                    until("cards of round $round") { listOf(g.view, a.view, c.view).all { it.stage == Stage.BUILD && it.round == a.view.round } }
-                    runBlocking {
+                    until("cards of round $round") { listOf(g.view, a.view, c.view).all { it.round == a.view.round && it.round != last && (it.stage == Stage.BUILD || it.stage == Stage.REST) } }
+                    last = a.view.round
+                    // چهاروالی: دور بی چیدن تمام شده است
+                    if (a.view.stage == Stage.BUILD) runBlocking {
                         assertEquals("", g.near!!.act("ready", kotlinx.serialization.json.buildJsonObject { put("rid", kotlinx.serialization.json.JsonPrimitive(g.view.round % 100_000)); put("h", kotlinx.serialization.json.JsonArray(net.hoshmand.ramji.engine.Rules.arrange(g.view.cards).map(::ints))) }).let { if (it == "net") "" else it })
                         a.ready(); c.ready()
                     }
