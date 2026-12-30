@@ -37,21 +37,6 @@ h2{font-size:17px;text-wrap:balance}h3{font-size:14px;color:var(--champ)}
 button.card[aria-pressed=true]{transform:translateY(-12px);background:#ffe9ad;border-color:#b8860b}
 .card.lit{box-shadow:0 0 0 3px var(--mint),0 0 14px var(--mint)}
 
-/* میز */
-.felt{background:radial-gradient(120% 80% at 50% 30%,var(--felt),var(--felt2));border:6px solid #5a3a18;outline:1px solid var(--champ);border-radius:42px;padding:12px 8px;display:flex;flex-direction:column;gap:8px}
-.top{display:flex;justify-content:center;align-items:center;gap:8px;font-size:12px;color:var(--champ);text-align:center}
-.slots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.slot{width:calc((100% - 16px)/3);min-height:92px;border-radius:14px;border:0;padding:4px;background:#0004;box-shadow:inset 0 0 0 1.5px #ecd8b466;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:1.5}
-.slot:disabled{opacity:1}
-.slot .cs,.cs{display:flex;gap:2px;direction:ltr;justify-content:center}
-.slot small{color:var(--champ);font-weight:800}.slot em{font-style:normal;color:var(--dim)}
-.slot.next{box-shadow:inset 0 0 0 2.5px var(--mint),0 0 14px #8fe6d255}
-.slot.full{box-shadow:inset 0 0 0 2px #f6d48c}
-.say{min-height:2em;text-align:center;color:var(--mint);font-size:14px}.say.bad{color:var(--coral)}
-.hand{display:flex;flex-direction:column;gap:8px;padding-top:14px}
-.hand .line{display:flex;justify-content:center;direction:ltr}
-.hand .line .card+.card{margin-left:-19px}
-
 /* کارنامه */
 .stars{font-size:34px;color:var(--champ);text-align:center;letter-spacing:6px}
 .tip{border-inline-start:3px solid var(--coral);background:#0b2f3a;border-radius:10px;padding:8px 12px}
@@ -73,3 +58,26 @@ button.card[aria-pressed=true]{transform:translateY(-12px);background:#ffe9ad;bo
 #toast{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--champ);color:#1d1508;font-weight:600;padding:6px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;z-index:6}
 #toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* میز چیدن: اندازه‌ها از خود بازی (صحنه ۴۱۲ پیکسلی که با عرض گوشی کوچک و بزرگ می‌شود) */
+.boardbox{width:100%;position:relative;direction:ltr}
+.board{position:absolute;left:0;top:0;width:412px;height:448px;transform-origin:0 0;background:radial-gradient(120% 90% at 50% 30%,#17667a,#0d4352 55%,#082e3a);border-radius:44px;box-shadow:inset 0 0 0 2px #ecd8b466,inset 0 0 0 9px #06222b,inset 0 0 0 10px #ecd8b44d;user-select:none;-webkit-user-select:none;direction:rtl}
+.topinfo{position:absolute;left:12px;right:12px;top:10px;height:36px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--champ)}
+.tray{position:absolute;width:98px;height:84px;margin:-42px 0 0 -49px;border-radius:16px;border:0;padding:0;background:linear-gradient(#0000004d,#0000001f);box-shadow:inset 0 0 0 1.5px #ecd8b48c,inset 0 7px 14px #0009,0 1px 0 #fff3;color:#ecd8b4;font-size:13px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.5}
+.tray small{font-weight:400;font-size:11px;color:var(--dim)}
+.tray.has,.tray.has small{color:transparent}
+.tray.now{background:#8fe6d21f;color:#bff5ea;box-shadow:inset 0 0 0 2.5px #8fe6d2,0 0 20px 3px #8fe6d266}
+.tray.now.has{color:transparent}
+.tray.full{background:#ffd98a1f;box-shadow:inset 0 0 0 2px #f6d48c,0 0 16px 2px #ffd98a80}
+.tray.bad{background:#ff6a5540;box-shadow:inset 0 0 0 2.5px var(--coral)}
+.tool{position:absolute;width:50px;height:50px;border-radius:14px;padding:2px;border:0;background:#04161ccc;box-shadow:0 0 0 1px var(--line);font-size:11px;font-weight:600;line-height:1.3}
+.bmsg{position:absolute;left:20px;right:20px;top:234px;text-align:center;font-size:13px;line-height:1.6;color:#fff;text-shadow:0 1px 3px #000}
+.bmsg.bad{color:#ffb3a7}
+.pc{position:absolute;left:0;top:0;width:58px;height:80px;margin:-40px 0 0 -29px;padding:0;border:0;border-radius:9px;background:linear-gradient(160deg,#fffdf8,#f4eee2);color:#0b2028;direction:ltr;box-shadow:0 0 0 .6px #04161c80,0 2px 5px #0005;touch-action:none;overflow:hidden;font-family:Arial,sans-serif}
+.pc.hi{background:linear-gradient(150deg,#fff 34%,#ecd8b4 34.5%,#e0c594)}
+.pc.red{color:#c8102e}
+.pc b{position:absolute;left:5px;top:2px;font:900 20px/1.1 Arial,sans-serif;letter-spacing:-1.5px}
+.pc i{position:absolute;left:5px;top:24px;font-style:normal;font-size:15px;line-height:1}
+.pc u{position:absolute;right:4px;bottom:3px;font-size:37px;line-height:1;text-decoration:none}
+.pc.lit{box-shadow:0 0 0 3px var(--mint),0 0 16px 3px var(--mint)}
+.locked .pc,.locked .tray,.locked .tool{cursor:default}

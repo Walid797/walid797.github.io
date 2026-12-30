@@ -17,7 +17,7 @@ function hand(el,opt={}){
   el.innerHTML=`<div id="bd"></div><div class="row" style="margin-top:8px">${opt.exam?'':'<button id="help">کمک</button>'}<button id="end" class="main" style="flex:2"></button></div>`;
   const b=Builder(el.querySelector('#bd'),cards,{
     top:`<span>ورق زمین</span>${face(D.field,1)}<span>${who}</span><span id="clock"></span>`,
-    change:h=>{const e=el.querySelector('#end');if(!e)return;const n=cards.length-h.length*3;e.disabled=h.length<3;e.textContent=h.length<3?`دست‌کم ${FA(3-h.length)} دست دیگر بساز`:h.length<5?`ثبت با ${FA(h.length)} دست`:'ثبت و دیدن کارنامه'}});
+    change:(h,st)=>{const e=el.querySelector('#end');if(e){e.disabled=!st.ok;e.textContent=st.label}}});
   const end=Date.now()+300000, tick=()=>{const c=el.querySelector('#clock');if(!c||!live())return clearInterval(timer);const s=Math.max(0,Math.round((end-Date.now())/1000));c.textContent=`⏱ ${FA(Math.floor(s/60))}:${FA(String(s%60).padStart(2,'0'))}`};
   timer=setInterval(tick,1000);tick();
   solve();
