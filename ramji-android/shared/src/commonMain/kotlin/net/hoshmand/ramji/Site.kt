@@ -150,10 +150,10 @@ object Icons {
 }
 
 @Composable
-fun Icon(path: String, size: Dp, color: Color, modifier: Modifier = Modifier, flip: Boolean = false) {
+fun Icon(path: String, size: Dp, color: Color, modifier: Modifier = Modifier, flip: Boolean = false, line: Float = 1.9f) {
     val shape = remember(path) { PathParser().parsePathString(path).toPath() }
     Canvas(modifier.size(size).graphicsLayer { scaleX = if (flip) -1f else 1f }) {
-        scale(this.size.width / 24f, Offset.Zero) { drawPath(shape, color, style = Stroke(1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+        scale(this.size.width / 24f, Offset.Zero) { drawPath(shape, color, style = Stroke(line, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
     }
 }
 

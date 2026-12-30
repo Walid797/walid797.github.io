@@ -38,6 +38,9 @@ import org.jetbrains.skia.Image
 /** سرور محلی بازی؛ با RAMJI_SERVER (مثلاً http://localhost:3100) روشن می‌شود. */
 internal class LocalHttp(private val base: String) : Http {
     override suspend fun send(method: String, path: String, headers: Map<String, String>, body: String?): Reply =
+        bytes(method, path, headers, body?.toByteArray()).let { Reply(it.status, it.body.decodeToString()) }
+
+    override suspend fun bytes(method: String, path: String, headers: Map<String, String>, body: ByteArray?): Bytes =
         withContext(Dispatchers.IO) {
             val c = URI(base + path).toURL().openConnection() as HttpURLConnection
             c.requestMethod = method
@@ -46,11 +49,11 @@ internal class LocalHttp(private val base: String) : Http {
             headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
             if (body != null) {
                 c.doOutput = true
-                c.outputStream.use { it.write(body.toByteArray()) }
+                c.outputStream.use { it.write(body) }
             }
             val status = c.responseCode
             val stream = if (status < 400) c.inputStream else c.errorStream
-            Reply(status, stream?.use { it.readBytes().decodeToString() }.orEmpty())
+            Bytes(status, stream?.use { it.readBytes() } ?: ByteArray(0))
         }
 }
 
@@ -166,6 +169,8 @@ abstract class PlayOnline {
                     }
                     until("the round ends") { mine.view.stage == Stage.REST }
                     if (rounds == 0) {
+                        // با چهاروالی، دور پیش از کشیده شدن میز تمام می‌شود
+                        until("the table is on screen") { has("chat") }
                         tap("chat")
                         shot("${if (fa) "fa" else "en"}-talk")
                         tap("quick1")

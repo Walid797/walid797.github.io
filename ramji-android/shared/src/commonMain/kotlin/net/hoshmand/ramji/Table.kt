@@ -64,6 +64,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -185,8 +186,15 @@ fun TableScreen(state: AppState, game: Play, s: Strings) {
                     ) { Txt(w.scores, size = 14f, weight = W900, color = Ink.night) }
                     if (board.arranging) Tools(game, w)
                 }
-                // جای میکروفون تا آمدن صدا خالی است، پس دکمه صدا مثل سایت به جای آن می‌نشیند
-                RoundIcon(listOf(Icons.speaker, if (state.sounds.off) Icons.muted else Icons.waves), Modifier.offset(4.dp, 664.dp).testTag("sound").semantics { contentDescription = s.sound }, if (state.sounds.off) Color(0xFF8AA3A7) else Ink.champ) {
+                val talk = online?.voice?.takeIf { !view.alone }
+                if (talk != null) {
+                    val locked = view.watching && view.myself?.mayTalk != true
+                    RoundIcon(
+                        listOf(Icons.mic), Modifier.offset(4.dp, 664.dp).testTag("mic").semantics { contentDescription = s.voice; selected = talk.on },
+                        if (talk.on) Ink.night else if (locked) Color(0xFF9FB4B7) else Color(0xFF8AA3A7), if (talk.on) Ink.mint else Glass, locked,
+                    ) { state.launch { if (talk.press()) wish(state, online, "mic", s) } }
+                }
+                RoundIcon(listOf(Icons.speaker, if (state.sounds.off) Icons.muted else Icons.waves), Modifier.offset(4.dp, if (talk != null) 612.dp else 664.dp).testTag("sound").semantics { contentDescription = s.sound }, if (state.sounds.off) Color(0xFF8AA3A7) else Ink.champ) {
                     state.sounds.toggle()
                     board.tell(if (state.sounds.off) w.soundOff else w.soundOn)
                     state.sounds.play("flip", 60)
@@ -254,6 +262,7 @@ private fun Comings(game: Online, board: Board) {
             val left = was.watchers.find { x -> x.number != view.watcher && x.number != was.watcher && view.watchers.none { it.number == x.number } && view.seats.none { it?.name == x.name } }
             when {
                 was.lead != view.lead && view.lead >= 0 -> board.tell(if (view.boss) w.leadMe else w.leads(view.seats[view.lead]?.name.orEmpty()))
+                me != null && mine != null && mine.mayTalk != me.mayTalk -> board.tell(if (me.mayTalk) w.mayTalk else w.talkOff)
                 me != null && mine != null && mine.seat < 0 && me.seat >= 0 -> board.tell(w.sitSoon)
                 came != null -> board.tell(w.comes(came.name))
                 left != null -> board.tell(w.stopped(left.name))
@@ -349,6 +358,10 @@ private fun BoxScope.Person(game: Play, board: Board, seat: Int, touch: (Int) ->
         else -> 0L
     }
     if (end > 0) Ring(end - game.now, if (end == gone) 120_000 else LAST, end != gone, w, Modifier.offset((x + 39).dp, (y + 23).dp))
+    if (person.mic && person.bot == 0 && (seat != 0 || view.watching)) Box(
+        Modifier.offset((x + 110).dp, (y + 82).dp).size(30.dp).background(Ink.night, CircleShape).padding(2.dp).background(Ink.mint, CircleShape).testTag("talks$seat"),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.mic, 15.dp, Ink.night, line = 2.4f) }
     if (off) Box(Modifier.offset((x + 36).dp, (y + 14).dp).width(100.dp), contentAlignment = Alignment.TopCenter) {
         Txt(w.away, Modifier.background(Color(0xFFFFB3A7), RoundedCornerShape(10.dp)).padding(horizontal = 8.dp), size = 12f, weight = W600, line = 1.6f, color = Color(0xFF2A0803))
     }
@@ -501,11 +514,14 @@ private fun Tools(game: Play, w: Words) {
 }
 
 @Composable
-private fun RoundIcon(paths: List<String>, modifier: Modifier, ink: Color = Ink.champ, go: () -> Unit) =
+private fun RoundIcon(paths: List<String>, modifier: Modifier, ink: Color = Ink.champ, fill: Color = Glass, locked: Boolean = false, go: () -> Unit) =
     Box(
-        modifier.size(46.dp).tap(onClick = go).dropShadow(CircleShape, Glow(18.dp, Color(0x66000000), offset = DpOffset(0.dp, 8.dp))).background(Glass, CircleShape).border(1.dp, Hair, CircleShape),
+        modifier.size(46.dp).tap(onClick = go).dropShadow(CircleShape, Glow(18.dp, Color(0x66000000), offset = DpOffset(0.dp, 8.dp))).background(fill, CircleShape).border(1.dp, Hair, CircleShape),
         contentAlignment = Alignment.Center,
-    ) { for (path in paths) Icon(path, 24.dp, ink) }
+    ) {
+        for (path in paths) Icon(path, 24.dp, ink)
+        if (locked) Box(Modifier.size(30.dp, 2.5.dp).graphicsLayer { rotationZ = -45f }.background(ink, RoundedCornerShape(2.dp)))
+    }
 
 /** دکمه چشم: تماشاچی‌ها و اجازه‌ها (#eye). */
 @Composable

@@ -28,6 +28,9 @@ class ArtFiles(private val cache: File, private val base: String = "https://ramj
 /** درخواست‌ها به سرور بازی؛ فقط HTTPS. */
 class WebHttp(private val base: String = "https://ramji.hoshmand.net") : Http {
     override suspend fun send(method: String, path: String, headers: Map<String, String>, body: String?): Reply =
+        bytes(method, path, headers, body?.toByteArray()).let { Reply(it.status, it.body.decodeToString()) }
+
+    override suspend fun bytes(method: String, path: String, headers: Map<String, String>, body: ByteArray?): Bytes =
         withContext(Dispatchers.IO) {
             val c = URL(base + path).openConnection() as HttpURLConnection
             c.requestMethod = method
@@ -38,11 +41,11 @@ class WebHttp(private val base: String = "https://ramji.hoshmand.net") : Http {
             headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
             if (body != null) {
                 c.doOutput = true
-                c.outputStream.use { it.write(body.toByteArray()) }
+                c.outputStream.use { it.write(body) }
             }
             val status = c.responseCode
             // بستن جریان، اتصال را برای پرسش بعدی باز نگه می‌دارد
             val stream = if (status < 400) c.inputStream else c.errorStream
-            Reply(status, stream?.use { it.readBytes().decodeToString() }.orEmpty())
+            Bytes(status, stream?.use { it.readBytes() } ?: ByteArray(0))
         }
 }

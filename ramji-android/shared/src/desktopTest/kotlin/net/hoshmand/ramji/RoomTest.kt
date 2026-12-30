@@ -59,6 +59,7 @@ abstract class Room {
                 MemoryStore().apply { put("lang", l); put("session", token); put("goal.table", "50") }, System::currentTimeMillis, local, share = { true }, cookie = "rs",
                 load = { path -> runCatching { java.net.URI(base + path).toURL().readBytes() }.getOrNull() },
                 speaker = { file, _, _, _, _ -> heard += file },
+                voice = DeskVoice(1100, straight = false),
             ),
         )
         val state = app(myKey)
@@ -91,7 +92,7 @@ abstract class Room {
                 tap("play")
                 until("the cards are dealt", 60) { state.game?.board?.arranging == true || state.game?.view?.stage == Stage.REST }
                 assertTrue(heard.any { it.startsWith("deal") } && heard.any { it.startsWith("cut") } && "owner1" in heard, "dealing is heard: $heard")
-                assertFalse(has("chat") || has("eye"), "nobody to talk to")
+                assertFalse(has("chat") || has("eye") || has("mic"), "nobody to talk to")
                 shot("solo")
                 tap("face")
                 shot("faces")
@@ -143,6 +144,19 @@ abstract class Room {
                 until("told that she came", 5) { mine.board.toast == mine.board.words.comes(sima) }
                 assertTrue(has("eye"))
                 val number = mine.view.watchers.single().number
+
+                // میکروفون من و کریم
+                shot("micoff")
+                tap("mic")
+                until("my microphone is on") { mine.voice!!.on && mine.board.toast == mine.board.words.micOn }
+                until("Karim sees it", 5) { chair.view.seats.any { it?.uid == me && it.mic } }
+                runBlocking { chair.talk(true) }
+                until("Karim's microphone is shown", 5) { has("talks$karimSeat") }
+                assertFalse(has("talks0"), "my own badge is the button")
+                shot("mic")
+                tap("mic")
+                until("off again", 5) { !mine.voice!!.on && chair.view.seats.none { it?.uid == me && it.mic } }
+                runBlocking { chair.talk(false) }
 
                 // پیام‌ها
                 assertEquals("", runBlocking { chair.write(s.quick[5], 5) })
@@ -241,11 +255,27 @@ abstract class Room {
                 until("her table") { has("scores") && has("eye") }
                 assertFalse(has("face"), "a watcher throws no faces")
                 val she = hers.game as Online
+                assertEquals("", runBlocking { chief.letTalk(chief.view.watchers.single().number, false) })
+                until("her earlier permission is taken back") { she.view.myself?.mayTalk == false && she.board.toast == she.board.words.talkOff }
+                tap("mic")
+                assertEquals(she.board.words.micAsk, she.board.toast)
+                assertTrue(!she.voice!!.on && chief.view.watchers.single().wish == "", "the first tap only explains")
+                shot("locked")
+                tap("mic")
+                until("the leader sees her wish to talk") { chief.view.watchers.single().wish == "mic" }
+                chief.view.watchers.single().number.let { n ->
+                    assertEquals("", runBlocking { chief.answer(n, true) })
+                    until("she is told she may talk") { she.board.toast == she.board.words.mayTalk }
+                    tap("mic")
+                    until("the leader sees her talking") { she.voice!!.on && chief.view.watchers.single().talking }
+                    assertEquals("", runBlocking { chief.letTalk(n, false) })
+                    until("her voice is closed") { !she.voice!!.on && she.board.toast == she.board.words.talkOff }
+                }
                 tap("chat")
                 tap("quick0")
                 until("the leader reads the watcher") { chief.said.any { it.from > 2 && it.name == sima && it.quick == 0 } }
                 tap("eye")
-                assertTrue(has("wishSeat") && has("stopWatching") && !has("openRoom"))
+                assertTrue(has("wishSeat") && has("wishMic") && has("stopWatching") && !has("openRoom"))
                 shot("watcher")
                 tap("wishSeat")
                 until("the leader sees her wish") { chief.view.watchers.single().wish == "seat" }

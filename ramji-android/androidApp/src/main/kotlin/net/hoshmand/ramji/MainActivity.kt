@@ -3,6 +3,7 @@ package net.hoshmand.ramji
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
@@ -18,9 +19,12 @@ import java.security.SecureRandom
 class MainActivity : ComponentActivity() {
     private lateinit var state: AppState
     private val sounds by lazy { GameSounds(this) }
+    // پرسیدن اجازه باید پیش از آغاز صفحه ثبت شود
+    private val voice = PhoneVoice(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = AudioManager.STREAM_MUSIC
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         val prefs = getSharedPreferences("ramji", Context.MODE_PRIVATE)
         val store = object : Store {
@@ -40,6 +44,7 @@ class MainActivity : ComponentActivity() {
                 random = { n -> ByteArray(n).also { SecureRandom().nextBytes(it) } },
                 sha256 = { MessageDigest.getInstance("SHA-256").digest(it) },
                 speaker = sounds,
+                voice = voice,
                 load = ArtFiles(cacheDir)::load,
                 share = { link ->
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null))
@@ -77,6 +82,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         sounds.close()
+        voice.end()
         super.onDestroy()
     }
 }

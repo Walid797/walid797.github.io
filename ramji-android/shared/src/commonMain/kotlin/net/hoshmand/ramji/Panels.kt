@@ -365,6 +365,10 @@ private fun Dealings(state: AppState, game: Online, seat: Int, person: Person, n
 }
 
 /* ---------- لیدر و تماشاچی‌ها ---------- */
+/** خواست تماشاچی از لیدر. */
+internal suspend fun wish(state: AppState, game: Online, what: String, s: Strings) =
+    state.tell(when (game.wish(what)) { "wait" -> s.askLater; "full" -> s.noSeatNow; "net" -> s.error("net"); else -> s.sentToLeader })
+
 @Composable
 private fun BoxScope.RoomPanel(state: AppState, game: Online, s: Strings) {
     val view = game.view
@@ -380,7 +384,7 @@ private fun BoxScope.RoomPanel(state: AppState, game: Online, s: Strings) {
     }
     fun wish(what: String) {
         game.open(Panel.NONE)
-        state.launch { state.tell(when (game.wish(what)) { "wait" -> s.askLater; "full" -> s.noSeatNow; "net" -> s.error("net"); else -> s.sentToLeader }) }
+        state.launch { wish(state, game, what, s) }
     }
     Pan("room", .76f) {
         PanTitle(s.room, s, "closeRoom") { game.open(Panel.NONE) }
@@ -431,6 +435,7 @@ private fun BoxScope.RoomPanel(state: AppState, game: Online, s: Strings) {
             view.myself?.let { me ->
                 Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (me.seat < 0) PanButton(if (view.freeSeat) s.letMePlay else s.noSeatNow, Modifier.fillMaxWidth().testTag("wishSeat"), on = true, enabled = view.freeSeat) { wish("seat") }
+                    if (!me.mayTalk) PanButton(s.letMeTalk, Modifier.fillMaxWidth().testTag("wishMic")) { wish("mic") }
                     PanButton(s.stopWatching, Modifier.fillMaxWidth().testTag("stopWatching"), ink = Alarming) { game.leave() }
                 }
             }

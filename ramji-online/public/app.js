@@ -240,7 +240,7 @@ const button=(t,on)=>{if(REC)return cue(()=>button(t,on));$('go').textContent=t;
 const press=()=>new Promise(r=>$('go').addEventListener('click',r,{once:true}));
 const pile=(l,x,y,o={})=>l.forEach((c,i)=>put(c,x-i*.12,y-i*.22,{z:20+i,...o,late:(o.gap||0)*i}));
 /* صدای کارت‌ها: خاموش و روشن در گوشی می‌ماند. پیش از نخستین لمس، گوشی اجازه پخش نمی‌دهد */
-let quiet0=!!LS.get('ramji-mute'), bus=null;
+let quiet0=APP?QS.has('q'):!!LS.get('ramji-mute'), bus=null; /* در اپ، دکمه صدای خود اپ تعیین می‌کند */
 function sfx(name,late=0,n=0){
   if(REC)return cue(Object.assign((w=0)=>sfx(name,late+w,n),{snd:1}));
   if(quiet0||!AC||AC.state!=='running'||document.hidden||stale()||lag()>2000)return;
@@ -1590,7 +1590,7 @@ else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEA
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(APP){}else if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.9.8', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.9.9', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator&&!APP){

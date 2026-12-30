@@ -34,6 +34,9 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation("org.jetbrains.compose.desktop:desktop-jvm-linux-x64:$cmp")
                 implementation("org.jetbrains.compose.ui:ui-test:$cmp")
+                // گپ صوتی در آزمون: همان WebRTC، برای کمپیوتر. در اپ نیست
+                implementation("dev.onvoid.webrtc:webrtc-java:1.0.2")
+                runtimeOnly("dev.onvoid.webrtc:webrtc-java:1.0.2:linux-x86_64")
             }
         }
     }

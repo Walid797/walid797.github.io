@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -26,7 +27,11 @@ class Reply(val status: Int, val body: String)
 /** هر سکو پیاده‌سازی خود را می‌دهد. در قطعی انترنت خطا می‌اندازد. */
 interface Http {
     suspend fun send(method: String, path: String, headers: Map<String, String>, body: String?): Reply
+    /** همان، برای صدا که متن نیست. */
+    suspend fun bytes(method: String, path: String, headers: Map<String, String>, body: ByteArray?): Bytes = error("no bytes")
 }
+
+class Bytes(val status: Int, val body: ByteArray)
 
 /** نشانی میزی که سر آن نشسته‌اید. */
 data class Seat(val code: String, val token: String)
@@ -42,15 +47,15 @@ data class Facts(
 )
 
 /* خواندن امن JSON */
-private fun JsonElement?.obj() = this as? JsonObject
-private fun JsonElement?.arr(): List<JsonElement> = this as? JsonArray ?: emptyList()
-private fun JsonElement?.text() = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
-private fun JsonElement?.long() = text()?.toDoubleOrNull()?.toLong()
-private fun JsonElement?.int() = long()?.toInt()
-private fun JsonElement?.flag() = text().let { it == "true" || (it?.toDoubleOrNull() ?: 0.0) != 0.0 }
-private fun JsonElement?.ints() = arr().mapNotNull { it.int() }
+internal fun JsonElement?.obj() = this as? JsonObject
+internal fun JsonElement?.arr(): List<JsonElement> = this as? JsonArray ?: emptyList()
+internal fun JsonElement?.text() = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+internal fun JsonElement?.long() = text()?.toDoubleOrNull()?.toLong()
+internal fun JsonElement?.int() = long()?.toInt()
+internal fun JsonElement?.flag() = text().let { it == "true" || (it?.toDoubleOrNull() ?: 0.0) != 0.0 }
+internal fun JsonElement?.ints() = arr().mapNotNull { it.int() }
 
-private fun parse(body: String) = runCatching { Json.parseToJsonElement(body) }.getOrNull().obj()
+internal fun parse(body: String) = runCatching { Json.parseToJsonElement(body) }.getOrNull().obj()
 
 /** درخواست‌هایی که پیش از داشتن جا فرستاده می‌شود: ساختن میز و آمدن سر میز. */
 object Lobby {
@@ -115,7 +120,10 @@ class Online(
     private val scope: CoroutineScope,
     store: Store,
     clock: () -> Long,
+    gear: VoiceGear? = null,
 ) : Play(store, clock) {
+    /** گپ صوتی؛ null یعنی این سکو صدا ندارد. */
+    val voice = gear?.let { Voice(this, it, http, clock, scope) }
     /** پیوند قطع است و دوباره کوشش می‌شود. */
     var offline by mutableStateOf(false)
         private set
@@ -128,6 +136,11 @@ class Online(
         private set
     override val busy get() = sending
     var hidden = false
+        set(value) {
+            field = value
+            // گوشی میکروفون اپ پنهان را می‌بندد: دکمه راست بگوید
+            if (value) voice?.off()
+        }
 
     /** جای من روی سرور؛ روی صفحه همیشه جای ۰ است. */
     private var me = 0
@@ -135,7 +148,10 @@ class Online(
     private var game = 0
     private var lastEvent = 0
     /** نخستین پاسخ آمده است؛ پیام‌های پیش از آن کهنه است. */
-    private var began = false
+    internal var began = false
+        private set
+    /** گوشی دیگری خبر داد که چیزی عوض شده است. */
+    private var poked = false
     private val log = mutableListOf<Past>()
     private var offset = 0L
     private var bestTrip = Long.MAX_VALUE
@@ -147,20 +163,28 @@ class Online(
     private fun local(seat: Int) = (seat - me + 3) % 3
     private fun server(shown: Int) = (shown + me) % 3
     private fun <T> turned(list: List<T>): List<T> = if (list.size == 3) List(3) { list[server(it)] } else list
-    private val auth get() = mapOf("authorization" to "Bearer ${seat.token}")
+    internal fun shown(seat: Int) = local(seat)
+    internal val auth get() = mapOf("authorization" to "Bearer ${seat.token}")
 
     /** حلقه پرسیدن حال میز؛ تا وقتی صفحه میز باز است کار می‌کند. */
-    suspend fun run() {
+    suspend fun run() = coroutineScope {
+        val talk = voice?.let { launch { it.run() } }
         while (ended == null) {
             var wait = 1000L
+            val told = poked
+            poked = false
+            val before = key
             try {
                 lock.withLock {
                     val asked = clock()
                     val r = http.send("GET", "/g/s?c=${seat.code}&k=$key&g=$game&n=${log.size}&m=$lastEvent", auth, null)
                     wait = receive(r, asked) ?: wait
                 }
+                if (fails > 1) voice?.online()
                 fails = 0
                 offline = false
+                if (key != before && !told) voice?.nudge()
+                if (voice?.linked == true) wait = if (wait < 400) wait else 2600
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -171,6 +195,13 @@ class Online(
             if (hidden) wait = wait.coerceAtLeast(5000)
             withTimeoutOrNull(wait) { wake.receive() }
         }
+        talk?.cancel()
+    }
+
+    /** زود بپرس. */
+    internal fun poke() {
+        poked = true
+        wake.trySend(Unit)
     }
 
     /** پاسخ سرور؛ برمی‌گرداند چند میلی‌ثانیه دیگر دوباره بپرسیم. */
@@ -217,7 +248,7 @@ class Online(
                 Person(
                     it["name"].text().orEmpty(), it["bot"].int() ?: 0, it["look"].int() ?: 0, it["on"].flag(),
                     pic = it["pic"].text().orEmpty(), chair = it["ch"].int() ?: 0, frame = it["fr"].int() ?: 0,
-                    uid = it["uid"].text().orEmpty(), paid = it["pd"].flag(), level = it["lv"].int() ?: 0, title = it["ti"].int() ?: 0,
+                    uid = it["uid"].text().orEmpty(), paid = it["pd"].flag(), level = it["lv"].int() ?: 0, title = it["ti"].int() ?: 0, mic = it["mic"].flag(),
                 )
             }
         }
@@ -298,6 +329,7 @@ class Online(
         show(next)
         if (fresh && next.stage == Stage.BUILD) restore(parseTrays(store.get("online.trays.${seat.code}.${next.round}")))
         events(v)
+        voice?.changed()
     }
 
     private fun kind(text: String?) = when (text) {
@@ -342,6 +374,8 @@ class Online(
     private fun events(v: JsonObject) {
         val old = !began
         began = true
+        // برنامه بسته شده بود و میکروفون روشن مانده
+        if (old && !view.watching && view.seats[0]?.mic == true && voice?.on != true) scope.launch { talk(false) }
         for (e in v["ev"].arr().mapNotNull { it.obj() }) {
             val id = e["i"].int() ?: continue
             if (id <= lastEvent) continue
@@ -351,6 +385,10 @@ class Online(
             val watcher = view.watchers.find { it.number == from }
             val person = if (from > 2) null else view.seats[seat]
             val name = watcher?.name ?: person?.name.orEmpty()
+            if (e["k"].text() == "s") {
+                if (!old) voice?.signal(seat, e["x"].text().orEmpty())
+                continue
+            }
             if ((person == null || person.bot == 0) && name.isNotEmpty() && mutes?.has(watcher?.uid ?: person?.uid.orEmpty(), name) == true) continue
             when (e["k"].text()) {
                 "m" -> hear(Said(id, seat, name, e["x"].text().orEmpty(), e["q"].int() ?: -1, if (view.watching) from == view.watcher else seat == 0), old)
@@ -396,6 +434,7 @@ class Online(
                     receive(r, asked)
                     key = ""
                     // old و done یعنی کار پیش‌تر رسیده است
+                    if (kind != "sig" && parse(r.body)?.get("e").text() == null) voice?.nudge()
                     parse(r.body)?.get("e").text()?.takeIf { it != "old" && it != "done" }.orEmpty()
                 }.also { wake.trySend(Unit) }
             } catch (e: CancellationException) {
@@ -454,6 +493,9 @@ class Online(
     suspend fun answer(number: Int, yes: Boolean) = ask("ans", buildJsonObject { put("n", number); put("y", if (yes) 1 else 0) })
     suspend fun offerLead(shown: Int) = ask("give", buildJsonObject { put("i", server(shown)) })
     suspend fun takeLead(yes: Boolean) = ask("take", buildJsonObject { put("y", if (yes) 1 else 0) })
+    internal suspend fun talk(on: Boolean) = ask("mic", buildJsonObject { put("on", if (on) 1 else 0) }, 3)
+    /** پیام اتصال مستقیم به گوشی دیگر. */
+    internal suspend fun signal(shown: Int, text: String, reply: Boolean, tries: Int) = ask("sig", buildJsonObject { put("to", server(shown)); put("x", text); put("d", if (reply) 1 else 0) }, tries)
     /** جای کسی روی سرور، برای کارهای حساب. */
     fun place(shown: Int) = server(shown)
 

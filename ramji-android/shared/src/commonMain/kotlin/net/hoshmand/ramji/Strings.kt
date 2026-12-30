@@ -55,6 +55,7 @@ class Strings(val fa: Boolean) {
     val emoji = s("Emoji", "ایموجی")
     val chat = s("Chat", "پیام")
     val sound = s("Game sounds", "صدای بازی")
+    val voice = s("Voice", "صدا")
 
     // کارت بازیکن
     val player = s("Player", "بازیکن")

@@ -56,6 +56,8 @@ class Platform(
     val sha256: (ByteArray) -> ByteArray = { error("no sha256") },
     /** پخش صدا؛ null یعنی این سکو هنوز صدا ندارد. */
     val speaker: Speaker? = null,
+    /** میکروفون و اتصال مستقیم؛ null یعنی این سکو هنوز گپ صوتی ندارد. */
+    val voice: VoiceGear? = null,
     /** یک فایل از سرور (عکس طرح‌ها). */
     val load: suspend (String) -> ByteArray? = { null },
     /** ورود داخلی گوشی (فقط اندروید)؛ null یعنی مرورگر. */
@@ -410,7 +412,7 @@ class AppState(val platform: Platform) {
     internal fun meAddress(page: String): String {
         val who = if (token != null) "" else "&g=1"
         val card = if (token != null) "" else "#$look." + name.encodeToByteArray().joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
-        return "https://ramji.hoshmand.net/?app=full&lang=${if (fa) "fa" else "en"}&p=$page$who$card"
+        return "https://ramji.hoshmand.net/?app=full&lang=${if (fa) "fa" else "en"}&p=$page$who$card${if (sounds.off) "&q=1" else ""}"
     }
 
     /** رمز تازه می‌سازد و صفحه ورود گوگل را در مرورگر باز می‌کند. */
@@ -626,7 +628,7 @@ class AppState(val platform: Platform) {
         store.put("online.seat", "${seat.code} ${seat.token}")
         after = null
         leave()
-        game = Online(seat, http, scope, store, platform.clock).also { it.again = { arenaAgain(it) } }
+        game = Online(seat, http, scope, store, platform.clock, platform.voice).also { it.again = { arenaAgain(it) } }
     }
 
     fun returnToTable() {

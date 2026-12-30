@@ -18,8 +18,10 @@ android {
         applicationId = "net.hoshmand.ramji"
         minSdk = 24
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.0.0-beta6"
+        versionCode = 16
+        versionName = "1.0.0-beta7"
+        // کتابخانه گپ صوتی: همه گوشی‌های اندروید؛ x86 تنها شبیه‌ساز است
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     signingConfigs {
         if (keyFile != null) create("upload") {
@@ -33,10 +35,12 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "voice.pro")
             signingConfig = signingConfigs.findByName("upload")
         }
     }
+    // APK مستقیم کوچک‌تر بارگیری می‌شود؛ گوگل پلی (AAB) خودش فشرده می‌کند و فایل باز را می‌خواهد
+    packaging { jniLibs { useLegacyPackaging = gradle.startParameter.taskNames.none { "bundle" in it.lowercase() } } }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -48,6 +52,10 @@ dependencies {
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
+    // کتابخانه‌های گوگل fragment کهنه را می‌آورند که پرسیدن اجازه میکروفون را خراب می‌کند
+    constraints { implementation("androidx.fragment:fragment:1.8.9") }
+    // گپ صوتی مستقیم گوشی به گوشی
+    implementation("io.github.webrtc-sdk:android:150.7871.10")
     implementation(project(":shared"))
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
