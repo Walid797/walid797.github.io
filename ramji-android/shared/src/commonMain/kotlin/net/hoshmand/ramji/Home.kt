@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -61,17 +62,35 @@ import net.hoshmand.ramji.res.coin
 import net.hoshmand.ramji.res.tablea8
 import org.jetbrains.compose.resources.painterResource
 
-private val GoldText = Color(0xFFFFE9BF)
+internal val GoldText = Color(0xFFFFE9BF)
 
-/** صفحه‌های بیرون از میز: ورود و منو، چیده مثل index.html سایت. */
+/** صفحه‌های بیرون از میز: ورود، منو و دیگر صفحه‌ها، و انتظار پیش از آغاز؛ چیده مثل index.html سایت. */
 @Composable
-fun HomeScreen(state: AppState, s: Strings) {
+fun HomeScreen(state: AppState, s: Strings, table: Online? = null) {
+    val page = if (table != null) "table" else state.page
+    // برگشت گوشی: صفحه دوست به دوستان و دیگر صفحه‌ها به منو. از میز انتظار تنها با دکمه‌اش بیرون می‌شوند
+    state.platform.backHandler(state.entered && (table != null || page != "menu" || state.guide || state.report != null)) {
+        when {
+            state.report != null -> state.report = null
+            state.guide -> state.guide = false
+            table != null -> {}
+            else -> state.go(if (page == "prof") "friends" else "menu")
+        }
+    }
     Box(Modifier.fillMaxSize().background(Ink.night), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = 460.dp).fillMaxSize()) {
-            if (!state.entered) Login(state, s) else {
-                Menu(state, s)
-                Nav(state, s, "menu", Modifier.align(Alignment.BottomCenter))
+        Box(Modifier.widthIn(max = 460.dp).fillMaxSize().imePadding()) {
+            when {
+                table != null -> if (table.view.arena > 0) FindPage(state, table, s) else LobbyPage(state, table, s)
+                !state.entered -> Login(state, s)
+                page == "friends" -> FriendsPage(state, s)
+                page == "prof" -> FriendPage(state, s)
+                page == "bet" -> BetPage(state, s)
+                page == "arena" -> ArenaPage(state, s)
+                else -> Menu(state, s)
             }
+            if (state.entered && (page == "menu" || page == "friends")) Nav(state, s, page, Modifier.align(Alignment.BottomCenter))
+            state.report?.let { ReportSheet(state, it, s) }
+            if (state.guide) Guide(s) { state.guide = false }
             state.note?.let { Notice(it) }
         }
     }
@@ -99,7 +118,7 @@ fun Nav(state: AppState, s: Strings, here: String, modifier: Modifier = Modifier
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         NavTab(Icons.cards, s.navPlay, here == "menu", 0, s, "navPlay") { state.openMenu() }
-        if (state.token != null) NavTab(Icons.two, s.navFriends, here == "friends", state.live?.requests ?: 0, s, "navFriends") { state.openFriends() }
+        if (state.token != null) NavTab(Icons.two, s.navFriends, here == "friends", state.live?.requests?.size ?: 0, s, "navFriends") { state.openFriends() }
         NavTab(Icons.me, s.me, here == "acct", 0, s, "me") { state.openMe() }
     }
 }
@@ -122,7 +141,7 @@ private fun RowScope.NavTab(icon: String, text: String, on: Boolean, badge: Int,
 @Composable
 fun BigButton(text: String, modifier: Modifier = Modifier, fill: Color = Ink.panel, ink: Color = Ink.pearl, enabled: Boolean = true, icon: @Composable () -> Unit = {}, onClick: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 58.dp).tap(enabled, onClick).clip(RoundedCornerShape(29.dp)).background(if (enabled) fill else Ink.deep),
+        modifier.fillMaxWidth().heightIn(min = 58.dp).tap(enabled, onClick).clip(RoundedCornerShape(29.dp)).background(if (enabled) fill else Ink.deep).then(if (fill == Ink.champ) Modifier.sheen() else Modifier),
         horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
     ) {
         icon()
@@ -244,7 +263,7 @@ private fun MenuHero(state: AppState, s: Strings, k: Float) {
 }
 
 @Composable
-private fun LeftToRight(content: @Composable () -> Unit) = androidx.compose.runtime.CompositionLocalProvider(
+fun LeftToRight(content: @Composable () -> Unit) = androidx.compose.runtime.CompositionLocalProvider(
     androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr, content = content,
 )
 
@@ -341,7 +360,7 @@ private fun RowScope.SmallCard(text: String, modifier: Modifier, icon: @Composab
 }
 
 @Composable
-private fun Capsule(text: String, height: Int = 44, modifier: Modifier = Modifier) =
+fun Capsule(text: String, height: Int = 44, modifier: Modifier = Modifier) =
     Box(modifier.height(height.dp).background(Ink.champ, RoundedCornerShape(22.dp)).padding(horizontal = 18.dp), contentAlignment = Alignment.Center) { Txt(text, size = 15f, weight = W800, color = Ink.night) }
 
 @Composable

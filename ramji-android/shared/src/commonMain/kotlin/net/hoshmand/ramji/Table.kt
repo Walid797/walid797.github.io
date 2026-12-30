@@ -34,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -156,7 +155,7 @@ fun TableScreen(state: AppState, game: Play, s: Strings) {
             Box(Modifier.fillMaxSize().shaken(board)) {
                 for (seat in 1..2) Chair(view, board, seat)
                 Box(Modifier.offset(16.dp, 132.dp).size(380.dp, 552.dp).dropShadow(RoundedCornerShape(150.dp), Glow(24.dp, Color(0xBB000000), offset = DpOffset(0.dp, 22.dp))))
-                Image(remoteArt(if (felt > 1) "/i/tall$felt.webp" else null) ?: painterResource(Res.drawable.tall1), null, Modifier.offset(3.dp, 114.dp).size(406.dp, 583.dp), contentScale = ContentScale.FillBounds)
+                Image(remoteArt(if (view.arena > 0) "/i/talla${view.arena}.webp" else if (felt > 1) "/i/tall$felt.webp" else null) ?: painterResource(Res.drawable.tall1), null, Modifier.offset(3.dp, 114.dp).size(406.dp, 583.dp), contentScale = ContentScale.FillBounds)
                 if (view.stage != Stage.LOBBY) Message(board)
                 if (board.arranging) Trays(game, w)
                 if (view.stage != Stage.LOBBY) Cards(board, art, above = false)
@@ -193,13 +192,9 @@ fun TableScreen(state: AppState, game: Play, s: Strings) {
                     )
                 }
             }
-            if (view.stage == Stage.LOBBY && online != null) {
-                LobbyCard(state, online, s)
-                RoundIcon(EXIT, Modifier.offset(4.dp, 664.dp).zIndex(2f).testTag("home")) { sheet = true }
-            }
             if (sheet) Sheet(game, board, w, close = { sheet = false }) { if (online != null) online.leave() else state.leave() }
             if (online != null) {
-                Trouble(state, online, s)
+                Trouble(online, s)
                 if (talking) Talk(online, s) { talking = false }
             }
         }
@@ -437,7 +432,6 @@ private fun RoundIcon(path: String, modifier: Modifier, go: () -> Unit) =
 
 private const val FACE = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M8 14.5c2 2.7 6 2.7 8 0M9 9.5v.1M15 9.5v.1"
 private const val CHAT = "M4 5h16v11h-9l-4 4v-4h-3z"
-private const val EXIT = "M10 4H5v16h5M9 12h11M16 8l4 4-4 4"
 
 /** ساعت با خط باقی‌مانده؛ نیم دقیقه آخر سرخ. */
 @Composable

@@ -19,6 +19,9 @@ data class Person(
     val pic: String = "",
     val chair: Int = 0,
     val frame: Int = 0,
+    val uid: String = "",
+    /** شرط میز سکه را گذاشته است. */
+    val paid: Boolean = false,
 )
 
 /** یک دور تمام‌شده در جدول امتیازها. [won]: برنده هر دست و کارت‌هایش. */
@@ -71,6 +74,10 @@ data class TableView(
     val result: Outcome? = null,
     /** «دور بعد» را زده‌اید و منتظر دیگرانید. */
     val waitingNext: Boolean = false,
+    /** دوستان می‌توانند تماشا کنند. */
+    val open: Boolean = false,
+    /** پایان جستجوی میدان سکه. */
+    val till: Long = 0,
     /** میز و پشت کارت لیدر. */
     val table: Int = 1,
     val back: Int = 1,
@@ -102,6 +109,8 @@ data class TableView(
 
 /** آنچه بازی با کامپیوتر و بازی آنلاین مشترک دارند: چیدن دست‌ها. */
 abstract class Play(protected val store: Store, protected val clock: () -> Long) {
+    /** «بازی دوباره» در میدان سکه: ورودی تازه و جستجوی تازه. */
+    var again: () -> Unit = {}
     var view by mutableStateOf(TableView())
         protected set
     var trays by mutableStateOf(EMPTY)

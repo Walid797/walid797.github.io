@@ -35,6 +35,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="ramji.hoshmand.net" android:pathPrefix="/t/" />
+                <data android:scheme="https" android:host="ramji.hoshmand.net" android:pathPrefix="/f/" />
             </intent-filter>
         </activity>
     </application>

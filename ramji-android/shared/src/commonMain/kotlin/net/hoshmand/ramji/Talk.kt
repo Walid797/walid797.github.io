@@ -1,5 +1,14 @@
 package net.hoshmand.ramji
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,7 +107,7 @@ fun Bubbles(game: Online, s: Strings) {
 
 /** پیوند، خطا و پایان میز. */
 @Composable
-fun Trouble(state: AppState, game: Online, s: Strings) {
+fun Trouble(game: Online, s: Strings) {
     val problem = game.problem
     LaunchedEffect(problem) {
         if (problem != null) {
@@ -108,6 +117,33 @@ fun Trouble(state: AppState, game: Online, s: Strings) {
     }
     if (game.offline) Note(s.reconnecting, Modifier.offset(y = 104.dp), Ink.coral)
     else if (problem != null) Note(s.error(problem), Modifier.offset(y = 104.dp), Ink.coral)
-    val ended = game.ended
-    LaunchedEffect(ended) { if (ended != null) state.tableEnded(ended) }
+}
+
+/** خانه نوشتن یک سطر. */
+@Composable
+fun Field(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier = Modifier, max: Int = 120, done: () -> Unit = {}) {
+    BasicTextField(
+        value = value,
+        onValueChange = { onValue(it.take(max).replace("\n", "")) },
+        modifier = modifier.height(52.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x33000000))
+            .border(1.5.dp, Color(0x66ECD8B4), RoundedCornerShape(16.dp)).padding(horizontal = 14.dp),
+        singleLine = true,
+        textStyle = TextStyle(color = Ink.pearl, fontSize = 16.sp, fontFamily = vazir(), textDirection = TextDirection.Content),
+        cursorBrush = SolidColor(Ink.mint),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { done() }),
+        decorationBox = { inner ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) Label(hint, size = 14, color = Ink.soft)
+                inner()
+            }
+        },
+    )
+}
+
+@Composable
+fun Note(text: String, modifier: Modifier = Modifier, color: Color = Ink.champ) {
+    Box(modifier.fillMaxWidth().zIndex(70f), contentAlignment = Alignment.Center) {
+        Label(text, Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xEE04161C)).padding(horizontal = 16.dp, vertical = 6.dp), color = color)
+    }
 }

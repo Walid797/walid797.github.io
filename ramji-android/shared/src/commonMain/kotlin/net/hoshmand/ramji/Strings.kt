@@ -39,25 +39,11 @@ class Strings(val fa: Boolean) {
     val youWin = s("You win!", "شما بردید!")
     fun wins(who: String) = s("$who wins", "$who برنده شد")
     val friends = s("Play with friends", "بازی با دوستان")
-    val newTable = s("New table", "میز نو")
-    val joinHint = s("Or paste the invite link or table code", "یا لینک دعوت یا کد میز را بگذارید")
-    val join = s("Join", "رفتن سر میز")
-    val back = s("Back", "برگشت")
-    val waitingPlayers = s("Waiting for players", "در انتظار بازیکنان")
-    val invite = s("Send the invite link", "فرستادن لینک دعوت")
-    fun code(c: String) = s("Table code: $c", "کد میز: $c")
-    val copied = s("Link copied", "لینک کاپی شد")
-    val empty = s("Empty chair", "چوکی خالی")
-    val addComputer = s("Add computer", "کامپیوتر بنشیند")
-    val remove = s("Remove", "برداشتن")
-    fun starting(n: Int) = s("Starting in $n", "آغاز تا ${num(n)}")
     val connecting = s("Connecting…", "در حال پیوستن…")
     val me = s("Me", "من")
     val signIn = s("Sign in with Google", "ورود با گوگل")
     val signFailed = s("Sign-in did not finish. Try again.", "ورود کامل نشد. دوباره کوشش کنید.")
     val retry = s("Try again", "دوباره")
-    fun coinTable(n: Int) = s("Coin table: ${num(n)} coins each", "میز سکه‌دار: هر کس ${num(n)} سکه")
-    fun accept(n: Int) = s("Join for ${num(n)} coins", "پذیرفتن با ${num(n)} سکه")
     val reconnecting = s("No connection, trying again…", "پیوند قطع است، دوباره کوشش می‌شود…")
     val leave = s("Leave", "رفتن")
     val chat = s("Say something", "چیزی بگویید")
@@ -66,20 +52,193 @@ class Strings(val fa: Boolean) {
     val quick = if (fa) listOf("آفرین!", "لطفاً سریع‌تر", "چه دست خوبی!", "این بار بخت یارت نبود", "لطفاً یک دقیقه صبر کنید", "سلام!", "موفق باشید!", "تشکر", "ببخشید", "من آماده‌ام", "یک بازی دیگر؟", "خیلی نزدیک بود!", "همین حالا برمی‌گردم", "خدا حافظ!")
     else listOf("Well played!", "Please hurry", "What a hand!", "Better luck next time", "One minute, please", "Hello!", "Good luck!", "Thank you", "Sorry", "I am ready", "One more game?", "That was close!", "I will be right back", "Goodbye!")
     fun error(code: String) = when (code) {
-        "net" -> s("No internet connection", "انترنت وصل نیست")
-        "full" -> s("This table is full", "این میز پر است")
-        "gone" -> s("This table no longer exists", "این میز دیگر نیست")
-        "name" -> s("Write your name first", "اول نام خود را بنویسید")
-        "out" -> s("You were away too long; a computer took your chair", "دیر غایب بودید؛ کامپیوتر جای شما نشست")
-        "kicked" -> s("The table leader removed you", "لیدر میز شما را برداشت")
-        "slow" -> s("Too fast, wait a moment", "بسیار تند شد، کمی صبر کنید")
+        "full" -> s("This table already has three players.", "این میز سه بازیکن دارد و پر است.")
+        "closed" -> s("This table is closed for watching.", "تماشای این میز بسته است.")
+        "crowd" -> s("Five people are already watching.", "پنج نفر این میز را تماشا می‌کنند و جا نیست.")
+        "gone" -> s("This table is no longer open.", "این میز دیگر باز نیست.")
+        "busy" -> s("You have coins on another table. Finish that game or leave that table first.", "سکه شما روی میز دیگری است. نخست آن بازی را تمام کنید یا از آن میز بیرون شوید.")
+        "busy1" -> s("All tables are full now. Please try again later.", "اکنون همه میزها پر است. کمی بعد دوباره کوشش کنید.")
+        "poor" -> s("You do not have enough coins.", "سکه شما کافی نیست.")
+        "login" -> arenaLogin
+        "login1" -> s("This table is played with coins. Sign in with Google first.", "این میز با سکه بازی می‌شود. نخست با گوگل وارد شوید.")
+        "slow" -> s("Too many tries. Please wait a few minutes.", "تلاش‌ها زیاد شد. چند دقیقه صبر کنید.")
+        "name" -> s("Enter your name first", "نخست نام خود را بنویسید")
+        "seat" -> s("You are no longer at this table.", "شما دیگر سر این میز نیستید.")
+        "out" -> s("You were away too long, so the computer took your place at the table.", "مهلت شما تمام شد و کامپیوتر جای شما را سر میز گرفت.")
+        "kicked" -> s("The leader ended your watching.", "لیدر تماشای شما را پایان داد.")
+        "faded" -> s("The connection was lost, so watching ended.", "انترنت قطع شد و تماشا پایان یافت.")
+        "none" -> s("Three players did not gather. Your coins are back.", "سه بازیکن جمع نشد. سکه شما برگشت.")
+        "moved" -> s("You started a search somewhere else.", "جستجو را در جای دیگر آغاز کردید.")
         "locked" -> s("Too late for Minus: someone is ready", "منفی دیگر نمی‌شود: یکی آماده شده")
         "late" -> s("Time is up", "وقت ختم شده")
         "few" -> s("Make at least three hands", "دست‌کم سه دست بسازید")
-        "ban", "login", "login1" -> s("This table needs the website account", "این میز حساب سایت می‌خواهد")
-        "left" -> s("You left the table", "از میز رفتید")
-        else -> s("That did not work", "نشد")
+        else -> s("No internet connection. Please try again.", "اینترنت وصل نیست. دوباره تلاش کنید.")
     }
+    fun banned(ms: Long): String {
+        // از یک روز بیشتر، رو به بالا (span در سایت)
+        val left = if (ms > 86_400_000) ms + 86_400_000 - 60_000 else ms
+        val days = (left / 86_400_000).toInt()
+        val hours = (left % 86_400_000 / 3_600_000).toInt()
+        val span = when {
+            days > 0 -> s("$days day${if (days > 1) "s" else ""}", "${num(days)} روز")
+            hours > 0 -> s("$hours hour${if (hours > 1) "s" else ""}", "${num(hours)} ساعت")
+            else -> s("less than an hour", "کمتر از یک ساعت")
+        }
+        return s("Online play is closed for you for $span. You can play with the computer.", "بازی آنلاین برای شما $span بسته است. با کامپیوتر می‌توانید بازی کنید.")
+    }
+
+    // میدان‌های سکه
+    val arenaLogin get() = s("Coin games need a Google account. Your account starts with 1,000 coins.", "بازی با سکه حساب گوگل می‌خواهد. حساب شما با ۱٬۰۰۰ سکه آغاز می‌شود.")
+    val arenaTitle = s("Arenas", "میدان‌ها")
+    fun arenaName(n: Int) = (if (fa) listOf("کلاسیک", "فیروزه", "زمرد", "رویال", "بلک گلد", "پرستیژ", "دایموند", "امپراتور")
+    else listOf("Classic", "Turquoise", "Emerald", "Royal", "Black Gold", "Prestige", "Diamond", "Emperor"))[n - 1]
+    fun arenaLook(n: Int) = (if (fa) listOf("قالین سرخ و چوب چهارمغز", "کاشی فیروزه‌ای و طلا", "زمرد و نقره", "لاجورد، طلا و لعل", "سنگ سیاه، آفتاب طلا و فیروزه", "مرمر سفید، یاقوت و طلا", "الماس و پلاتین", "طلا، مخمل و همه جواهرات")
+    else listOf("Red carpet and walnut", "Turquoise tile and gold", "Emerald and silver", "Lapis, gold and ruby", "Black stone, gold sun and turquoise", "White marble, ruby and gold", "Diamond and platinum", "Gold, velvet and every jewel"))[n - 1]
+    fun arenaOf(n: Int) = s("${arenaName(n)} arena", "میدان ${arenaName(n)}")
+    fun toPoints(n: Int) = s("To $n points", "${num(n)} امتیازی")
+    fun lengthNote(n: Int) = if (n == 50) s("Short, 15 level points", "بازی کوتاه، ۱۵ پوینت") else s("Full, 30 level points", "بازی کامل، ۳۰ پوینت")
+    val entry = s("Entry", "ورودی")
+    val firstGets = s("First place gets", "نفر اول می‌گیرد")
+    val secondBack = s("Second place takes back", "نفر دوم پس می‌گیرد")
+    val arenaNote = s("Second place gets the entry back, third gets nothing. If you leave during the game, your coins are lost.", "نفر دوم ورودی خود را پس می‌گیرد و نفر سوم چیزی نمی‌گیرد. اگر در میان بازی بیرون شوید، سکه شما برنمی‌گردد.")
+    fun needCoins(n: Int) = s("You do not have enough coins. ${money(n)} more needed.", "سکه شما کافی نیست. ${money(n)} سکه دیگر لازم است.")
+    /** ثانیه‌های مانده؛ از یک دقیقه به بالا ۱:۰۵. */
+    fun looking(seconds: Int): String {
+        if (seconds <= 0) return s("Looking for players…", "در جستجوی بازیکن…")
+        val left = if (seconds > 59) "\u2066${num(seconds / 60)}:${num(seconds % 60).padStart(2, if (fa) '۰' else '0')}\u2069" else num(seconds)
+        return s("Looking for players… $left", "در جستجوی بازیکن… $left")
+    }
+    val everyoneHere = s("Everyone is here. The game is starting.", "همه رسیدند. بازی آغاز می‌شود.")
+    fun arenaRules(goal: Int, coins: Int) = s("To $goal points, entry ${money(coins)} coins", "${num(goal)} امتیازی، ورودی ${money(coins)} سکه")
+    val computersCome = s("If no one comes in time, the computer takes the empty seats.", "اگر تا پایان زمان کسی نیاید، کمپیوتر جای خالی را می‌گیرد.")
+    val onlyPeople = s("Only real players here. If three do not gather, your coins come back.", "اینجا فقط بازیکن واقعی می‌نشیند. اگر سه نفر جمع نشود، سکه شما برمی‌گردد.")
+    val cancelSearch = s("Cancel and take the coins back", "لغو و پس گرفتن سکه")
+    val searching = s("Searching", "در جستجو")
+    val here = s("Ready", "آماده")
+    val coinsBack = s("Your coins are back.", "سکه شما برگشت.")
+    val unfinished = s("Your unfinished coin game has been opened.", "بازی سکه‌ای ناتمام شما باز شد.")
+
+    // ساختن میز
+    val withFriends = s("Table with friends", "میز با دوستان")
+    val length = s("Game length", "طول بازی")
+    val coinsTitle = s("Coins", "سکه")
+    fun stakeKind(on: Boolean) = if (on) s("With stake", "با شرط") else s("Without stake", "بدون شرط")
+    fun freePrize(goal: Int): String {
+        val (a, b) = if (goal == 50) 100 to 50 else 200 to 100
+        return s("Gift from us: first ${money(a)}, second ${money(b)} coins. At most 1,000 coins a day.", "جایزه از طرف ما: نفر اول ${money(a)} و نفر دوم ${money(b)} سکه. در روز تا ۱٬۰۰۰ سکه.")
+    }
+    val stakeAsk = s("How many coins does each player put in? Type the amount.", "هر نفر چند سکه بگذارد؟ خودتان بنویسید.")
+    val stakeLogin = s("Playing for coins needs a Google account.", "بازی با سکه حساب گوگل می‌خواهد.")
+    fun stakeRange(a: Int, b: Int) = s("Between ${money(a)} and ${money(b)} coins", "از ${money(a)} تا ${money(b)} سکه")
+    val makeTable = s("Make the table", "ساختن میز")
+
+    // میز انتظار
+    val yourTable = s("Your table", "میز شما")
+    fun youAre(n: String) = s("$n (you)", "$n (شما)")
+    val putComputer = s("Computer", "کامپیوتر")
+    val remove = s("Remove", "برداشتن")
+    fun seated(n: Int) = s("$n of 3 seated", "${num(n)} از ۳ بازیکن")
+    val tableFull = s("Table full, starting the game", "میز تکمیل شد؛ بازی آغاز می‌شود")
+    val shareTable = s("Send table link", "ارسال لینک میز")
+    val shareWhy = s("Anyone with this link can take a seat", "هر کس این لینک را داشته باشد می‌تواند سر میز بنشیند")
+    val tableCopied = s("Table link copied. Send it to your friends.", "لینک میز کاپی شد. آن را برای دوستان خود بفرستید.")
+    val quit = s("Leave table", "ترک میز")
+    fun stakeRules(goal: Int, bet: Int) = if (bet > 0) s("To $goal points, each player puts in ${money(bet)} coins", "${num(goal)} امتیازی، هر نفر ${money(bet)} سکه می‌گذارد")
+    else s("To $goal points, without stake", "${num(goal)} امتیازی، بدون شرط")
+    fun accept(n: Int) = s("I accept, ${money(n)} coins", "قبول می‌کنم، ${money(n)} سکه")
+    val acceptedNote = s("You accepted. If you leave before the start, your coins come back.", "قبول کردید. اگر پیش از آغاز بیرون شوید، سکه شما برمی‌گردد.")
+    fun hasPaid(yes: Boolean) = if (yes) s("Accepted", "قبول کرد") else s("Not yet", "هنوز نه")
+    val watching = s("Friends may watch", "دوستان تماشا کنند")
+    val watchingWhy = s("Friends of the players, up to five. They never see hidden cards.", "دوستان بازیکن‌ها، تا پنج نفر. کارت پنهان را نمی‌بینند.")
+    val callFriends = s("Invite online friends", "دعوت دوستان آنلاین")
+    val inviteOne = s("Invite", "دعوت")
+    val invited = s("Invited", "دعوت شد")
+
+    // دوستان
+    val friendLink = s("Friend link", "لینک دوستی")
+    val howFriend = s("How do I add a friend?", "چطور دوست اضافه کنم؟")
+    val friendId = s("Friend’s ID", "شناسه دوست")
+    val search = s("Search", "جستجو")
+    val friendPrize = s("A new friend signs in through your link and finishes 3 online games: you get 2,000 coins and they get 500. Up to 5 friends a day.", "دوست نوی که با لینک شما وارد شود و ۳ بازی آنلاین را تمام کند: ۲٬۰۰۰ سکه برای شما و ۵۰۰ سکه برای او. در روز تا ۵ دوست.")
+    val nobody = s("Nobody has this ID. Check the digits.", "کسی با این شناسه یافت نشد. رقم‌ها را بررسی کنید.")
+    val badId = s("An ID has 8 digits.", "شناسه ۸ رقم دارد.")
+    val ownId = s("This is your own ID", "این شناسه خود شماست")
+    val isFriend = s("Friend", "دوست شماست")
+    val requestSent = s("Sent", "فرستاده شد")
+    val acceptOne = s("Accept", "پذیرفتن")
+    val addOne = s("Add friend", "افزودن دوست")
+    val wants = s("Wants to be your friend", "می‌خواهد دوست شما شود")
+    val decline = s("Decline", "رد کردن")
+    val online = s("Online", "آنلاین")
+    val offline = s("Offline", "آفلاین")
+    fun status(on: Int) = when (on) { 2 -> s("At a table", "سر میز"); 0 -> offline; else -> online }
+    val noFriends = s("No friends yet. Send your friend link.", "هنوز دوستی ندارید. لینک دوستی خود را بفرستید.")
+    val watch = s("Watch", "تماشا")
+    val linkCopied = s("Friend link copied.", "لینک دوستی کاپی شد.")
+    val linkText = s("Be my friend on Ramji:", "در Ramji دوست من شوید:")
+    val tableText = s("Join my Ramji table:", "به میز Ramji من بیایید:")
+    val friendNeedsGoogle = s("Sign in to become friends.", "برای دوست شدن وارد حساب شوید.")
+    fun asked(word: String) = when (word) {
+        "none" -> s("This friend link does not work.", "این لینک دوستی کار نمی‌کند.")
+        "already" -> s("You are already friends.", "از پیش دوست هستید.")
+        "friends" -> s("You are now friends.", "اکنون دوست هستید.")
+        "asked" -> s("Friend request sent", "درخواست دوستی فرستاده شد")
+        "slow" -> error("slow")
+        else -> null
+    }
+    fun invitedTo(n: String) = s("$n invites you to a table.", "$n شما را به میز دعوت می‌کند.")
+    fun wantsFriend(n: String) = s("$n wants to be your friend.", "$n می‌خواهد دوست شما شود.")
+    fun nowFriends(n: String) = s("You and $n are now friends.", "شما و $n اکنون دوست هستید.")
+    fun levelNo(n: Int) = s("Level $n", "لیول ${num(n)}")
+    fun levelName(n: Int) = (if (fa) listOf("جوری", "فلاش", "وند", "رامجی", "روغن رامجی", "افریل") else listOf("Jori", "Flush", "Wand", "Ramji", "Roghan Ramji", "Afril"))[(n - 1).coerceIn(0, 5)]
+    fun title(n: Int) = (if (fa) listOf("تازه‌کار", "بازیکن", "ماهر", "استاد", "قهرمان", "افسانه") else listOf("Newcomer", "Player", "Skilled", "Master", "Champion", "Legend"))[(n - 1).coerceIn(0, 5)]
+    fun points(n: Int) = s("$n points", "${num(n)} پوینت")
+    val games = s("Games", "بازی")
+    val wins = s("Wins", "برد")
+    val winRate = s("Win rate", "درصد برد")
+    val hammers = s("Hammers", "چکش")
+    fun percent(n: Int) = s("$n%", "${num(n)}٪")
+    val inviteTable = s("Invite to a table", "دعوت به میز")
+    val unfriend = s("Remove friend", "حذف از دوستان")
+    val unfriendSure = s("Tap again to remove", "برای حذف دوباره بزنید")
+
+    // گزارش و مسدود کردن
+    val reportOrBlock = s("Report or block", "گزارش یا مسدود کردن")
+    fun reportOf(n: String) = s("Report or block $n", "گزارش یا مسدود کردن $n")
+    val whatWrong = s("What is wrong?", "مشکل چیست؟")
+    val reasons = listOf(
+        "talk" to s("Rude messages or voice", "پیام یا صدای زشت"), "name" to s("Bad name", "نام نامناسب"),
+        "photo" to s("Bad photo", "عکس نامناسب"), "cheat" to s("Cheating", "تقلب"),
+    )
+    val reported = s("Thank you. The report was sent.", "تشکر. گزارش فرستاده شد.")
+    fun block(n: String) = s("Block $n", "مسدود کردن $n")
+    val blockWhy = s("You are no longer friends, cannot invite each other, and you do not see or hear this player. They are not told.", "دیگر دوست نیستید، یکدیگر را دعوت نمی‌توانید و پیام و صدایش به شما نمی‌رسد. به او خبر داده نمی‌شود.")
+    val blockSure = s("Tap again to block", "برای مسدود کردن دوباره بزنید")
+    fun blocked(n: String) = s("$n is blocked.", "$n مسدود شد.")
+
+    // رهنمای دوست شدن؛ <b> کلمه‌های برجسته است
+    fun step(a: Int, b: Int) = s("$a of $b", "${num(a)} از ${num(b)}")
+    val understood = s("I understand", "فهمیدم")
+    val previous = s("Previous", "قبلی")
+    val following = s("Next", "بعدی")
+    val myId = s("My ID", "شناسه من")
+    val onYours = s("On your phone", "در گوشی شما")
+    val onTheirs = s("On your friend’s phone", "در گوشی دوست شما")
+    val topOfPage = s("At the top of the Friends page", "بالای صفحه دوستان")
+    val someone = s("Sara", "سارا")
+    fun addAs(n: String) = s("Add $n as a friend", "درخواست دوستی برای $n")
+    val done = s("You are friends now", "حالا دوست هستید")
+    val steps: List<List<String>> = if (fa) listOf(
+        listOf("راه اول: لینک خود را بفرستید", "بالای صفحه دوستان روی <b>لینک دوستی</b> بزنید.", "آن را در واتساپ، مسنجر یا پیامک بفرستید.", "دوست شما لینک را باز می‌کند و با گوگل وارد می‌شود."),
+        listOf("راه دوم: با شماره شناسه", "شناسه ۸ رقمی دوست خود را بپرسید. در صفحه <b>من</b> او نوشته است.", "آن را در خانه جستجوی صفحه دوستان بنویسید و <b>جستجو</b> را بزنید.", "روی <b>افزودن دوست</b> بزنید."),
+        listOf("راه سوم: سر میز بازی", "وقتی سر یک میز هستید، روی عکس بازیکن بزنید.", "در کارتی که باز می‌شود، دکمه <b>درخواست دوستی</b> را بزنید."),
+        listOf("قدم آخر: قبول کردن", "درخواست بالای صفحه دوستان دیده می‌شود.", "کسی که درخواست را گرفته، <b>✓</b> سبز را می‌زند.", "بعد می‌بینید دوست‌تان کی آنلاین است و او را به بازی دعوت می‌کنید."),
+    ) else listOf(
+        listOf("Way 1: send your link", "Tap <b>Friend link</b> at the top of the Friends page.", "Send it on WhatsApp, Messenger or SMS.", "Your friend opens it and signs in with Google."),
+        listOf("Way 2: by ID number", "Ask your friend for their 8-digit ID. It is on their <b>Me</b> page.", "Write it in the box on the Friends page and tap <b>Search</b>.", "Tap <b>Add friend</b>."),
+        listOf("Way 3: at the game table", "While you are at a table, tap the player’s photo.", "On the card that opens, tap <b>Add as a friend</b>."),
+        listOf("Last step: accept", "A request appears at the top of the Friends page.", "Whoever receives it taps the green <b>✓</b>.", "Then you can see when your friend is online and invite them."),
+    )
 
     // منو و ورود: همان واژه‌های سایت
     /** عدد با جداکننده هزار. */

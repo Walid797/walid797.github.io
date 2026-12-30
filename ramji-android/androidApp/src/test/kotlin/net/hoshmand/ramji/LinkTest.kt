@@ -32,4 +32,11 @@ class LinkTest {
             assertTrue(app.onAllNodesWithText(Strings(false).invitedBy).fetchSemanticsNodes().isNotEmpty())
         }
     }
+
+    @Test
+    fun `a friend link opens the app`() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://ramji.hoshmand.net/f/AbCdEfGh1234")).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(app.packageName)
+        assertTrue(app.packageManager.queryIntentActivities(intent, 0).any { it.activityInfo.name == MainActivity::class.java.name })
+    }
 }

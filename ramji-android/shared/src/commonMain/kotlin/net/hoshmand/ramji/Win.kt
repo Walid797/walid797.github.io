@@ -43,8 +43,6 @@ import org.jetbrains.compose.resources.painterResource
 
 /* صفحه پایان بازی: winPage و winBet سایت. */
 
-private val GoldText = Color(0xFFFFE9BF)
-
 @Composable
 fun WinPage(state: AppState, game: Play, s: Strings) {
     val board = game.board

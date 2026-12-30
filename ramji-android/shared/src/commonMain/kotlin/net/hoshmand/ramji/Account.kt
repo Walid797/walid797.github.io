@@ -108,6 +108,21 @@ object Auth {
         data object Offline : Fetched
     }
 
+    fun account(u: JsonObject) = Fetched.Account(
+        Profile(
+            name = u.text("name").orEmpty().replace("\n", " "),
+            look = u.int("look") ?: 0,
+            level = u.int("lv") ?: 1,
+            pic = u.text("pic").orEmpty(),
+            table = u.int("tb") ?: 1,
+            back = u.int("bk") ?: 1,
+            chair = u.int("ch") ?: 0,
+            frame = u.int("fr") ?: 0,
+        ),
+        Live.of(u),
+        u.toString(),
+    )
+
     suspend fun profile(http: Http): Fetched = try {
         val r = http.send("GET", "/g/me", emptyMap(), null)
         val v = if (r.status == 200) parse(r.body) else null
@@ -115,20 +130,7 @@ object Auth {
         when {
             v == null -> Fetched.Offline
             u == null -> Fetched.SignedOut
-            else -> Fetched.Account(
-                Profile(
-                    name = u.text("name").orEmpty().replace("\n", " "),
-                    look = u.int("look") ?: 0,
-                    level = u.int("lv") ?: 1,
-                    pic = u.text("pic").orEmpty(),
-                    table = u.int("tb") ?: 1,
-                    back = u.int("bk") ?: 1,
-                    chair = u.int("ch") ?: 0,
-                    frame = u.int("fr") ?: 0,
-                ),
-                Live.of(u),
-                u.toString(),
-            )
+            else -> account(u)
         }
     } catch (e: CancellationException) {
         throw e

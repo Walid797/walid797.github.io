@@ -49,13 +49,28 @@ private fun parse(body: String) = runCatching { Json.parseToJsonElement(body) }.
 /** درخواست‌هایی که پیش از داشتن جا فرستاده می‌شود: ساختن میز و آمدن سر میز. */
 object Lobby {
     sealed interface Answer {
-        data class Sat(val seat: Seat) : Answer
+        data class Sat(val seat: Seat, val returned: Boolean = false) : Answer
         /** کد خطای سرور، یا net برای قطعی. */
         data class Refused(val why: String) : Answer
     }
 
-    suspend fun create(http: Http, name: String, look: Int, goal: Int) = ask(http, "/g/create", buildJsonObject {
-        put("name", name); put("look", look); put("goal", goal)
+    suspend fun create(http: Http, name: String, look: Int, goal: Int, bet: Int = 0) = ask(http, "/g/create", buildJsonObject {
+        put("name", name); put("look", look); put("goal", goal); put("bet", bet)
+    })
+
+    /** جستجو در میدان سکه. */
+    suspend fun arena(http: Http, name: String, look: Int, arena: Int, goal: Int) = ask(http, "/g/arena", buildJsonObject {
+        put("name", name); put("look", look); put("a", arena); put("goal", goal)
+    })
+
+    /** تماشای میز یک دوست. */
+    suspend fun watch(http: Http, name: String, look: Int, friend: String) = ask(http, "/g/watch", buildJsonObject {
+        put("name", name); put("look", look); put("id", friend)
+    })
+
+    /** میز پر است: حساب‌دار می‌تواند همان میز را تماشا کند. */
+    suspend fun watchTable(http: Http, name: String, look: Int, code: String) = ask(http, "/g/watch", buildJsonObject {
+        put("name", name); put("look", look); put("c", code)
     })
 
     suspend fun join(http: Http, name: String, look: Int, code: String) = ask(http, "/g/join", buildJsonObject {
@@ -67,7 +82,7 @@ object Lobby {
         val v = parse(r.body)
         val code = v?.get("c").text()
         val token = v?.get("t").text()
-        if (r.status == 200 && code != null && token != null) Answer.Sat(Seat(code, token))
+        if (r.status == 200 && code != null && token != null) Answer.Sat(Seat(code, token), v?.get("re").flag())
         else Answer.Refused(v?.get("e").text() ?: "net")
     } catch (e: CancellationException) {
         throw e
@@ -195,6 +210,7 @@ class Online(
                 Person(
                     it["name"].text().orEmpty(), it["bot"].int() ?: 0, it["look"].int() ?: 0, it["on"].flag(),
                     pic = it["pic"].text().orEmpty(), chair = it["ch"].int() ?: 0, frame = it["fr"].int() ?: 0,
+                    uid = it["uid"].text().orEmpty(), paid = it["pd"].flag(),
                 )
             }
         }
@@ -212,7 +228,7 @@ class Online(
         if (r != null) {
             val owner = r["owner"].int() ?: -1
             val field = r["field"].int()
-            cards = r["got"].ints().let { if (owner == me && field != null) it + field else it }
+            cards = r["got"].ints().let { if (owner == me && field != null && v["me"].int() == null) it + field else it }
             counts = turned(List(3) { if (it == owner) 18 else 17 })
             ready = turned(v["ready"].arr().map { it.int() ?: -1 }.let { if (it.size == 3) it else listOf(-1, -1, -1) })
             mine = v["mine"].obj()?.get("h")?.arr()?.map { it.ints() }
@@ -255,6 +271,8 @@ class Online(
             gone = turned(List(3) { time(v["gone"].arr().getOrNull(it)) }),
             lead = v["lead"].int()?.takeIf { it >= 0 }?.let(::local) ?: -1,
             arena = v["ar"].int() ?: 0,
+            open = v["open"].flag(),
+            till = time(v["till"]),
             waitingNext = stage == Stage.REST && v["next"].arr().getOrNull(me).flag(),
         )
         val fresh = next.round != view.round
@@ -395,6 +413,7 @@ class Online(
 
     /** میز سکه‌دار: شرط را می‌پذیرم. */
     fun acceptBet() = act("bet", buildJsonObject {})
+    fun allowWatching(on: Boolean) = act("set", buildJsonObject { put("open", if (on) 1 else 0) }, 2)
     fun addComputer(shown: Int) = act("bot", buildJsonObject { put("i", server(shown)) })
     fun removeSeat(shown: Int) = act("unbot", buildJsonObject { put("i", server(shown)) })
     /** کسی که قطع شده: کامپیوتر به جایش بازی می‌کند تا برگردد. */

@@ -1,5 +1,7 @@
 package net.hoshmand.ramji
 
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,6 +51,11 @@ class AccountTest {
             else return Regex("net\\.hoshmand\\.ramji://auth\\?[\\w=-]+").find(c.inputStream.readBytes().decodeToString())!!.value
         }
         error("too many redirects")
+    }
+
+    private fun pid(db: String): String {
+        val sql = "const{DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1]);console.log(d.prepare('SELECT pid FROM users WHERE name=?').get('Nadia').pid)"
+        return ProcessBuilder("node", "--no-warnings", "-e", sql, db).start().inputStream.readBytes().decodeToString().trim()
     }
 
     @Test
@@ -138,17 +145,60 @@ class AccountTest {
             assertEquals("Nadia", state.profile?.name)
 
             // لیول ۴ می‌شود؛ طرح‌های تازه باید روی میز اپ بیایند
-            val sql = "const{DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1]);d.exec('PRAGMA busy_timeout=3000');d.exec('UPDATE users SET pts=5000')"
+            val sql = "const{DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1]);d.exec('PRAGMA busy_timeout=3000');d.prepare('UPDATE users SET pts=5000 WHERE name=?').run('Nadia')"
             assertEquals(0, ProcessBuilder("node", "--no-warnings", "-e", sql, db).inheritIO().start().waitFor())
             tap("me")
             runOnIdle { pages.last().command("menu") }
             until("the new level") { state.profile?.level == 4 }
             assertEquals(4, state.profile?.table)
 
-            tap("friends")
+            // دوستان: رهنما بار اول خودش باز می‌شود؛ جستجوی شناسه خودم
+            tap("navFriends")
+            assertTrue(state.guide)
+            tap("closeGuide")
+            val own = pid(db)
+            onNodeWithTag("pid").performTextInput(own)
+            pass()
+            tap("search")
+            until("my own id is found") { onAllNodesWithText(Strings(true).ownId).fetchSemanticsNodes().isNotEmpty() }
+            tap("friendLink")
+            assertTrue(has("myLink"))
             shot("friends")
-            assertTrue(onAllNodesWithTag("account", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-            tap("newTable")
+
+            // میدان سکه: ورودی گرفته می‌شود و با لغو برمی‌گردد
+            val coins = state.live!!.coins
+            tap("navPlay")
+            tap("arena")
+            until("the arenas' pictures arrive") { state.art.cached("/i/tablea1.webp") != null }
+            shot("arenas")
+            tap("arena1")
+            until("the search opens") { has("looking") }
+            until("the entry is taken") { state.live!!.coins == coins - 100 }
+            until("the arena's picture arrives") { state.art.cached("/i/tablea1.webp") != null }
+            shot("find")
+            tap("cancel")
+            until("back at the arenas") { state.game == null && has("arena1") }
+            assertEquals(Strings(true).coinsBack, state.note)
+            until("the entry is back") { state.live!!.coins == coins }
+
+            // میز با شرط سکه
+            tap("back")
+            tap("friends")
+            tap("staketrue")
+            tap("make")
+            // سازنده میز همان دم شرط را می‌گذارد
+            until("the table with a stake opens") { has("rules") }
+            until("I have paid") { (state.game as Online).view.paid }
+            assertTrue(!has("accept"))
+            until("the stake is taken") { state.live!!.coins == coins - 100 }
+            shot("stake")
+            tap("away")
+            until("the table is left") { state.game == null && has("friends") }
+            until("the stake is back") { state.live!!.coins == coins }
+
+            tap("friends")
+            tap("stakefalse")
+            tap("make")
             until("the table opens") { (state.game as? Online)?.view?.seats?.get(0) != null }
             val game = state.game as Online
             assertEquals("Nadia", game.view.seats[0]?.name)

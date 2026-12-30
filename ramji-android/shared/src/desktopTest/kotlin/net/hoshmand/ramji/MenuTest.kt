@@ -1,5 +1,8 @@
 package net.hoshmand.ramji
 
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,26 +25,28 @@ import kotlin.test.assertTrue
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 
+private val quiet = object : Http {
+    override suspend fun send(method: String, path: String, headers: Map<String, String>, body: String?): Reply = error("no network")
+}
+
+@OptIn(ExperimentalTestApi::class)
+internal fun show(fa: Boolean, name: String, w: Int = 412, h: Int = 800, store: MemoryStore.() -> Unit = {}, steps: androidx.compose.ui.test.ComposeUiTest.(AppState) -> Unit = {}) = runDesktopComposeUiTest(w, h) {
+    val state = AppState(Platform(MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("look", "9"); store() }, { 5_000L }, quiet))
+    mainClock.autoAdvance = false
+    setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.size(w.dp, h.dp)) { App(state) } } }
+    fun pass() = repeat(5) { mainClock.advanceTimeBy(200); waitForIdle() }
+    pass()
+    steps(state)
+    pass()
+    File("build/shots").mkdirs()
+    File("build/shots/menu-$name.png").writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+}
+
 /** ورود و منو در اندازه‌های گوناگون گوشی؛ عکس‌ها کنار عکس سایت گذاشته می‌شود. */
 @OptIn(ExperimentalTestApi::class)
 class MenuTest {
-    private val quiet = object : Http {
-        override suspend fun send(method: String, path: String, headers: Map<String, String>, body: String?): Reply = error("no network")
-    }
     private val account = """{"coin":12500,"gm":3,"dn":%d,"q":{"d":[{"n":1,"of":1},{"n":0,"of":2},{"n":0,"of":1}]},"reqs":[{"id":"r"}],
         "friends":[{"id":"a","name":"Sara","look":3,"on":1,"lv":3},{"id":"b","name":"Omid","look":6,"on":0,"lv":2}],"inv":[]}"""
-
-    private fun show(fa: Boolean, name: String, w: Int = 412, h: Int = 800, store: MemoryStore.() -> Unit = {}, steps: androidx.compose.ui.test.ComposeUiTest.(AppState) -> Unit = {}) = runDesktopComposeUiTest(w * 2, h * 2) {
-        val state = AppState(Platform(MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("look", "9"); store() }, { 5_000L }, quiet))
-        mainClock.autoAdvance = false
-        setContent { CompositionLocalProvider(LocalDensity provides Density(2f)) { Box(Modifier.size(w.dp, h.dp)) { App(state) } } }
-        fun pass() = repeat(5) { mainClock.advanceTimeBy(200); waitForIdle() }
-        pass()
-        steps(state)
-        pass()
-        File("build/shots").mkdirs()
-        File("build/shots/menu-$name.png").writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes)
-    }
 
     @Test
     fun `the pages of the website menu`() {
@@ -50,7 +55,7 @@ class MenuTest {
             show(fa, "$l-login")
             show(fa, "$l-guest", store = { put("guest", "1"); put("name", if (fa) "مهمان ۵۲۵" else "Guest 587") }) { state ->
                 assertTrue(state.fresh && onAllNodesWithTag("navFriends").fetchSemanticsNodes().isEmpty())
-                onNodeWithTag("arena").performClick()
+                onNodeWithTag("near").performClick()
                 mainClock.advanceTimeBy(100)
                 assertEquals(Strings(fa).soon, state.note)
                 mainClock.advanceTimeBy(6_000)

@@ -320,3 +320,6 @@ body.inapp :is(#acct .hero,#acct .mee,#aform,#ggo,#aid,#acct .box.rows,#aconn,#a
 body.inapp #acct{padding-top:16px}body:is(.inapp,.infull).wait #acct{visibility:hidden}
 /* نسخه کامل «من» برای اپ: همان صفحه سایت، بی آنچه تنها در مرورگر معنا دارد */
 body.infull :is(#install,#prow,#arts,#acct .rows>div:has(#msnd)){display:none!important}body.infull #acct .ver{visibility:hidden}
+
+/* برق طلایی از دکمه بیرون نمی‌زند */
+#share{position:relative;overflow:hidden}

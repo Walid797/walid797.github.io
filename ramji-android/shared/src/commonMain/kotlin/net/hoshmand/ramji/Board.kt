@@ -725,6 +725,11 @@ class Board(val play: Play) {
         launch { snapshotFlow { v.next }.onEach { waiting() }.collect {} }
         while (!watch && !v.next[0]) {
             presses.receive()
+            if (res.over && v.arena > 0) {
+                button(w.waiting, false)
+                play.again()
+                until { false }
+            }
             sent = true
             waiting()
             play.next()

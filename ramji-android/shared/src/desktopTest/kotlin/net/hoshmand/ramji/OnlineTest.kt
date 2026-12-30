@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -99,7 +98,7 @@ abstract class PlayOnline {
         val other = CoroutineScope(Dispatchers.Default)
         try {
             runComposeUiTest(testTimeout = 20.minutes) {
-                val store = MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("goal", "50") }
+                val store = MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("goal.table", "50") }
                 var state = AppState(Platform(store, ::clock, http, share = { true }))
                 val shown = androidx.compose.runtime.mutableStateOf(state)
                 mainClock.autoAdvance = false
@@ -112,8 +111,9 @@ abstract class PlayOnline {
                 runOnIdle { state.command("guest?4." + (if (fa) "مریم" else "Maryam").encodeToByteArray().joinToString("") { "%02x".format(it) }) }
                 pass()
                 tap("friends")
-                shot("${if (fa) "fa" else "en"}-friends")
-                tap("newTable")
+                assertTrue(has("goal50") && !has("purse"), "the page for making a table")
+                tap("stakefalse")
+                tap("make")
                 until("the table opens") { (state.game as? Online)?.view?.seats?.get(0) != null }
                 val mine = state.game as Online
                 shot("${if (fa) "fa" else "en"}-lobby")
@@ -140,6 +140,11 @@ abstract class PlayOnline {
                 }
                 until("the friend is seen") { mine.view.seats.count { it != null } == 2 }
                 until("the friend's name is on the table", 5) { sees("Sara") }
+                tap("open")
+                until("friends may watch") { mine.view.open }
+                tap("open")
+                until("nobody may watch") { !mine.view.open }
+                shot("${if (fa) "fa" else "en"}-two")
                 val free = (1..2).first { mine.view.seats[it] == null }
                 tap("bot$free")
                 until("the cards are dealt") { mine.view.stage != Stage.LOBBY }
@@ -199,10 +204,7 @@ abstract class PlayOnline {
                 until("a computer took the chair") { friend.view.seats.count { it != null && it.bot > 0 } == 2 }
 
                 // کدی که وجود ندارد
-                tap("friends")
-                onNodeWithTag("invite").performTextInput("https://ramji.hoshmand.net/t/abcdefghjk")
-                pass()
-                tap("join")
+                runOnIdle { state.openLink("https://ramji.hoshmand.net/t/abcdefghjk") }
                 until("told the table is gone") { sees(strings.error("gone")) }
             }
         } finally {

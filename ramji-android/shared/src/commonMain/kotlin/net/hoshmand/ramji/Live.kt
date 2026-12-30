@@ -11,7 +11,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** یک دوست، چنان که سرور می‌فرستد. on: صفر آفلاین، ۱ آنلاین، ۲ سر میز. */
-data class Friend(val id: String, val name: String, val look: Int, val pic: String, val frame: Int, val level: Int, val on: Int, val code: String)
+data class Friend(val id: String, val name: String, val look: Int, val pic: String, val frame: Int, val level: Int, val on: Int, val code: String,
+    val title: Int = 1, val points: Int = 0, val games: Int = 0, val wins: Int = 0, val hammers: Int = 0,
+    /** میزش را می‌شود تماشا کرد. */
+    val watch: Boolean = false,
+)
 
 /** چیزهای زنده حساب که منو نشان می‌دهد (سکه، جایزه امروز، ماموریت‌ها، دوستان و دعوت‌ها). */
 data class Live(
@@ -23,7 +27,12 @@ data class Live(
     val missions: List<Boolean>,
     val friends: List<Friend>,
     val invites: List<Friend>,
-    val requests: Int,
+    val requests: List<Friend>,
+    val id: String = "",
+    /** کد لینک دوستی. */
+    val link: String = "",
+    /** تا چند میلی‌ثانیه دیگر بازی آنلاین بسته است. */
+    val ban: Long = 0,
 ) {
     val online get() = friends.filter { it.on > 0 }
 
@@ -33,6 +42,7 @@ data class Live(
         private fun JsonElement?.list() = (this as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
         private fun friend(x: JsonObject) = Friend(
             x.str("id"), x.str("name").replace("\n", " "), x.num("look") ?: 0, x.str("pic"), x.num("fr") ?: 0, x.num("lv") ?: 1, x.num("on") ?: 0, x.str("c"),
+            x.num("ti") ?: 1, x.num("pts") ?: 0, x.num("gm") ?: 0, x.num("wn") ?: 0, x.num("hm") ?: 0, x.num("w") == 1,
         )
 
         fun of(u: JsonObject) = Live(
@@ -42,21 +52,38 @@ data class Live(
             missions = (u["q"] as? JsonObject)?.get("d").list().map { (it.num("n") ?: 0) >= (it.num("of") ?: 1) },
             friends = u["friends"].list().map(::friend),
             invites = u["inv"].list().map(::friend),
-            requests = u["reqs"].list().size,
+            requests = u["reqs"].list().map(::friend),
+            id = u.str("id"),
+            link = u.str("link"),
+            ban = u.str("ban").toDoubleOrNull()?.toLong() ?: 0,
         )
 
         fun unpack(text: String?): Live? = text?.let { t -> runCatching { of(Json.parseToJsonElement(t) as JsonObject) }.getOrNull() }
     }
 }
 
-/** کارهای حساب (‎/g/acc)؛ پاسخ سرور، "net" برای قطعی. */
-suspend fun accountAct(http: Http, kind: String, vararg values: Pair<String, String>): String = try {
+/** پاسخ یک کار حساب. [error]: خالی یعنی شد؛ login، slow، net یا کد سرور. [user]: حال تازه حساب، اگر سرور فرستاد. */
+class AccountReply(val error: String, val word: String = "", val found: Found? = null, val user: JsonObject? = null)
+
+/** کسی که با شناسه یافت شده. [relation]: self، friend، sent، asked یا new. */
+data class Found(val pid: String, val name: String, val look: Int, val pic: String, val relation: String)
+
+/** کارهای حساب (‎/g/acc). */
+suspend fun accountAct(http: Http, kind: String, values: Map<String, String> = emptyMap()): AccountReply = try {
     val body = buildJsonObject { put("k", kind); for ((k, v) in values) put(k, v) }.toString()
     val r = http.send("POST", "/g/acc", mapOf("content-type" to "application/json"), body)
     val v = runCatching { Json.parseToJsonElement(r.body) as? JsonObject }.getOrNull()
-    if (r.status == 200) (v?.get("r") as? JsonPrimitive)?.content.orEmpty() else "net"
+    fun JsonObject.str(k: String) = (get(k) as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content.orEmpty()
+    val got = v?.get("r")
+    when {
+        r.status == 401 -> AccountReply("login")
+        r.status != 200 || v == null -> AccountReply(v?.str("e")?.ifEmpty { null } ?: "net")
+        got is JsonObject && got.str("pid").isNotEmpty() ->
+            AccountReply("", found = Found(got.str("pid"), got.str("name").replace("\n", " "), got.str("look").toIntOrNull() ?: 0, got.str("pic"), got.str("rel")), user = v["u"] as? JsonObject)
+        else -> AccountReply("", word = v.str("r"), user = v["u"] as? JsonObject)
+    }
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
-    "net"
+    AccountReply("net")
 }

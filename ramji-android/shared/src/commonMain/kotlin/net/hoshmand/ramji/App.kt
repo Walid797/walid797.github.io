@@ -100,8 +100,6 @@ class AppState(val platform: Platform) {
     val player get() = profile?.name?.takeIf { token != null } ?: name.trim()
     var fa by mutableStateOf(store.get("lang") == "fa")
         private set
-    var goal by mutableStateOf(if (store.get("goal") == "50") 50 else 100)
-        private set
     var game by mutableStateOf<Play?>(null)
         private set
     var hasSaved by mutableStateOf(Game.saved(store, platform.clock) != null)
@@ -111,12 +109,25 @@ class AppState(val platform: Platform) {
     /** میز آنلاینی که جایتان آنجا مانده. */
     var table by mutableStateOf(savedSeat())
         private set
-    var friends by mutableStateOf(false)
+    /** صفحه باز بیرون از میز: menu، friends، prof، bet یا arena. */
+    var page by mutableStateOf("menu")
         private set
-    var invite by mutableStateOf("")
+    /** دوستی که صفحه‌اش باز است. */
+    var friend by mutableStateOf("")
+        private set
+    /** رهنمای دوست شدن باز است. */
+    var guide by mutableStateOf(false)
+    /** کسی که گزارش یا مسدود می‌شود. */
+    var report by mutableStateOf<Friend?>(null)
+    /** طول بازی: در میدان‌ها ۵۰ و سر میز دوستان ۱۰۰، تا کسی چیز دیگری برگزیند. */
+    var arenaGoal by mutableStateOf(store.get("goal.arena")?.toIntOrNull()?.takeIf { it == 50 || it == 100 } ?: 50)
+        private set
+    var tableGoal by mutableStateOf(store.get("goal.table")?.toIntOrNull()?.takeIf { it == 50 || it == 100 } ?: 100)
+        private set
+    /** میز دوستان با شرط سکه است. */
+    var staked by mutableStateOf(false)
+    var stake by mutableStateOf(store.get("stake")?.toIntOrNull()?.takeIf { it in STAKES } ?: 100)
     var busy by mutableStateOf(false)
-        private set
-    var failure by mutableStateOf<String?>(null)
         private set
     internal var scope: CoroutineScope? = null
     private var hiddenAt = 0L
@@ -137,13 +148,18 @@ class AppState(val platform: Platform) {
         store.put("lang", if (persian) "fa" else "en")
     }
 
-    fun playTo(points: Int) {
-        goal = points
-        store.put("goal", "$points")
+    fun arenaTo(points: Int) {
+        arenaGoal = points
+        store.put("goal.arena", "$points")
+    }
+
+    fun tableTo(points: Int) {
+        tableGoal = points
+        store.put("goal.table", "$points")
     }
 
     fun newGame() {
-        game = Game.new(store, platform.clock, goal)
+        game = Game.new(store, platform.clock, if (store.get("goal.solo") == "50") 50 else 100)
     }
 
     fun resume() {
@@ -199,54 +215,119 @@ class AppState(val platform: Platform) {
         if (next != null) picks = picks + next.id else openCreate()
     }
 
-    fun openMenu() {
+    fun openMenu() = go("menu")
+
+    /** صفحه دیگری باز می‌شود (go در سایت). */
+    fun go(id: String) {
         me = null
-        friends = false
+        note = null
+        report = null
+        page = if (id in listOf("friends", "prof") && token == null) "menu" else id
         refresh()
+        if (page == "friends") firstGuide()
     }
 
-    fun openCreate() = openFriends()
-
-    // این دو صفحه هنوز از سایت به اپ آورده نشده است
-    fun openArena() = say(strings.soon)
+    fun openCreate() = go("bet")
+    fun openArena() = go("arena")
+    // این صفحه هنوز از سایت به اپ آورده نشده است
     fun openNear() = say(strings.soon)
+    fun openFriends() = go("friends")
+
+    fun openFriend(id: String) {
+        friend = id
+        go("prof")
+    }
+
+    /** دعوت از صفحه دوست: میزی برای او ساخته می‌شود. */
+    fun inviteFriend(id: String) {
+        picks = listOf(id)
+        go("bet")
+    }
+
+    /** رهنما برای هر حساب یک بار خودش باز می‌شود. */
+    private fun firstGuide() {
+        val id = live?.id?.ifEmpty { null } ?: return
+        val seen = store.get("guide").orEmpty().split(' ')
+        if (id in seen) return
+        store.put("guide", (seen + id).takeLast(20).joinToString(" ").trim())
+        guide = true
+    }
+
+    /**
+     * کاری روی حساب (acc در سایت): حال تازه حساب نشان داده می‌شود و خطا گفته می‌شود.
+     * پاسخ: واژه سرور، یا err و login.
+     */
+    suspend fun act(kind: String, vararg values: Pair<String, String>): String = reply(kind, *values).let { if (it.error.isEmpty()) it.word else if (it.error == "login") "login" else "err" }
+
+    private suspend fun reply(kind: String, vararg values: Pair<String, String>): AccountReply {
+        val asked = token
+        val r = accountAct(http, kind, mapOf(*values))
+        if (asked != token) return r
+        when {
+            r.error == "login" -> signOut()
+            r.error.isNotEmpty() -> tell(strings.error(if (r.error == "slow") "slow" else "net"))
+            r.user != null -> hold(Auth.account(r.user))
+        }
+        return r
+    }
+
+    fun launch(block: suspend () -> Unit) {
+        scope?.launch { block() }
+    }
+
+    /** پیام روی میز یا بالای صفحه. */
+    private fun tell(text: String) {
+        val game = game
+        if (game != null && game.view.stage != Stage.LOBBY) game.board.tell(text) else say(text)
+    }
 
     fun takeGift() {
-        val scope = scope ?: return
         if (busy) return
         busy = true
-        scope.launch {
-            when (accountAct(http, "daily")) {
-                "got" -> say(strings.giftTaken)
-                "net" -> say(strings.error("net"))
-            }
+        launch {
+            if (act("daily") == "got") say(strings.giftTaken)
             busy = false
-            refresh()
         }
     }
 
     fun acceptInvite(from: Friend) {
-        scope?.launch { accountAct(http, "uninv", "id" to from.id) }
-        invite = from.code
-        joinTable()
+        launch { accountAct(http, "uninv", mapOf("id" to from.id)) }
+        join(from.code)
     }
 
-    fun openFriends() {
-        failure = null
-        me = null
-        note = null
-        friends = true
+    /** نتیجه درخواست دوستی. */
+    private fun asked(word: String) {
+        strings.asked(word)?.let(::tell)
     }
 
-    fun closeFriends() {
-        friends = false
+    suspend fun addFriend(pid: String): String = act("add", "x" to pid).also(::asked)
+
+    /** جستجوی دوست با شناسه؛ null یعنی یافت نشد یا خطا گفته شد. */
+    suspend fun find(pid: String): Pair<Boolean, Found?> = reply("find", "x" to pid).let { (it.word == "none") to it.found }
+
+    /** لینک دوستی من. */
+    val friendLink get() = live?.link?.ifEmpty { null }?.let { "ramji.hoshmand.net/f/$it" }
+
+    private var link: String? = null
+    private fun linkPending() {
+        val code = link ?: return
+        if (token == null) return
+        link = null
+        launch { asked(act("link", "x" to code)) }
     }
 
     /** کسی روی لینک دعوت زده است. */
     fun openLink(link: String) {
         if (link.startsWith("net.hoshmand.ramji://auth")) return signedBack(link)
+        FRIEND_LINK.find(link)?.let {
+            this.link = it.groupValues[1]
+            when {
+                token != null -> if (scope != null) linkPending()
+                entered -> say(strings.friendNeedsGoogle)
+            }
+            return
+        }
         val code = Lobby.codeFrom(link) ?: return
-        invite = "https://ramji.hoshmand.net/t/$code"
         val current = game as? Online
         if (current?.seat?.code == code) return
         leave()
@@ -260,12 +341,12 @@ class AppState(val platform: Platform) {
     private fun joinPending() {
         val code = pending ?: return
         pending = null
-        invite = code
-        joinTable()
+        join(code)
     }
 
     internal fun ready(scope: CoroutineScope) {
         this.scope = scope
+        linkPending()
         // مثل سایت: اگر جایتان سر میزی مانده، بازی همان‌جا ادامه می‌یابد
         if (entered && pending != null) joinPending() else if (table != null && game == null) returnToTable()
         answer?.let { answer = null; signedBack(it) } ?: refresh()
@@ -274,7 +355,6 @@ class AppState(val platform: Platform) {
     /** «من» از سایت، یا یکی از صفحه‌های آن. */
     fun openMe(page: String = "acct") {
         signFailed = false
-        friends = false
         note = null
         me = page
     }
@@ -322,11 +402,6 @@ class AppState(val platform: Platform) {
         return "https://ramji.hoshmand.net/?app=full&lang=${if (fa) "fa" else "en"}&p=$page$who$card"
     }
 
-    fun closeMe() {
-        me = null
-        refresh()
-    }
-
     /** رمز تازه می‌سازد و صفحه ورود گوگل را در مرورگر باز می‌کند. */
     fun signIn() {
         val native = platform.google ?: return signInWithBrowser()
@@ -348,11 +423,12 @@ class AppState(val platform: Platform) {
 
     private fun signedIn(session: String) {
         leave()
-        friends = false
+        page = "menu"
         me = null
         store.put("session", session)
         token = session
         refresh()
+        linkPending()
         joinPending()
     }
 
@@ -398,7 +474,9 @@ class AppState(val platform: Platform) {
         live = null
         guest = false
         me = null
-        friends = false
+        page = "menu"
+        guide = false
+        report = null
         picks = emptyList()
         store.put("guest", null)
         store.put("name", null)
@@ -416,49 +494,111 @@ class AppState(val platform: Platform) {
             val got = Auth.profile(http)
             if (token != asked) return@launch
             when (got) {
-                is Auth.Fetched.Account -> {
-                    profile = got.profile
-                    store.put("profile", got.profile.pack())
-                    live = got.live
-                    store.put("live", got.raw)
-                    picks = picks.filter { id -> got.live.online.any { it.id == id } }
-                }
+                is Auth.Fetched.Account -> hold(got)
                 Auth.Fetched.SignedOut -> signOut()
                 Auth.Fetched.Offline -> {}
             }
         }
     }
 
-    /** میز باز می‌شود و دوستان برگزیده همان دم دعوت می‌شوند. */
-    fun createTable() = sit({ code ->
-        val asked = picks
-        picks = emptyList()
-        for (id in asked) accountAct(http, "invite", "id" to id, "c" to code)
-    }) { Lobby.create(http, player, look, goal) }
-
-    fun joinTable() {
-        val code = Lobby.codeFrom(invite) ?: return
-        if (table?.code == code) returnToTable() else sit({}) { Lobby.join(http, player, look, code) }
+    /** حال تازه حساب؛ دعوت، درخواست یا دوست تازه همان دم گفته می‌شود. */
+    private fun hold(got: Auth.Fetched.Account) {
+        val was = live
+        val now = got.live
+        profile = got.profile
+        store.put("profile", got.profile.pack())
+        live = now
+        store.put("live", got.raw)
+        picks = picks.filter { id -> now.online.any { it.id == id } }
+        if (page == "prof" && now.friends.none { it.id == friend }) page = "friends"
+        if (was == null || was.id != now.id) return
+        fun fresh(a: List<Friend>, b: List<Friend>) = b.firstOrNull { x -> a.none { it.id == x.id && it.code == x.code } }
+        val invited = fresh(was.invites, now.invites)
+        val asks = now.requests.firstOrNull { x -> was.requests.none { it.id == x.id } }
+        val friend = now.friends.firstOrNull { x -> was.friends.none { it.id == x.id } }
+        when {
+            invited != null && (game as? Online)?.seat?.code != invited.code -> tell(strings.invitedTo(invited.name))
+            asks != null -> tell(strings.wantsFriend(asks.name))
+            friend != null -> tell(strings.nowFriends(friend.name))
+        }
     }
 
-    private fun sit(after: suspend (String) -> Unit, ask: suspend () -> Lobby.Answer) {
+    /** به هر دوست، دعوت چه وقت فرستاده شده. */
+    val sent = androidx.compose.runtime.mutableStateMapOf<String, Long>()
+
+    suspend fun invite(id: String, code: String) {
+        sent[id] = platform.clock()
+        if (act("invite", "id" to id, "c" to code) == "err") sent.remove(id)
+    }
+
+    /** میز باز می‌شود و دوستان برگزیده همان دم دعوت می‌شوند. */
+    fun createTable() {
+        val bet = if (staked) stake else 0
+        if (staked) store.put("stake", "$stake")
+        sit({ code ->
+            val asked = picks
+            picks = emptyList()
+            for (id in asked) invite(id, code)
+            refresh()
+        }) { Lobby.create(http, player, look, tableGoal, bet) }
+    }
+
+    fun join(code: String) {
+        if (table?.code == code) return returnToTable()
+        sit({ refresh() }) {
+            val answer = Lobby.join(http, player, look, code)
+            // میز پر است: حساب‌دار همان میز را تماشا می‌کند، اگر باز باشد
+            if (answer is Lobby.Answer.Refused && answer.why == "full" && token != null)
+                Lobby.watchTable(http, player, look, code).takeIf { it is Lobby.Answer.Sat } ?: answer
+            else answer
+        }
+    }
+
+    fun watchFriend(id: String) = sit({}) { Lobby.watch(http, player, look, id) }
+
+    /** نشستن در میدان سکه، پس از بررسی سکه. */
+    fun enterArena(number: Int, goal: Int = arenaGoal) {
+        val coins = live?.coins
+        if (token == null || coins == null) return say(strings.arenaLogin)
+        val entry = ARENAS[number - 1]
+        if (coins < entry) return say(strings.needCoins(entry - coins))
+        sit({ refresh() }) { Lobby.arena(http, player, look, number, goal) }
+    }
+
+    /** کاری که پس از رفتن از میز می‌شود. */
+    private var after: (() -> Unit)? = null
+
+    /** لغو جستجو: سکه برمی‌گردد و فهرست میدان‌ها باز می‌شود. */
+    fun cancelSearch(game: Online) {
+        after = { go("arena"); say(strings.coinsBack) }
+        game.leave()
+    }
+
+    private fun arenaAgain(game: Online) {
+        val number = game.view.arena
+        val goal = game.view.goal
+        after = {
+            // ورودی تازه با شمار تازه سکه سنجیده می‌شود
+            sit({ refresh() }) { Lobby.arena(http, player, look, number, goal) }
+        }
+        game.leave()
+    }
+
+    private fun sit(done: suspend (String) -> Unit, ask: suspend () -> Lobby.Answer) {
         val scope = scope ?: return
         if (busy) return
-        if (player.isBlank()) {
-            failure = "name"
-            return
-        }
+        if (player.isBlank()) return say(strings.error("name"))
         busy = true
-        failure = null
         scope.launch {
             when (val answer = ask()) {
                 is Lobby.Answer.Sat -> {
                     enter(answer.seat)
-                    scope.launch { after(answer.seat.code) }
+                    if (answer.returned) scope.launch { delay(1500); tell(strings.unfinished) }
+                    scope.launch { done(answer.seat.code) }
                 }
                 is Lobby.Answer.Refused -> {
-                    failure = answer.why
-                    if (!friends) say(strings.error(answer.why))
+                    go("menu")
+                    say(if (answer.why == "ban") strings.banned(live?.ban ?: 0) else strings.error(answer.why))
                 }
             }
             busy = false
@@ -469,11 +609,9 @@ class AppState(val platform: Platform) {
         val scope = scope ?: return
         table = seat
         store.put("online.seat", "${seat.code} ${seat.token}")
-        friends = false
-        me = null
-        note = null
-        invite = ""
-        game = Online(seat, http, scope, store, platform.clock)
+        after = null
+        leave()
+        game = Online(seat, http, scope, store, platform.clock).also { it.again = { arenaAgain(it) } }
     }
 
     fun returnToTable() {
@@ -486,24 +624,36 @@ class AppState(val platform: Platform) {
         table = null
         store.put("online.seat", null)
         game = null
+        me = null
+        val then = after
+        after = null
+        if (why == "left" && then != null) return then()
+        page = if (why == "none") "arena" else "menu"
+        refresh()
         if (why != "left") say(strings.error(why))
     }
 
     /** برنامه از پیش چشم رفت / برگشت. */
     fun hidden() {
         hiddenAt = platform.clock()
+        away = true
         game?.save()
         (game as? Online)?.hidden = true
     }
 
+    /** اپ پیش چشم نیست. */
+    internal var away = false
+        private set
+
     fun shown() {
+        away = false
         refresh()
         (game as? Online)?.hidden = false
         val g = game as? Game ?: return
         if (hiddenAt == 0L) return
-        val away = platform.clock() - hiddenAt
+        val gone = platform.clock() - hiddenAt
         hiddenAt = 0
-        if (away > Game.KEEP) newGame() else g.resumeAfter(away)
+        if (gone > Game.KEEP) newGame() else g.resumeAfter(gone)
     }
 }
 
@@ -513,7 +663,10 @@ fun App(state: AppState) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(state) { state.ready(scope) }
     val game = state.game
-    if (game is Online) LaunchedEffect(game) { game.run() }
+    if (game is Online) {
+        LaunchedEffect(game) { game.run() }
+        LaunchedEffect(game, game.ended) { game.ended?.let(state::tableEnded) }
+    }
     if (game != null) game.board.fa = state.fa
     if (game is Game) {
         val profile = state.profile?.takeIf { state.token != null }
@@ -532,11 +685,18 @@ fun App(state: AppState) {
             LocalArt provides state.art,
             LocalReading provides if (state.fa) TextDirection.Rtl else TextDirection.Ltr,
         ) {
-            if (game == null && page != null) MePage(state, strings, page)
-            else if (game == null && !state.friends) {
-                HomeScreen(state, strings)
-                if (state.token != null) LaunchedEffect(state.token) { while (true) { delay(20_000); state.refresh() } }
-            } else BoxWithConstraints(Modifier.fillMaxSize().then(if (game != null) Modifier.drawBehind { air() } else Modifier), contentAlignment = Alignment.Center) {
+            // تا حال میز نرسیده، صفحه پیشین باز می‌ماند؛ پیش از آغاز، صفحه انتظار یا جستجو است
+            val table = game?.takeIf { it !is Online || it.view.seats.any { p -> p != null } }
+            if (state.token != null && game !is Game) LaunchedEffect(state.token, table == null || table.view.stage == Stage.LOBBY) {
+                while (true) {
+                    delay(if (table == null || table.view.stage == Stage.LOBBY) 20_000 else 60_000)
+                    if (!state.away) state.refresh()
+                }
+            }
+            if (table == null && page != null) MePage(state, strings, page)
+            else if (table == null || table.view.stage == Stage.LOBBY && table is Online) {
+                HomeScreen(state, strings, table as? Online)
+            } else BoxWithConstraints(Modifier.fillMaxSize().drawBehind { air() }, contentAlignment = Alignment.Center) {
                 val density = min(constraints.maxWidth / STAGE_W, constraints.maxHeight / STAGE_H)
                 CompositionLocalProvider(
                     LocalDensity provides Density(density, 1f),
@@ -544,15 +704,12 @@ fun App(state: AppState) {
                     LocalLayoutDirection provides LayoutDirection.Ltr,
                 ) {
                     Box(Modifier.size(STAGE_W.dp, STAGE_H.dp)) {
-                        if (game != null) TableScreen(state, game, strings) else {
-                            state.platform.backHandler(true) { state.closeFriends() }
-                            FriendsPanel(state, strings)
-                        }
+                        TableScreen(state, table, strings)
                     }
                 }
-                if (game != null && won) CompositionLocalProvider(
+                if (won) CompositionLocalProvider(
                     LocalLayoutDirection provides if (state.fa) LayoutDirection.Rtl else LayoutDirection.Ltr,
-                ) { WinPage(state, game, strings) }
+                ) { WinPage(state, table, strings) }
             }
         }
     }
@@ -565,3 +722,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.air() {
     val c = androidx.compose.ui.geometry.Offset(size.width * .85f, size.height * .75f)
     drawCircle(Brush.radialGradient(0f to Color(0x33FF6A55), .46f to Color(0x00FF6A55), center = c, radius = r), r, c)
 }
+
+private val FRIEND_LINK = Regex("^https://ramji\\.hoshmand\\.net/f/([\\w-]{12})$")
+/** ورودی هشت میدان سکه، کم و بیش هر شرط؛ همان عددهای engine.js. */
+val ARENAS = listOf(100, 200, 500, 1000, 10_000, 50_000, 100_000, 200_000)
+val STAKES = 10..1_000_000

@@ -1,5 +1,25 @@
 package net.hoshmand.ramji
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -115,6 +135,12 @@ object Icons {
     val me = circle(12f, 8f, 4f) + "M4.500 20.500a7.500 7.500 0 0 1 15 0"
     val fwd = "M9.500 5.500l6.500 6.500-6.500 6.500"
     val plus = "M12 5v14M5 12h14"
+    val link = "M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"
+    val find = circle(11f, 11f, 6.5f) + "M16 16l4.500 4.500"
+    val ok = "M5 12.500l4.500 4.500L19 7.500"
+    val x = "M6.500 6.500l11 11M17.500 6.500l-11 11"
+    val copy = "M11 8.500H17.500A2.500 2.500 0 0 1 20 11V17.500A2.500 2.500 0 0 1 17.500 20H11A2.500 2.500 0 0 1 8.500 17.500V11A2.500 2.500 0 0 1 11 8.500z" +
+        "M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H6.500A2.500 2.500 0 0 0 4 6v6.500A2.500 2.500 0 0 0 6.500 15h2"
 }
 
 @Composable
@@ -141,7 +167,7 @@ fun GoogleMark(size: Dp) {
 
 /** چهره در قاب مربع با حلقه طلایی، یا قالب لیول؛ شماره لیول زیر آن (.av در سایت). */
 @Composable
-fun Face(size: Float, look: Int, modifier: Modifier = Modifier, pic: String = "", frame: Int = 0, level: String? = null, radius: Float = 8f, ring: Boolean = true) {
+fun Face(size: Float, look: Int, modifier: Modifier = Modifier, pic: String = "", frame: Int = 0, level: String? = null, radius: Float = 8f, ring: Boolean = true, faded: Boolean = false) {
     val shape = RoundedCornerShape(radius.dp)
     var m = modifier.size(size.dp)
     if (ring) m = m.dropShadow(shape, Glow(16.dp, Color(0xAA000000), offset = DpOffset(0.dp, 8.dp)))
@@ -151,9 +177,11 @@ fun Face(size: Float, look: Int, modifier: Modifier = Modifier, pic: String = ""
             drawRoundRect(color, Offset(-d, -d), androidx.compose.ui.geometry.Size(this.size.width + 2 * d, this.size.height + 2 * d), androidx.compose.ui.geometry.CornerRadius((radius + spread).dp.toPx()))
         }
     }
+    val gray = if (faded) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null
+    if (faded) m = m.alpha(.6f)
     Box(m) {
-        Image(painterResource(AVATARS[look.coerceIn(0, AVATARS.lastIndex)]), null, Modifier.fillMaxSize().clip(shape))
-        remoteArt(if (pic.isNotEmpty()) "/g/p/$pic" else null)?.let { Image(it, null, Modifier.fillMaxSize().clip(shape), contentScale = ContentScale.Crop) }
+        Image(painterResource(AVATARS[look.coerceIn(0, AVATARS.lastIndex)]), null, Modifier.fillMaxSize().clip(shape), colorFilter = gray)
+        remoteArt(if (pic.isNotEmpty()) "/g/p/$pic" else null)?.let { Image(it, null, Modifier.fillMaxSize().clip(shape), contentScale = ContentScale.Crop, colorFilter = gray) }
         remoteArt(if (frame > 0) "/i/frame$frame.webp" else null)?.let { Image(it, null, Modifier.align(Alignment.Center).requiredSize((size * 1.852f).dp)) }
         if (level != null) Box(
             Modifier.align(Alignment.BottomCenter).offset(y = (size * .24f).dp).requiredSize(22.dp)
@@ -196,3 +224,46 @@ fun BoxScope.Hand(top: Float) =
 @Composable
 fun Dot(on: Boolean, modifier: Modifier = Modifier, around: Color = Ink.night) =
     Box(modifier.size(19.dp).background(around, CircleShape), contentAlignment = Alignment.Center) { Box(Modifier.size(13.dp).background(if (on) Ink.mint else Color(0xFF6D8188), CircleShape)) }
+
+/** برق طلایی که هر ۳.۶ ثانیه از روی دکمه می‌گذرد (sheen). */
+fun Modifier.sheen(): Modifier = composed {
+    val run = rememberInfiniteTransition()
+    val at by run.animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)))
+    drawWithContent {
+        drawContent()
+        if (at > .6f) {
+            val u = (at - .6f) / .4f
+            val x = size.width * (2 * u * u * (3 - 2 * u) - 1)
+            // نوار ۱۰۵ درجه: از ۳۸٪ تا ۶۲٪ پهنا
+            drawRect(Brush.linearGradient(.38f to Color(0x00FFFFFF), .5f to Color(0xB0FFFFFF), .62f to Color(0x00FFFFFF), start = Offset(x, 0f), end = Offset(x + size.width, size.width * .27f)))
+        }
+    }
+}
+
+/** صفحه‌ای که اگر جا نشود می‌لغزد (.pg). دکمه‌های پایین با Spacer(weight) به ته می‌روند. */
+@Composable
+fun Page(gap: Int = 12, bottom: Int = 24, content: @Composable ColumnScope.() -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val tall = maxHeight
+    Column(
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height(IntrinsicSize.Max).heightIn(min = tall).padding(bottom = bottom.dp),
+        verticalArrangement = Arrangement.spacedBy(gap.dp), content = content,
+    )
+}
+
+/** دکمه برگشت گرد گوشه صفحه (.bk). */
+@Composable
+fun BoxScope.BackButton(fa: Boolean, go: () -> Unit) =
+    Box(Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 18.dp).size(44.dp).tap(onClick = go).background(Color(0xB304161C), CircleShape).testTag("back"), contentAlignment = Alignment.Center) {
+        Icon(Icons.fwd, 24.dp, Ink.pearl, flip = !fa)
+    }
+
+/** دکمه بیضی کوچک (.pill). */
+@Composable
+fun Tab(text: String, modifier: Modifier = Modifier, gold: Boolean = false, enabled: Boolean = true, icon: String? = null, onClick: () -> Unit) = Row(
+    modifier.heightIn(min = 44.dp).tap(enabled, onClick).background(if (!enabled) Ink.night else if (gold) Ink.champ else Color(0x1FECD8B4), RoundedCornerShape(22.dp)).padding(horizontal = 18.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+) {
+    val ink = if (!enabled) Ink.mint else if (gold) Ink.night else Ink.champ
+    if (icon != null) Icon(icon, 20.dp, ink)
+    Txt(text, size = 15f, weight = W800, color = ink, align = TextAlign.Center)
+}
