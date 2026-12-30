@@ -80,7 +80,7 @@ abstract class WholeGame {
 
     protected fun play(fa: Boolean) = runComposeUiTest(testTimeout = 30.minutes) {
         val store = MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("goal", "50") }
-        val state = AppState(Platform(store, { time }, NoNet))
+        val state = AppState(Platform(store, { time }, NoNet, random = secure))
         mainClock.autoAdvance = false
         setContent {
             Small { App(state) }

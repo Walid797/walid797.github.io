@@ -140,13 +140,13 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
     companion object {
         private fun shuffle(random: Random) = { (0..51).shuffled(random) }
 
-        fun new(store: Store, clock: () -> Long, goal: Int, random: Random = Random.Default): Game {
+        fun new(store: Store, clock: () -> Long, goal: Int, random: Random): Game {
             val table = SoloTable(random::nextInt, shuffle(random), goal)
             table.start(clock())
             return Game(table, store, clock).also { it.save() }
         }
 
-        fun saved(store: Store, clock: () -> Long, random: Random = Random.Default): Game? {
+        fun saved(store: Store, clock: () -> Long, random: Random): Game? {
             val at = store.get("solo.at")?.toLongOrNull() ?: return null
             // ساعت گوشی اگر پس رفته باشد، بازی از همان‌جا
             val hidden = (clock() - at).coerceAtLeast(0)

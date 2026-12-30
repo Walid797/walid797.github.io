@@ -59,7 +59,7 @@ abstract class Room {
                 MemoryStore().apply { put("lang", l); put("session", token); put("goal.table", "50") }, System::currentTimeMillis, local, share = { true }, cookie = "rs",
                 load = { path -> runCatching { java.net.URI(base + path).toURL().readBytes() }.getOrNull() },
                 speaker = { file, _, _, _, _ -> heard += file },
-                voice = DeskVoice(1100, straight = false),
+                voice = DeskVoice(1100, straight = false), random = secure,
             ),
         )
         val state = app(myKey)

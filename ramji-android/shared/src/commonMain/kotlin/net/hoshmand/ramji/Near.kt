@@ -128,13 +128,8 @@ class Near internal constructor(private val state: AppState, private val gear: N
     private var jobs = mutableListOf<Job>()
 
     private val scope get() = checkNotNull(state.scope)
-    private fun random(n: Int): Int {
-        val limit = (1L shl 32) - (1L shl 32) % n
-        while (true) {
-            val u = state.platform.random(4).fold(0L) { a, b -> a shl 8 or (b.toLong() and 255) }
-            if (u < limit) return (u % n).toInt()
-        }
-    }
+    private val dice = Dice(state.platform.random)
+    private fun random(n: Int) = dice.nextInt(n)
     private fun word(n: Int) = CharArray(n) { "0123456789abcdefghijklmnopqrstuvwxyz"[random(36)] }.concatToString()
     private val phone: String get() = store.get("near.gid")?.takeIf { GID.matches(it) } ?: word(12).also { store.put("near.gid", it) }
 

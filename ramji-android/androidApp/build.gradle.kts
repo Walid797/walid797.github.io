@@ -18,8 +18,8 @@ android {
         applicationId = "net.hoshmand.ramji"
         minSdk = 24
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.0.0-beta11"
+        versionCode = 22
+        versionName = "1.0.0-beta12"
         // کتابخانه گپ صوتی: همه گوشی‌های اندروید؛ x86 تنها شبیه‌ساز است
         ndk { abiFilters += (findProperty("abi") as String?)?.split(",") ?: listOf("arm64-v8a", "armeabi-v7a") }
     }

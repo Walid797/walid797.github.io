@@ -117,7 +117,8 @@ class AppState(val platform: Platform) {
         private set
     var game by mutableStateOf<Play?>(null)
         private set
-    var hasSaved by mutableStateOf(Game.saved(store, platform.clock) != null)
+    private val dice = Dice(platform.random)
+    var hasSaved by mutableStateOf(Game.saved(store, platform.clock, dice) != null)
         private set
     var name by mutableStateOf(store.get("name").orEmpty())
         private set
@@ -180,18 +181,18 @@ class AppState(val platform: Platform) {
     var choosing by mutableStateOf<List<Int>?>(null)
 
     fun playComputer() {
-        val old = Game.saved(store, platform.clock)
+        val old = Game.saved(store, platform.clock, dice)
         if (old != null) choosing = old.table.total.toList() else newGame()
     }
 
     fun newGame() {
         choosing = null
-        game = Game.new(store, platform.clock, if (store.get("goal.solo") == "50") 50 else 100)
+        game = Game.new(store, platform.clock, if (store.get("goal.solo") == "50") 50 else 100, dice)
     }
 
     fun resume() {
         choosing = null
-        game = Game.saved(store, platform.clock)
+        game = Game.saved(store, platform.clock, dice)
         if (game == null) newGame()
     }
 

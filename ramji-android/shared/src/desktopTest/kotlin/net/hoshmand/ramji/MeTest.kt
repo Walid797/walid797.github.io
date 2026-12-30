@@ -48,7 +48,7 @@ abstract class Me {
                 androidx.compose.runtime.LaunchedEffect(p.url) { loads++; if (!online && !ready) p.failed() }
                 p.back.run = { script, done -> scripts += script; done(ready) }
                 page = p
-            },
+            }, random = secure,
         )
     }
 

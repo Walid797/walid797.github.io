@@ -51,7 +51,7 @@ class FriendsTest {
         fun hers(kind: String, vararg v: Pair<String, String>) = runBlocking { accountAct(sima, kind, mapOf(*v)) }
         fun hersNow() = runBlocking { Live.of((Auth.profile(sima) as Auth.Fetched.Account).let { kotlinx.serialization.json.Json.parseToJsonElement(it.raw) as kotlinx.serialization.json.JsonObject }) }
 
-        val state = AppState(Platform(MemoryStore().apply { put("lang", "en"); put("session", mine) }, System::currentTimeMillis, local, share = { true }, load = { path -> runCatching { java.net.URI(base + path).toURL().readBytes() }.getOrNull() }, cookie = "rs"))
+        val state = AppState(Platform(MemoryStore().apply { put("lang", "en"); put("session", mine) }, System::currentTimeMillis, local, share = { true }, load = { path -> runCatching { java.net.URI(base + path).toURL().readBytes() }.getOrNull() }, cookie = "rs", random = secure))
         val s = Strings(false)
         val other = CoroutineScope(Dispatchers.Default)
         try {

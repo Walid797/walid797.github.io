@@ -33,7 +33,7 @@ abstract class OneRound {
     protected fun round(fa: Boolean) = runDesktopComposeUiTest(412, 800, testTimeout = 10.minutes) {
         var time = 5_000_000L
         val l = if (fa) "fa" else "en"
-        val state = AppState(Platform(MemoryStore().apply { put("lang", l); put("look", "9"); put("guest", "1"); put("name", if (fa) "مهمان ۵۲۵" else "Guest 587") }, { time }, quiet))
+        val state = AppState(Platform(MemoryStore().apply { put("lang", l); put("look", "9"); put("guest", "1"); put("name", if (fa) "مهمان ۵۲۵" else "Guest 587") }, { time }, quiet, random = secure))
         mainClock.autoAdvance = false
         setContent { Small { App(state) } }
         fun pass(ms: Long, step: Long = 100) {

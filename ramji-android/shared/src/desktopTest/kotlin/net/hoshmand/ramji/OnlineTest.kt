@@ -103,7 +103,7 @@ abstract class PlayOnline {
         try {
             runComposeUiTest(testTimeout = 20.minutes) {
                 val store = MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("goal.table", "50") }
-                var state = AppState(Platform(store, ::clock, http, share = { true }))
+                var state = AppState(Platform(store, ::clock, http, share = { true }, random = secure))
                 val shown = androidx.compose.runtime.mutableStateOf(state)
                 mainClock.autoAdvance = false
                 setContent {
@@ -195,7 +195,7 @@ abstract class PlayOnline {
                 }
 
                 // برنامه بسته و دوباره باز می‌شود
-                state = AppState(Platform(store, ::clock, http))
+                state = AppState(Platform(store, ::clock, http, random = secure))
                 shown.value = state
                 pass(500)
                 until("the app returns to the table by itself") { (state.game as? Online)?.view?.cards?.isNotEmpty() == true }
