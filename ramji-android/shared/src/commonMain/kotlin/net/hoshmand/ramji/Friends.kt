@@ -289,26 +289,17 @@ fun BoxScope.ReportSheet(state: AppState, x: Friend, s: Strings) {
     var asked by remember(x.id) { mutableStateOf(false) }
     var sent by remember(x.id) { mutableStateOf(false) }
     var sure by remember(x.id) { mutableStateOf(false) }
-    Column(
-        Modifier.align(Alignment.BottomCenter).zIndex(6f).fillMaxWidth().background(Ink.pearl, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
-            .clickable(remember { MutableInteractionSource() }, null) {}.padding(16.dp).testTag("reportSheet"),
-    ) {
-        @Composable
-        fun Button(text: String, modifier: Modifier = Modifier, ink: Color = Ink.night, enabled: Boolean = true, go: () -> Unit) =
-            Box(modifier.heightIn(min = 44.dp).tap(enabled, go).alpha(if (enabled) 1f else .55f).background(Color(0x1204161C), RoundedCornerShape(22.dp)).padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
-                Txt(text, size = 15f, weight = if (ink == Ink.night) W600 else W800, color = ink, align = TextAlign.Center)
-            }
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Txt(s.reportOf(x.name), Modifier.weight(1f), size = 24f, weight = W900, line = 1.3f, color = Ink.night)
-            Button(s.close, Modifier.testTag("closeReport")) { state.report = null }
-        }
+    @Composable
+    fun Button(text: String, modifier: Modifier = Modifier, ink: Color = Ink.night, enabled: Boolean = true, go: () -> Unit) = PanButton(text, modifier, ink = ink, enabled = enabled, go = go)
+    Pan("reportSheet") {
+        PanTitle(s.reportOf(x.name), s, "closeReport") { state.report = null }
         Txt(s.whatWrong, Modifier.padding(bottom = 10.dp), size = 14f, line = 1.7f, color = gray)
         if (sent) Txt(s.reported, Modifier.padding(bottom = 10.dp), size = 16f, weight = W800, line = 1.7f, color = Color(0xFF0B5F4A))
         else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (two in s.reasons.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for ((why, text) in two) Button(text, Modifier.weight(1f).testTag("why-$why"), enabled = !asked) {
                     asked = true
-                    state.launch { if (state.act("report", "id" to x.id, "why" to why) == "done") sent = true; asked = false }
+                    state.launch { if (state.act("report", *listOfNotNull("id" to x.id, "why" to why, ("c" to x.code).takeIf { x.code.isNotEmpty() }).toTypedArray()) == "done") sent = true; asked = false }
                 }
             }
         }
@@ -318,8 +309,8 @@ fun BoxScope.ReportSheet(state: AppState, x: Friend, s: Strings) {
                 asked = true
                 state.launch {
                     if (state.act("block", "id" to x.id).isEmpty()) {
-                        state.openFriends()
-                        state.say(s.blocked(x.name))
+                        if (state.game == null) state.openFriends() else state.report = null
+                        state.tell(s.blocked(x.name))
                     } else asked = false
                 }
             }

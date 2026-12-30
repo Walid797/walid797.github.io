@@ -116,7 +116,7 @@ class FriendsTest {
 
                 // حالا او لیدر است و تماشا را باز می‌گذارد
                 until("she leads") { chair.view.lead == 0 }
-                chair.allowWatching(true)
+                other.launch { chair.openWatching(true) }
                 chair.addComputer(1)
                 chair.addComputer(2)
                 until("the cards are dealt") { chair.view.stage == Stage.BUILD }

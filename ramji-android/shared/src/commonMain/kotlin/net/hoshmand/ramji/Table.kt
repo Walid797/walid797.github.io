@@ -63,6 +63,8 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -78,6 +80,7 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import net.hoshmand.ramji.engine.Rules
 import net.hoshmand.ramji.engine.SoloTable.Kind
 import net.hoshmand.ramji.res.Res
@@ -128,9 +131,8 @@ fun TableScreen(state: AppState, game: Play, s: Strings) {
     val board = game.board
     val w = board.words
     var sheet by remember(game) { mutableStateOf(false) }
-    var talking by remember(game) { mutableStateOf(false) }
     val online = game as? Online
-    LaunchedEffect(game) { while (true) { game.tick(); delay(100) } }
+    LaunchedEffect(game) { while (true) { game.tick(); board.tick(); delay(100) } }
     LaunchedEffect(board) { board.run() }
     // ساعت نقاشی تنها هنگام حرکت می‌رود؛ میز آرام، باتری نمی‌خورد
     LaunchedEffect(board) {
@@ -142,8 +144,18 @@ fun TableScreen(state: AppState, game: Play, s: Strings) {
     }
     LaunchedEffect(board.toastId) { if (board.toast != null) { delay(4200); board.toastDone() } }
     online?.let { Comings(it, board) }
+    // شکلک در پرواز، ساعت نقاشی را روشن نگه می‌دارد
+    LaunchedEffect(game) { snapshotFlow { game.flying.maxOfOrNull { it.at } }.collect { if (it != null) board.awake(it + Fly.MS + 100) } }
     state.platform.keepAwake()
-    state.platform.backHandler(true) { if (talking) talking = false else sheet = !sheet }
+    state.platform.backHandler(true) {
+        when {
+            state.report != null -> state.report = null
+            game.panel != Panel.NONE -> game.open(Panel.NONE)
+            else -> sheet = !sheet
+        }
+    }
+    fun toggle(panel: Panel) = game.open(if (game.panel == panel) Panel.NONE else panel)
+
 
     val view = game.view
     // در بازی آنلاین میز و پشت کارت لیدر، و با کامپیوتر طرح خودتان
@@ -153,15 +165,16 @@ fun TableScreen(state: AppState, game: Play, s: Strings) {
         val art = rememberCardArt()
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().shaken(board)) {
-                for (seat in 1..2) Chair(view, board, seat)
+                val touch: (Int) -> Unit = { seat -> touched(state, game, seat, s) }
+                for (seat in 1..2) Chair(view, board, seat, touch)
                 Box(Modifier.offset(16.dp, 132.dp).size(380.dp, 552.dp).dropShadow(RoundedCornerShape(150.dp), Glow(24.dp, Color(0xBB000000), offset = DpOffset(0.dp, 22.dp))))
                 Image(remoteArt(if (view.arena > 0) "/i/talla${view.arena}.webp" else if (felt > 1) "/i/tall$felt.webp" else null) ?: painterResource(Res.drawable.tall1), null, Modifier.offset(3.dp, 114.dp).size(406.dp, 583.dp), contentScale = ContentScale.FillBounds)
                 if (view.stage != Stage.LOBBY) Message(board)
                 if (board.arranging) Trays(game, w)
                 if (view.stage != Stage.LOBBY) Cards(board, art, above = false)
-                Chair(view, board, 0)
+                Chair(view, board, 0, touch)
                 if (board.arranging) Touch(board, game)
-                for (seat in 0..2) Person(game, board, seat)
+                for (seat in 0..2) Person(game, board, seat, touch)
                 if (view.stage != Stage.LOBBY) {
                     Clock(game, board, s)
                     Pot(view, w, s)
@@ -172,51 +185,79 @@ fun TableScreen(state: AppState, game: Play, s: Strings) {
                     ) { Txt(w.scores, size = 14f, weight = W900, color = Ink.night) }
                     if (board.arranging) Tools(game, w)
                 }
-                if (online != null) {
-                    RoundIcon(FACE, Modifier.offset(362.dp, 664.dp).testTag("face")) { talking = true }
-                    RoundIcon(CHAT, Modifier.offset(362.dp, 612.dp).testTag("chat")) { talking = true }
+                // جای میکروفون تا آمدن صدا خالی است، پس دکمه صدا مثل سایت به جای آن می‌نشیند
+                RoundIcon(listOf(Icons.speaker, if (state.sounds.off) Icons.muted else Icons.waves), Modifier.offset(4.dp, 664.dp).testTag("sound").semantics { contentDescription = s.sound }, if (state.sounds.off) Color(0xFF8AA3A7) else Ink.champ) {
+                    state.sounds.toggle()
+                    board.tell(if (state.sounds.off) w.soundOff else w.soundOn)
+                    state.sounds.play("flip", 60)
                 }
+                if (!view.watching) RoundIcon(listOf(FACE), Modifier.offset(362.dp, 664.dp).testTag("face").semantics { contentDescription = s.emoji }) { toggle(Panel.FACES) }
+                if (!view.alone) Box(Modifier.offset(362.dp, 612.dp)) {
+                    RoundIcon(listOf(CHAT), Modifier.testTag("chat").semantics { contentDescription = s.chat }) { toggle(Panel.TALK) }
+                    if (game.unread > 0) Box(
+                        Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp).pop(Unit, 400).heightIn(min = 22.dp).widthIn(min = 22.dp).background(Ink.coral, RoundedCornerShape(11.dp)).testTag("unread"),
+                        contentAlignment = Alignment.Center,
+                    ) { Txt(s.num(game.unread), size = 13f, weight = W900, line = 22f / 13, color = Color(0xFF2A0803)) }
+                }
+                if (view.stage != Stage.LOBBY && (view.boss || view.watching || view.watchers.isNotEmpty()) && !view.solo) Eye(view, s) { toggle(Panel.ROOM) }
                 if (view.stage != Stage.LOBBY) {
                     Buttons(board, w, view.minusCost)
                     Cards(board, art, above = true)
                     Effects(board, w)
                 }
-                if (online != null) Bubbles(online, s)
+                Bubbles(game, s)
+                Flying(game)
             }
             board.toast?.let {
                 Box(Modifier.fillMaxWidth().offset(y = 626.dp).zIndex(3f), contentAlignment = Alignment.TopCenter) {
                     Txt(
-                        it, Modifier.widthIn(max = 360.dp).dropShadow(RoundedCornerShape(20.dp), Glow(30.dp, Color(0x99000000), offset = DpOffset(0.dp, 12.dp)))
+                        it, Modifier.pop(board.toastId).widthIn(max = 360.dp).dropShadow(RoundedCornerShape(20.dp), Glow(30.dp, Color(0x99000000), offset = DpOffset(0.dp, 12.dp)))
                             .background(Ink.pearl, RoundedCornerShape(20.dp)).padding(horizontal = 18.dp, vertical = 8.dp).testTag("toast"),
                         size = 15f, color = Ink.night, align = TextAlign.Center,
                     )
                 }
             }
             if (sheet) Sheet(game, board, w, close = { sheet = false }) { if (online != null) online.leave() else state.leave() }
-            if (online != null) {
-                Trouble(online, s)
-                if (talking) Talk(online, s) { talking = false }
-            }
+            if (online != null) Trouble(online, s)
         }
     }
 }
 
-/** قطع شدن، برگشت و رفتن دیگران؛ همان پیام‌های سایت. */
+/** قطع شدن، برگشت و رفتن دیگران، تماشاچی‌ها و لیدر نو؛ همان پیام‌های سایت (people و circle). */
 @Composable
 private fun Comings(game: Online, board: Board) {
     LaunchedEffect(game) {
-        var old: List<Person?> = game.view.seats
-        snapshotFlow { game.view.seats }.collect { seats ->
+        var old = game.view
+        if (old.watching && (old.myself?.seat ?: -1) >= 0) launch { delay(1500); board.tell(board.words.sitSoon) }
+        snapshotFlow { game.view }.collect { view ->
+            val was = old
+            old = view
+            if (view.stage == Stage.LOBBY || was.stage == Stage.LOBBY) return@collect
             val w = board.words
-            if (game.view.stage != Stage.LOBBY) for (i in 1..2) {
-                val a = old.getOrNull(i) ?: continue
-                val b = seats[i] ?: continue
-                if (a.bot == 0 && b.bot > 0) board.tell(w.left(a.name))
+            for (i in (if (view.watching) 0 else 1)..2) {
+                val a = was.seats[i] ?: continue
+                val b = view.seats[i] ?: continue
+                if (a.bot == 0 && b.bot > 0) board.tell(
+                    when {
+                        view.boss && view.watchers.isNotEmpty() && b.name.isEmpty() -> w.freed(a.name)
+                        b.name.isNotEmpty() -> w.subbed(a.name)
+                        !a.present || was.kick > 0 -> w.outOfTime(a.name)
+                        else -> w.left(a.name)
+                    },
+                )
                 else if (a.bot > 0 && b.bot == 0) board.tell(w.cameBack(b.name))
-                else if (a.bot == 0 && a.present && !b.present) board.tell(if (game.view.bet > 0) w.awayBet(i) else w.awayTap(i))
-                else if (a.bot == 0 && !a.present && b.present) board.tell(w.cameBack(b.name))
+                if (b.bot == 0 && !b.present && (a.present || a.bot > 0)) board.tell(if (view.bet > 0) w.awayBet(i) else w.awayTap(i))
             }
-            old = seats
+            val me = view.myself
+            val mine = was.myself
+            val came = view.watchers.find { x -> x.number != view.watcher && was.watchers.none { it.number == x.number && it.name == x.name } }
+            val left = was.watchers.find { x -> x.number != view.watcher && x.number != was.watcher && view.watchers.none { it.number == x.number } && view.seats.none { it?.name == x.name } }
+            when {
+                was.lead != view.lead && view.lead >= 0 -> board.tell(if (view.boss) w.leadMe else w.leads(view.seats[view.lead]?.name.orEmpty()))
+                me != null && mine != null && mine.seat < 0 && me.seat >= 0 -> board.tell(w.sitSoon)
+                came != null -> board.tell(w.comes(came.name))
+                left != null -> board.tell(w.stopped(left.name))
+            }
         }
     }
 }
@@ -242,18 +283,21 @@ private fun chairOf(person: Person) =
     (if (person.bot > 0) person.bot else person.chair.coerceAtLeast(1)).let { n -> remoteArt(if (n > 2) "/i/chair$n.webp" else null) ?: painterResource(if (n == 2) Res.drawable.chair2 else Res.drawable.chair1) }
 
 @Composable
-private fun Chair(view: TableView, board: Board, seat: Int) {
+private fun Chair(view: TableView, board: Board, seat: Int, touch: (Int) -> Unit) {
     val person = view.seats[seat] ?: return
     val (x, y) = HOME[seat]
     val art = chairOf(person)
     val glow = when (board.marks[seat].value) { Mark.OK -> Ink.mint; Mark.LEAD -> Color(0xFFFFDF95); Mark.NONE -> null }
     val place = Modifier.offset(x.dp, y.dp).size(172.dp)
     if (glow != null) for (r in listOf(12, 3)) Image(art, null, place.blur(r.dp, BlurredEdgeTreatment.Unbounded), colorFilter = ColorFilter.tint(glow))
-    Image(art, null, place)
+    Image(art, null, place.clickable(remember { MutableInteractionSource() }, null) { touch(seat) })
 }
 
+/** چهره برگزیده، یا چهره خود کامپیوتر. */
+internal fun portraitOf(bot: Int, look: Int) = when (bot) { 0 -> AVATARS[look.coerceIn(0, AVATARS.lastIndex)]; 2 -> Res.drawable.ava14; else -> Res.drawable.ava13 }
+
 @Composable
-private fun frameOf(n: Int) = remoteArt(if (n > 2) "/i/frame$n.webp" else null) ?: painterResource(if (n == 2) Res.drawable.frame2 else Res.drawable.frame1)
+internal fun frameOf(n: Int) = remoteArt(if (n > 2) "/i/frame$n.webp" else null) ?: painterResource(if (n == 2) Res.drawable.frame2 else Res.drawable.frame1)
 
 /** عکس با قالبش؛ کامپیوتر چهره خودش را دارد. */
 @Composable
@@ -261,28 +305,22 @@ fun Portrait(person: Person, size: Float, modifier: Modifier = Modifier, off: Bo
     val shape = RoundedCornerShape(8.dp)
     val gray = if (off) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f); for (i in 0..14) if (i % 5 < 3) values[i] *= .7f }) else null
     Box(modifier.size(size.dp).dropShadow(shape, Glow(10.dp, Color(0xAA000000), offset = DpOffset(0.dp, 4.dp))).background(Ink.deep, shape)) {
-        val face = when (person.bot) { 0 -> AVATARS[person.look.coerceIn(0, AVATARS.lastIndex)]; 2 -> Res.drawable.ava14; else -> Res.drawable.ava13 }
-        Image(painterResource(face), null, Modifier.fillMaxSize().clip(shape), colorFilter = gray)
+        Image(painterResource(portraitOf(person.bot, person.look)), null, Modifier.fillMaxSize().clip(shape), colorFilter = gray)
         remoteArt(if (person.pic.isNotEmpty()) "/g/p/${person.pic}" else null)?.let { Image(it, null, Modifier.fillMaxSize().clip(shape), contentScale = ContentScale.Crop, colorFilter = gray) }
         Image(frameOf(if (person.bot > 0) person.bot else person.frame.coerceAtLeast(1)), null, Modifier.align(Alignment.Center).wrapContentSize(unbounded = true).requiredSize((size * 1.852f).dp), colorFilter = gray)
     }
 }
 
 @Composable
-private fun BoxScope.Person(game: Play, board: Board, seat: Int) {
+private fun BoxScope.Person(game: Play, board: Board, seat: Int, touch: (Int) -> Unit) {
     val view = game.view
     val person = view.seats[seat] ?: return
     val w = board.words
     val (x, y) = HOME[seat]
     val off = !person.present && person.bot == 0 && view.stage != Stage.LOBBY
-    var asked by remember(game) { mutableStateOf(false) }
-    val online = game as? Online
     Portrait(
         person, 52f,
-        Modifier.offset((x + 60).dp, (y + 44).dp).testTag("seat$seat").graphicsLayer { feel(board, seat) }.clickable(remember { MutableInteractionSource() }, null, enabled = off && online != null && view.bet == 0 && seat != 0) {
-            if (asked) { online?.substitute(seat); board.tell(w.subbed(person.name)) } else board.tell(w.subAsk(seat))
-            asked = !asked
-        },
+        Modifier.offset((x + 60).dp, (y + 44).dp).testTag("seat$seat").graphicsLayer { feel(board, seat) }.clickable(remember { MutableInteractionSource() }, null) { touch(seat) },
         off,
     )
     if (view.lead == seat && !view.solo) Image(painterResource(Res.drawable.lead), null, Modifier.offset((x + 19).dp, (y + 3).dp).width(50.dp).graphicsLayer { rotationZ = -17f }, contentScale = ContentScale.FillWidth)
@@ -303,9 +341,48 @@ private fun BoxScope.Person(game: Play, board: Board, seat: Int) {
             )
         }
     }
+    val gone = view.gone.getOrElse(seat) { 0L }
+    val end = when {
+        person.bot > 0 || view.stage == Stage.LOBBY -> 0L
+        gone > 0 && (seat != 0 || view.watching) -> gone
+        view.kick > 0 && !view.next[seat] && game.now >= view.kick - LAST -> view.kick
+        else -> 0L
+    }
+    if (end > 0) Ring(end - game.now, if (end == gone) 120_000 else LAST, end != gone, w, Modifier.offset((x + 39).dp, (y + 23).dp))
     if (off) Box(Modifier.offset((x + 36).dp, (y + 14).dp).width(100.dp), contentAlignment = Alignment.TopCenter) {
         Txt(w.away, Modifier.background(Color(0xFFFFB3A7), RoundedCornerShape(10.dp)).padding(horizontal = 8.dp), size = 12f, weight = W600, line = 1.6f, color = Color(0xFF2A0803))
     }
+}
+
+/** حلقه زمان دور عکس: دو دقیقه برای برگشتن، یا دقیقه آخر پیش از بیرون شدن (.tm). */
+@Composable
+private fun Ring(left: Long, all: Long, last: Boolean, w: Words, modifier: Modifier) {
+    val ms = left.coerceAtLeast(0)
+    val sec = ((ms + 999) / 1000).toInt()
+    Box(modifier.size(94.dp).drawBehind {
+        val r = 42 * size.width / 92
+        drawCircle(Color(0xFF02090C), r, style = Stroke(8 * size.width / 92))
+        drawArc(
+            if (sec <= 30 || last) Ink.coral else Color(0xFFFFD27A), -90f, 360f * minOf(1f, ms.toFloat() / all), false, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r),
+            style = Stroke(6 * size.width / 92, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+        )
+    }.testTag("ring"), contentAlignment = Alignment.Center) {
+        Txt("${w.n(sec / 60)}:${w.n(sec % 60 / 10)}${w.n(sec % 60 % 10)}", size = 20f, weight = W900, color = Color.White, shadow = Shadow(Color.Black, Offset(0f, 1f), 6f), direction = TextDirection.Ltr)
+    }
+}
+
+/** زدن روی کسی: کارتش باز می‌شود؛ اگر قطع شده باشد، کامپیوتر به جایش می‌نشیند (دو بار زدن). */
+private fun touched(state: AppState, game: Play, seat: Int, s: Strings) {
+    val view = game.view
+    val person = view.seats[seat] ?: return
+    val board = game.board
+    if (view.stage == Stage.LOBBY) return
+    if (seat == 0 || view.watching || person.present || person.bot > 0 || game !is Online) {
+        game.aim = seat
+        return game.open(Panel.CARD)
+    }
+    if (view.bet > 0) return board.tell(board.words.awayBet(seat))
+    if (board.sure(seat)) state.launch { if (game.substitute(seat) == "net") board.tell(s.error("net")) } else board.tell(board.words.subAsk(seat))
 }
 
 /** joy، sad و act از CSS. */
@@ -424,11 +501,28 @@ private fun Tools(game: Play, w: Words) {
 }
 
 @Composable
-private fun RoundIcon(path: String, modifier: Modifier, go: () -> Unit) =
+private fun RoundIcon(paths: List<String>, modifier: Modifier, ink: Color = Ink.champ, go: () -> Unit) =
     Box(
         modifier.size(46.dp).tap(onClick = go).dropShadow(CircleShape, Glow(18.dp, Color(0x66000000), offset = DpOffset(0.dp, 8.dp))).background(Glass, CircleShape).border(1.dp, Hair, CircleShape),
         contentAlignment = Alignment.Center,
-    ) { Icon(path, 24.dp, Ink.champ) }
+    ) { for (path in paths) Icon(path, 24.dp, ink) }
+
+/** دکمه چشم: تماشاچی‌ها و اجازه‌ها (#eye). */
+@Composable
+private fun Eye(view: TableView, s: Strings, go: () -> Unit) = Box(Modifier.offset(106.dp, 102.dp).width(200.dp), contentAlignment = Alignment.TopCenter) {
+    val n = view.watchers.size
+    val shape = RoundedCornerShape(17.dp)
+    CompositionLocalProvider(LocalLayoutDirection provides if (s.fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+        Row(
+            Modifier.height(34.dp).widthIn(min = 46.dp).tap(onClick = go).dropShadow(shape, Glow(14.dp, Color(0x99000000), offset = DpOffset(0.dp, 6.dp))).background(Glass, shape).border(1.dp, Color(0x80ECD8B4), shape)
+                .padding(horizontal = 10.dp).testTag("eye").semantics { contentDescription = s.room },
+            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box { Icon(Icons.eye, 21.dp, Ink.champ); if (!view.open && n == 0) Icon(Icons.shut, 21.dp, Ink.champ) }
+            if (n > 0) Txt(s.num(n), size = 15f, weight = W800, line = 1.2f, color = Ink.champ)
+        }
+    }
+}
 
 private const val FACE = "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M8 14.5c2 2.7 6 2.7 8 0M9 9.5v.1M15 9.5v.1"
 private const val CHAT = "M4 5h16v11h-9l-4 4v-4h-3z"

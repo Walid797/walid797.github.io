@@ -136,6 +136,12 @@ object Icons {
     val fwd = "M9.500 5.500l6.500 6.500-6.500 6.500"
     val plus = "M12 5v14M5 12h14"
     val link = "M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"
+    val mic = "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"
+    val eye = "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z" + circle(12f, 12f, 3f)
+    val shut = "M4 4l16 16"
+    val speaker = "M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"
+    val waves = "M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"
+    val muted = "M16 9.500l5 5M21 9.500l-5 5"
     val find = circle(11f, 11f, 6.5f) + "M16 16l4.500 4.500"
     val ok = "M5 12.500l4.500 4.500L19 7.500"
     val x = "M6.500 6.500l11 11M17.500 6.500l-11 11"
@@ -167,7 +173,7 @@ fun GoogleMark(size: Dp) {
 
 /** چهره در قاب مربع با حلقه طلایی، یا قالب لیول؛ شماره لیول زیر آن (.av در سایت). */
 @Composable
-fun Face(size: Float, look: Int, modifier: Modifier = Modifier, pic: String = "", frame: Int = 0, level: String? = null, radius: Float = 8f, ring: Boolean = true, faded: Boolean = false) {
+fun Face(size: Float, look: Int, modifier: Modifier = Modifier, pic: String = "", frame: Int = 0, level: String? = null, radius: Float = 8f, ring: Boolean = true, faded: Boolean = false, bot: Int = 0) {
     val shape = RoundedCornerShape(radius.dp)
     var m = modifier.size(size.dp)
     if (ring) m = m.dropShadow(shape, Glow(16.dp, Color(0xAA000000), offset = DpOffset(0.dp, 8.dp)))
@@ -180,9 +186,9 @@ fun Face(size: Float, look: Int, modifier: Modifier = Modifier, pic: String = ""
     val gray = if (faded) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null
     if (faded) m = m.alpha(.6f)
     Box(m) {
-        Image(painterResource(AVATARS[look.coerceIn(0, AVATARS.lastIndex)]), null, Modifier.fillMaxSize().clip(shape), colorFilter = gray)
+        Image(painterResource(portraitOf(bot, look)), null, Modifier.fillMaxSize().clip(shape), colorFilter = gray)
         remoteArt(if (pic.isNotEmpty()) "/g/p/$pic" else null)?.let { Image(it, null, Modifier.fillMaxSize().clip(shape), contentScale = ContentScale.Crop, colorFilter = gray) }
-        remoteArt(if (frame > 0) "/i/frame$frame.webp" else null)?.let { Image(it, null, Modifier.align(Alignment.Center).requiredSize((size * 1.852f).dp)) }
+        if (frame > 0) frameOf(frame).let { Image(it, null, Modifier.align(Alignment.Center).requiredSize((size * 1.852f).dp)) }
         if (level != null) Box(
             Modifier.align(Alignment.BottomCenter).offset(y = (size * .24f).dp).requiredSize(22.dp)
                 .background(Ink.night, RoundedCornerShape(9.5.dp)).drawBehind {
@@ -224,6 +230,12 @@ fun BoxScope.Hand(top: Float) =
 @Composable
 fun Dot(on: Boolean, modifier: Modifier = Modifier, around: Color = Ink.night) =
     Box(modifier.size(19.dp).background(around, CircleShape), contentAlignment = Alignment.Center) { Box(Modifier.size(13.dp).background(if (on) Ink.mint else Color(0xFF6D8188), CircleShape)) }
+
+/** کلید روشن و خاموش. */
+@Composable
+fun Toggle(on: Boolean) = Box(Modifier.size(52.dp, 30.dp).background(if (on) Color(0xFF0F7F6A) else Color(0xFF7D9095), RoundedCornerShape(15.dp)).padding(3.dp)) {
+    Box(Modifier.align(if (on) Alignment.CenterEnd else Alignment.CenterStart).size(24.dp).background(Color.White, CircleShape))
+}
 
 /** برق طلایی که هر ۳.۶ ثانیه از روی دکمه می‌گذرد (sheen). */
 fun Modifier.sheen(): Modifier = composed {

@@ -54,6 +54,8 @@ class Platform(
     /** بایت‌های تصادفی امن. */
     val random: (Int) -> ByteArray = { error("no secure random") },
     val sha256: (ByteArray) -> ByteArray = { error("no sha256") },
+    /** پخش صدا؛ null یعنی این سکو هنوز صدا ندارد. */
+    val speaker: Speaker? = null,
     /** یک فایل از سرور (عکس طرح‌ها). */
     val load: suspend (String) -> ByteArray? = { null },
     /** ورود داخلی گوشی (فقط اندروید)؛ null یعنی مرورگر. */
@@ -70,6 +72,8 @@ class AppState(val platform: Platform) {
     private val store = platform.store
     private val http: Http = SignedHttp(platform.http, platform.cookie) { token }
     internal val art = Art(platform.load)
+    val sounds = Sounds(store, platform.speaker)
+    val mutes = Mutes(store)
     /** نشست حساب گوگل؛ null یعنی وارد نشده. */
     var token by mutableStateOf(store.get("session"))
         private set
@@ -84,6 +88,7 @@ class AppState(val platform: Platform) {
     /** «ورود به عنوان مهمان» زده شده. */
     private var guest by mutableStateOf(store.get("guest") == "1" || !store.get("name").isNullOrBlank())
     val entered get() = token != null || guest
+    init { mutes.blocked = live?.blocked.orEmpty() }
     /** دوستان آنلاینی که پیش از باز کردن میز برگزیده شده‌اند. */
     var picks by mutableStateOf(listOf<String>())
         private set
@@ -276,7 +281,7 @@ class AppState(val platform: Platform) {
     }
 
     /** پیام روی میز یا بالای صفحه. */
-    private fun tell(text: String) {
+    internal fun tell(text: String) {
         val game = game
         if (game != null && game.view.stage != Stage.LOBBY) game.board.tell(text) else say(text)
     }
@@ -285,7 +290,10 @@ class AppState(val platform: Platform) {
         if (busy) return
         busy = true
         launch {
-            if (act("daily") == "got") say(strings.giftTaken)
+            if (act("daily") == "got") {
+                sounds.play("gift")
+                say(strings.giftTaken)
+            }
             busy = false
         }
     }
@@ -299,6 +307,9 @@ class AppState(val platform: Platform) {
     private fun asked(word: String) {
         strings.asked(word)?.let(::tell)
     }
+
+    /** دوست شدن با کسی که سر همین میز است. */
+    suspend fun befriend(game: Online, shown: Int) = asked(act("seat", "c" to game.seat.code, "i" to "${game.place(shown)}"))
 
     suspend fun addFriend(pid: String): String = act("add", "x" to pid).also(::asked)
 
@@ -472,6 +483,7 @@ class AppState(val platform: Platform) {
         token = null
         profile = null
         live = null
+        mutes.blocked = emptyList()
         guest = false
         me = null
         page = "menu"
@@ -508,6 +520,7 @@ class AppState(val platform: Platform) {
         profile = got.profile
         store.put("profile", got.profile.pack())
         live = now
+        mutes.blocked = now.blocked
         store.put("live", got.raw)
         picks = picks.filter { id -> now.online.any { it.id == id } }
         if (page == "prof" && now.friends.none { it.id == friend }) page = "friends"
@@ -536,6 +549,7 @@ class AppState(val platform: Platform) {
         val bet = if (staked) stake else 0
         if (staked) store.put("stake", "$stake")
         sit({ code ->
+            if (bet > 0) sounds.play("bet")
             val asked = picks
             picks = emptyList()
             for (id in asked) invite(id, code)
@@ -562,7 +576,7 @@ class AppState(val platform: Platform) {
         if (token == null || coins == null) return say(strings.arenaLogin)
         val entry = ARENAS[number - 1]
         if (coins < entry) return say(strings.needCoins(entry - coins))
-        sit({ refresh() }) { Lobby.arena(http, player, look, number, goal) }
+        sit({ sounds.play("bet"); refresh() }) { Lobby.arena(http, player, look, number, goal) }
     }
 
     /** کاری که پس از رفتن از میز می‌شود. */
@@ -570,6 +584,7 @@ class AppState(val platform: Platform) {
 
     /** لغو جستجو: سکه برمی‌گردد و فهرست میدان‌ها باز می‌شود. */
     fun cancelSearch(game: Online) {
+        sounds.play("refund")
         after = { go("arena"); say(strings.coinsBack) }
         game.leave()
     }
@@ -579,7 +594,7 @@ class AppState(val platform: Platform) {
         val goal = game.view.goal
         after = {
             // ورودی تازه با شمار تازه سکه سنجیده می‌شود
-            sit({ refresh() }) { Lobby.arena(http, player, look, number, goal) }
+            sit({ sounds.play("bet"); refresh() }) { Lobby.arena(http, player, look, number, goal) }
         }
         game.leave()
     }
@@ -637,6 +652,7 @@ class AppState(val platform: Platform) {
     fun hidden() {
         hiddenAt = platform.clock()
         away = true
+        sounds.hidden = true
         game?.save()
         (game as? Online)?.hidden = true
     }
@@ -647,6 +663,7 @@ class AppState(val platform: Platform) {
 
     fun shown() {
         away = false
+        sounds.hidden = false
         refresh()
         (game as? Online)?.hidden = false
         val g = game as? Game ?: return
@@ -667,10 +684,14 @@ fun App(state: AppState) {
         LaunchedEffect(game) { game.run() }
         LaunchedEffect(game, game.ended) { game.ended?.let(state::tableEnded) }
     }
-    if (game != null) game.board.fa = state.fa
+    if (game != null) {
+        game.board.fa = state.fa
+        game.sounds = state.sounds
+        game.mutes = state.mutes
+    }
     if (game is Game) {
         val profile = state.profile?.takeIf { state.token != null }
-        val me = Person(state.player, look = state.face, pic = profile?.pic.orEmpty(), chair = profile?.chair ?: 1, frame = profile?.frame ?: 1)
+        val me = Person(state.player, look = state.face, pic = profile?.pic.orEmpty(), chair = profile?.chair ?: 1, frame = profile?.frame ?: 1, level = profile?.level ?: 0, title = state.live?.title ?: 0)
         LaunchedEffect(game, me) { game.me = me }
     }
     val won = game?.board?.won == true
@@ -710,6 +731,9 @@ fun App(state: AppState) {
                 if (won) CompositionLocalProvider(
                     LocalLayoutDirection provides if (state.fa) LayoutDirection.Rtl else LayoutDirection.Ltr,
                 ) { WinPage(state, table, strings) }
+                CompositionLocalProvider(
+                    LocalLayoutDirection provides if (state.fa) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                ) { Panels(state, table, strings) }
             }
         }
     }

@@ -17,6 +17,7 @@ import java.security.SecureRandom
 
 class MainActivity : ComponentActivity() {
     private lateinit var state: AppState
+    private val sounds by lazy { GameSounds(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
                 browse = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
                 random = { n -> ByteArray(n).also { SecureRandom().nextBytes(it) } },
                 sha256 = { MessageDigest.getInstance("SHA-256").digest(it) },
+                speaker = sounds,
                 load = ArtFiles(cacheDir)::load,
                 share = { link ->
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null))
@@ -71,5 +73,10 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         state.hidden()
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        sounds.close()
+        super.onDestroy()
     }
 }

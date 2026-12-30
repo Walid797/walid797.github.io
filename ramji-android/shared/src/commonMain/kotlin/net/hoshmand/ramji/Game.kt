@@ -33,6 +33,7 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
 
     override fun tick() {
         now = clock()
+        moveFaces()
         var moved = table.advance(now)
         // مهلت تمام شد: دست‌های درستی که چیده‌اید فرستاده می‌شود
         if (table.phase == SoloTable.Phase.BUILD && table.laid(0) == null && now >= table.buildEnd) {
@@ -72,6 +73,13 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
             tick()
             changed()
         }
+    }
+
+    /** مثل engine.js: یکی از کامپیوترها کمی بعد شکلکی پس می‌فرستد. */
+    override suspend fun throwFace(face: String, to: Int): String {
+        fly(face, 0, to)
+        fly(FACES.random(), if (to > 0) to else Random.nextInt(1, 3), 0, late = 2600)
+        return ""
     }
 
     private fun snapshot(): TableView {

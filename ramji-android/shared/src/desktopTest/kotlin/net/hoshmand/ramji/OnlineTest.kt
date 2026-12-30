@@ -168,10 +168,10 @@ abstract class PlayOnline {
                     if (rounds == 0) {
                         tap("chat")
                         shot("${if (fa) "fa" else "en"}-talk")
-                        tap("quick6")
-                        until("the friend hears me") { friend.bubbles.any { it.quick == 6 } }
-                        friend.face("🔥")
-                        until("I see the friend's face") { mine.bubbles.any { it.face && it.text == "🔥" } }
+                        tap("quick1")
+                        until("the friend hears me") { friend.bubbles.any { it.quick == 1 } }
+                        other.launch { friend.throwFace("🔥", -1) }
+                        until("I see the friend's face") { mine.flying.any { it.face == "🔥" } }
                         shot("${if (fa) "fa" else "en"}-bubble")
                     }
                     until("the round has been shown", 90) { board.goOn && board.current == null }

@@ -10,5 +10,6 @@
    و `OTHER_LDFLAGS = -framework RamjiShared`.
 
 4. در Info ← URL Types یک نشانی با URL Scheme برابر `net.hoshmand.ramji` بسازید (برگشت از ورود گوگل).
+5. پوشه `snd` همین‌جا (صداهای بازی) را به صورت Folder Reference به برنامه اضافه کنید.
 
 پیش از نشر در App Store: ورود با Apple در کنار ورود با Google، و حذف حساب از داخل برنامه.

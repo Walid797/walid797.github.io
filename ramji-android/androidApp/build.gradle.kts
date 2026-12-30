@@ -18,8 +18,8 @@ android {
         applicationId = "net.hoshmand.ramji"
         minSdk = 24
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.0.0-beta5"
+        versionCode = 15
+        versionName = "1.0.0-beta6"
     }
     signingConfigs {
         if (keyFile != null) create("upload") {

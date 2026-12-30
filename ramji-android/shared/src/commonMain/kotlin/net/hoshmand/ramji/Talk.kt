@@ -10,12 +10,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -27,8 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,73 +29,65 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 
-private val FACES = listOf("😂", "👏", "😍", "😎", "🔥", "👍", "😢", "😡", "🤔", "😴", "🎉", "🌹")
-
-/** شکلک‌ها، جمله‌های آماده و پیام خودتان. */
+/** پیام کنار عکس گوینده (.say). جمله آماده به زبان خود شما دیده می‌شود. */
 @Composable
-fun Talk(game: Online, s: Strings, close: () -> Unit) {
-    var text by remember { mutableStateOf("") }
-    val send = {
-        if (text.isNotBlank()) {
-            game.message(text.trim())
-            close()
-        }
-    }
-    Box(Modifier.fillMaxSize().zIndex(90f).background(Color(0x99000000)).clickable { close() }) {
-        Column(
-            Modifier.align(Alignment.TopCenter).offset(y = 40.dp).width(384.dp).clip(RoundedCornerShape(28.dp)).background(Ink.deep).clickable { }.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+fun Bubbles(game: Play, s: Strings) {
+    for (b in game.bubbles) {
+        val mine = b.from == 0
+        val left = when (b.from) { 0 -> 86; 1 -> 236; else -> 4 }
+        val fill = if (mine) Ink.champ else Ink.pearl
+        Box(
+            Modifier.offset(left.dp, if (mine) 560.dp else 162.dp).width(if (mine) 240.dp else 172.dp).height(108.dp).pop(b.id, 400).padding(top = if (mine) 0.dp else 8.dp, bottom = if (mine) 8.dp else 0.dp).testTag("say${b.from}"),
+            contentAlignment = if (mine) Alignment.BottomCenter else Alignment.TopCenter,
         ) {
-            Label(s.chat, Modifier.fillMaxWidth(), size = 18, weight = FontWeight.Black)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Field(text, { text = it }, s.typeMessage, Modifier.width(260.dp).testTag("message"), done = send)
-                Pill(s.sendIt, Modifier.width(88.dp).height(52.dp).testTag("send"), fill = Ink.champ, ink = Ink.night) { send() }
-            }
-            FACES.chunked(6).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    row.forEach { face ->
-                        Box(
-                            Modifier.size(52.dp).clip(RoundedCornerShape(26.dp)).background(Ink.panel).testTag("face$face").clickable { game.face(face); close() },
-                            contentAlignment = Alignment.Center,
-                        ) { Label(face, size = 24) }
-                    }
-                }
-            }
-            s.quick.withIndex().chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { (i, phrase) ->
-                        Pill(phrase, Modifier.width(174.dp).height(46.dp).testTag("quick$i"), size = 12) { game.message(phrase, i); close() }
-                    }
-                }
-            }
+            Box(Modifier.offset(y = if (mine) 7.dp else (-7).dp).size(16.dp).graphicsLayer { rotationZ = 45f }.background(fill, RoundedCornerShape(3.dp)))
+            Txt(
+                s.quick.getOrNull(b.quick) ?: b.text, Modifier.widthIn(max = if (mine) 240.dp else 172.dp).background(fill, RoundedCornerShape(18.dp)).padding(horizontal = 15.dp, vertical = 8.dp),
+                size = 16f, weight = W600, line = 1.45f, color = Ink.night, align = androidx.compose.ui.text.style.TextAlign.Center, direction = TextDirection.Content,
+            )
         }
     }
 }
 
-/** جمله یا شکلک کنار عکس گوینده (.say). جمله آماده به زبان خود شما دیده می‌شود. */
+/** شکلک‌هایی که از یک عکس به عکس دیگر پرواز می‌کند (throwFace)؛ ۲٫۳ ثانیه. */
 @Composable
-fun Bubbles(game: Online, s: Strings) {
-    for (b in game.bubbles) {
-        val mine = b.from == 0
-        val words = if (b.quick in s.quick.indices) s.quick[b.quick] else b.text
-        val left = when (b.from) { 0 -> 86; 1 -> 236; else -> 4 }
-        val fill = if (mine) Ink.champ else Ink.pearl
+fun Flying(game: Play) {
+    val board = game.board
+    for (f in game.flying) androidx.compose.runtime.key(f.id) {
         Box(
-            Modifier.offset(left.dp, if (mine) 560.dp else 170.dp).width(if (mine) 240.dp else 172.dp).height(100.dp),
-            contentAlignment = if (mine) Alignment.BottomCenter else Alignment.TopCenter,
-        ) {
-            if (b.face) Txt(words, size = 46f, line = 1f)
-            else {
-                Box(Modifier.offset(y = if (mine) 7.dp else (-7).dp).size(16.dp).graphicsLayer { rotationZ = 45f }.background(fill, RoundedCornerShape(3.dp)))
-                Txt(words, Modifier.widthIn(max = if (mine) 240.dp else 172.dp).background(fill, RoundedCornerShape(18.dp)).padding(horizontal = 15.dp, vertical = 8.dp), size = 16f, weight = W600, line = 1.45f, color = Ink.night, align = androidx.compose.ui.text.style.TextAlign.Center)
-            }
-        }
+            Modifier.size(80.dp).graphicsLayer {
+                val u = (board.frame - f.at).toFloat() / Fly.MS
+                if (u < 0 || u >= 1) { alpha = 0f; return@graphicsLayer }
+                val (x, y, k, a) = path(f, EaseOut.transform(u))
+                translationX = (x - 40) * density
+                translationY = (y - 40) * density
+                scaleX = k; scaleY = k
+                alpha = a
+            }.testTag("fly"),
+            contentAlignment = Alignment.Center,
+        ) { Txt(f.face, size = 46f, line = 1f) }
     }
+}
+private val EaseOut = androidx.compose.animation.core.CubicBezierEasing(0f, 0f, .58f, 1f)
+private val FACE_AT = listOf(206f to 702f, 322f to 64f, 90f to 64f)
+private data class Spot(val x: Float, val y: Float, val scale: Float, val alpha: Float)
+private fun path(f: Fly, u: Float): Spot {
+    val (a, b) = FACE_AT[f.from]
+    val (x, y) = FACE_AT[f.to]
+    val steps = listOf(
+        0f to Spot(a, b, .4f, 1f), .22f to Spot((a + x) / 2 + 30, (b + y) / 2, 1.35f, 1f), .42f to Spot(x, y + 10, 1.15f, 1f), .55f to Spot(x, y + 2, 1.3f, 1f),
+        .7f to Spot(x, y + 10, 1.1f, 1f), .9f to Spot(x, y + 10, 1.1f, 1f), 1f to Spot(x, y - 14, .8f, 0f),
+    )
+    val i = steps.indexOfLast { it.first <= u }.coerceIn(0, steps.size - 2)
+    val (t0, p) = steps[i]
+    val (t1, q) = steps[i + 1]
+    val k = ((u - t0) / (t1 - t0)).coerceIn(0f, 1f)
+    fun mix(m: Float, n: Float) = m + (n - m) * k
+    return Spot(mix(p.x, q.x), mix(p.y, q.y), mix(p.scale, q.scale), mix(p.alpha, q.alpha))
 }
 
 /** پیوند، خطا و پایان میز. */

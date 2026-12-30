@@ -306,10 +306,10 @@ fun LobbyPage(state: AppState, game: Online, s: Strings) {
                 if (view.bet > 0) {
                     if (here < 3) Txt(s.seated(here), size = 14f, line = 1.7f, color = Dim)
                     if (view.paid) Txt(s.acceptedNote, size = 14f, line = 1.7f, color = Dim, align = TextAlign.Center)
-                    else BigButton(s.accept(view.bet), Modifier.testTag("accept"), Ink.champ, Ink.night) { game.acceptBet(); state.refresh() }
+                    else BigButton(s.accept(view.bet), Modifier.testTag("accept"), Ink.champ, Ink.night) { state.launch { if (game.acceptBet()) state.sounds.play("bet"); state.refresh() } }
                 }
             }
-            if (view.lead == 0) Switch(s.watching, s.watchingWhy, view.open, "open") { game.allowWatching(!view.open) }
+            if (view.lead == 0) Switch(s.watching, s.watchingWhy, view.open, "open") { state.launch { if (game.openWatching(!view.open) == "net") state.say(s.error("net")) } }
             val friends = if (here < 3) state.live?.online.orEmpty().filter { x -> view.seats.none { it?.uid == x.id } } else emptyList()
             if (friends.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Txt(s.callFriends, size = 16f, weight = W800)
@@ -370,9 +370,7 @@ private fun Switch(title: String, text: String, on: Boolean, tag: String, go: ()
         Txt(title, weight = W800)
         Txt(text, Modifier.alpha(.8f), size = 13f, line = 1.6f)
     }
-    Box(Modifier.size(52.dp, 30.dp).background(if (on) Color(0xFF0F7F6A) else Color(0xFF7D9095), RoundedCornerShape(15.dp)).padding(3.dp)) {
-        Box(Modifier.align(if (on) Alignment.CenterEnd else Alignment.CenterStart).size(24.dp).background(Color.White, CircleShape))
-    }
+    Toggle(on)
 }
 
 /** جستجوی بازیکن در میدان سکه (find)؛ ساعت از سرور است. */

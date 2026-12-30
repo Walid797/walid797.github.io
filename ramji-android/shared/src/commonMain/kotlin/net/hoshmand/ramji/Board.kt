@@ -231,6 +231,14 @@ class Board(val play: Play) {
     private fun wake(until: Long) { if (until > busyUntil) busyUntil = until }
     private suspend fun until(done: () -> Boolean) { if (!done()) snapshotFlow(done).first { it } }
 
+    /** صدای یک حرکت؛ اگر بیش از ۰٫۱۲ ثانیه دیر شده باشد پخش نمی‌شود. */
+    private fun sound(name: String, late: Long = 0, n: Int = 0) {
+        val left = start() - now()
+        if (left > -120) play.sounds?.play(name, late + left.coerceAtLeast(0), n)
+    }
+    /** کاری بیرون از نمایش (شکلک در پرواز) تا این وقت نقاشی می‌خواهد. */
+    internal fun awake(until: Long) = wake(until)
+
     /* ---------- حرکت‌ها ---------- */
     private fun put(card: Int, x: Float, y: Float, k: Float = 1f, a: Float = 0f, z: Int = 10, ms: Long = 380, up: Boolean = false, late: Long = 0, turnLate: Long = 0) {
         val c = cards[card]
@@ -290,6 +298,32 @@ class Board(val play: Play) {
     private fun button(t: String, on: Boolean) { go = t; goOn = on }
     fun tell(text: String) { toast = text; toastId++ }
     fun toastDone() { toast = null }
+
+    private var suredAt = 0L
+    private var suredFor = -1
+    /** بار دوم در شش ثانیه. */
+    fun sure(seat: Int): Boolean {
+        val yes = suredFor == seat && now() - suredAt < 6000
+        suredFor = if (yes) -1 else seat
+        suredAt = now()
+        return yes
+    }
+
+    private var timed: Alarm? = null
+    private var second = -1
+    private var rang = false
+    /** ده ثانیه آخر تک‌تک شنیده می‌شود، و پایان وقت. */
+    fun tick() {
+        val a = alarm
+        if (a !== timed) { timed = a; second = -1; rang = false }
+        if (a == null) return
+        val s = ceil((a.end - now()).coerceAtLeast(0) / 1000.0).toInt()
+        if (s != second) {
+            if (s in 1..10 && second > 0) play.sounds?.play("tick", n = s)
+            second = s
+        }
+        if (s == 0 && !rang) { rang = true; play.sounds?.play("timeup") }
+    }
 
     /** دکمه بزرگ دست راست. */
     fun press() { if (goOn) presses.trySend(true) }
@@ -428,6 +462,8 @@ class Board(val play: Play) {
         state(dealer, w.dealer, Mark.LEAD)
         pile(d.deck.drop(1).reversed(), CX - 50, CY, ms = 350)
         put(d.field, CX + 36, CY, z = 90, up = true, ms = 450)
+        sound("cut", 0, 1)
+        sound("flip", 220)
         say(w.field)
         beat(1000)
         for (i in 0 until 51) {
@@ -435,6 +471,7 @@ class Board(val play: Play) {
             val n = i / 3
             val (x, y, a) = if (p != 0) backFan(p, n, 17) else myFan(n, 17)
             put(d.got[p][n], x, y, a = a, k = if (p != 0) .52f else 1f, z = 100 + i, up = p == 0 && !watch, ms = 330)
+            sound("deal", 20, p)
             beat(if (i < 9) 150 else 82)
         }
         beat(350)
@@ -444,6 +481,8 @@ class Board(val play: Play) {
         val o = d.owner
         say(w.field, w.fieldTo(o))
         put(d.key, CX - 36, CY, z = 95, up = true, ms = 420)
+        sound("flip", 100)
+        sound("owner", 400)
         for (c in listOf(d.key, d.field)) cards[c].win = start()
         mood(o, Mood.JOY)
         burst(CX, CY, 16)
@@ -466,6 +505,7 @@ class Board(val play: Play) {
         f.forEachIndexed { i, c ->
             cards[c].win = start()
             put(c, CX + x(i) * 78, CY + y(i) * 50, z = 320 + i, up = true, k = 1.1f, ms = 380)
+            sound("flip", 100)
             beat(if (two) 200 else 300)
             burst(CX + x(i) * 78, CY + y(i) * 50, 7, .6f)
         }
@@ -483,6 +523,7 @@ class Board(val play: Play) {
         beat(130)
         f.forEachIndexed { i, c -> put(c, CX + x(i) * 62, 372 + y(i) * 43 + abs(x(i)) * 7, z = 320 + i, up = true, k = 1f, a = x(i) * 9, ms = 200) }
         slam(name, 3700, if (two) 142f else 166f)
+        sound("four")
         quake()
         ring()
         burst(CX, CY, 54, 2f)
@@ -510,6 +551,8 @@ class Board(val play: Play) {
             packs(p)
             d.laid[p]!!.extra.forEachIndexed { i, c -> put(c, CX + (i % 3 - 1) * 5, 222f, k = .4f, z = 6 + i) }
             state(p, w.readyWith(d.laid[p]!!.hands.size), Mark.OK)
+            sound("gather", 0, p)
+            sound("ready", 120, p)
             mood(p, Mood.ACT)
         }
         fun others() {
@@ -554,6 +597,7 @@ class Board(val play: Play) {
             flashAt = now()
             wake(flashAt + 900)
             mood(p, Mood.SAD)
+            sound("minus")
             state(p, w.points(total[p] + res.points[p]), Mark.LEAD)
             pile(d.deck, CX, CY, k = .7f, ms = 420)
             finish(id, w.minusBy(p), w.minusTitle(p, -res.points[p]))
@@ -604,6 +648,7 @@ class Board(val play: Play) {
                         a = (j - 1) * 8f, k = if (i != 0) 1.05f else 1.3f, z = 120 + j, up = true, ms = 380, late = j * 70L,
                     )
                 }
+                for (j in 0..2) sound("flip", 60L + j * 70, i)
                 beat(620)
                 if (best < 0 || pow[i] >= pow[best]) best = i
                 for (q in open) for (c in res.hands[q][n]) {
@@ -625,6 +670,7 @@ class Board(val play: Play) {
             points = Points(w.points(n + 1), win, start(), start() + 1250)
             wake(start() + 1720)
             mood(win, Mood.JOY)
+            sound("win", 0, n)
             for (i in open) if (i != win) mood(i, Mood.SAD)
             burst(SPOT[win].first, SPOT[win].second, 8 + n * 5, .8f + n * .12f)
             beat(1250)
@@ -635,6 +681,7 @@ class Board(val play: Play) {
                 gone += c
             }
             pile(gone, CX, CY, k = .7f, ms = 420)
+            sound("gather", 50)
             for (i in order) state(i, w.inRound(got[i]))
             lead = win
             beat(480)
@@ -647,6 +694,8 @@ class Board(val play: Play) {
             hammerAt = start()
             wake(hammerAt + 1250)
             beat(610)
+            sound("hammer")
+            sound("cheer", 150)
             slam(w.hammer, 3300)
             quake()
             ring()
@@ -684,6 +733,8 @@ class Board(val play: Play) {
         val winners = (0..2).filter { total[it] == top }
         say(if (res.over) w.winner(winners) else heading.ifEmpty { w.over(round) }, if (res.over) w.points(top) else note)
         if (res.over) {
+            sound("end", 250)
+            if ((res.prizes.getOrNull(0)?.coins ?: 0) > 0 && !watch) sound("prize", 1600)
             launch {
                 repeat(6) {
                     burst(60 + Random.nextFloat() * 292, 150 + Random.nextFloat() * 330, 26, 1.5f, CHEER)
@@ -702,6 +753,7 @@ class Board(val play: Play) {
         launch {
             if (now() < v.restEnd) alarm = Alarm(SoloTable.REST) { v.restEnd }
             while (now() < v.restEnd) delay((v.restEnd - now()).coerceAtMost(1000))
+            tick()
             alarm = null
             until { v.kick > 0 }
             alarm = Alarm(LAST) { v.kick }
@@ -712,6 +764,7 @@ class Board(val play: Play) {
         fun waiting() {
             for (i in 0..2) if (v.next[i] && !seen[i]) {
                 seen[i] = true
+                sound("ready")
                 mood(i, Mood.ACT)
                 state(i, "${w.points(total[i])}${if (w.fa) "، " else ", "}${w.ready}", Mark.OK)
             }

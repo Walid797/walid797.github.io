@@ -62,6 +62,7 @@ fun MainViewController(): UIViewController = ComposeUIViewController {
                 random = ::random,
                 sha256 = ::sha256,
                 load = ::iosLoad,
+                speaker = IosSounds,
             ),
         ).also { current = it }
     }

@@ -33,6 +33,13 @@ data class Live(
     val link: String = "",
     /** تا چند میلی‌ثانیه دیگر بازی آنلاین بسته است. */
     val ban: Long = 0,
+    val points: Int = 0,
+    val wins: Int = 0,
+    val hammers: Int = 0,
+    val title: Int = 1,
+    /** کسانی که از آن‌ها خواسته‌ام دوست شوند. */
+    val asked: List<String> = emptyList(),
+    val blocked: List<String> = emptyList(),
 ) {
     val online get() = friends.filter { it.on > 0 }
 
@@ -56,6 +63,12 @@ data class Live(
             id = u.str("id"),
             link = u.str("link"),
             ban = u.str("ban").toDoubleOrNull()?.toLong() ?: 0,
+            points = u.num("pts") ?: 0,
+            wins = u.num("wn") ?: 0,
+            hammers = u.num("hm") ?: 0,
+            title = u.num("ti") ?: 1,
+            asked = (u["out"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content },
+            blocked = u["blk"].list().map { it.str("id") },
         )
 
         fun unpack(text: String?): Live? = text?.let { t -> runCatching { of(Json.parseToJsonElement(t) as JsonObject) }.getOrNull() }
