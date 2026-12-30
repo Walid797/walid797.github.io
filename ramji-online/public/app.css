@@ -314,3 +314,7 @@ body:not(.play) #stage{visibility:hidden}
 #fhs{margin:0;padding-inline-start:26px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.7}#fhs b{color:var(--champ)}
 .fhb{display:flex;gap:10px;margin-top:auto;position:sticky;bottom:0;background:#04161c;padding-block:8px}#fhelp .fhb button{flex:1;min-height:52px;border-radius:26px;font-size:17px;font-weight:800}#fhelp #fhp{background:#ecd8b41f;color:var(--champ)}#fhelp #fhq{background:var(--champ);color:#04161c}#fhelp #fhx{background:#ecd8b41f;color:var(--champ);font-size:18px}#fhp:disabled{opacity:.35}
 @media (prefers-reduced-motion:reduce){.tap{animation:none}}
+
+/* داخل اپ: فقط بخش‌های حساب من؛ خروج و پاک کردن حساب (شرط گوگل و اپل) هم می‌ماند */
+body.inapp :is(#acct .hero,#acct .mee,#aform,#ggo,#aid,#acct .box.rows,#aconn,#arts,#acct .ft2 .ver,#nav){display:none!important}
+body.inapp #acct{padding-top:16px}body.inapp.wait #acct{visibility:hidden}

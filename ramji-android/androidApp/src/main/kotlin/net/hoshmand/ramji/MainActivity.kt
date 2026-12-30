@@ -3,6 +3,7 @@ package net.hoshmand.ramji
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -11,6 +12,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.DisposableEffect
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 class MainActivity : ComponentActivity() {
     private lateinit var state: AppState
@@ -30,6 +33,12 @@ class MainActivity : ComponentActivity() {
                 store = store,
                 clock = System::currentTimeMillis,
                 http = WebHttp(),
+                google = GoogleSignIn(this),
+                web = { page, modifier -> MeWeb(page, modifier) },
+                browse = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+                random = { n -> ByteArray(n).also { SecureRandom().nextBytes(it) } },
+                sha256 = { MessageDigest.getInstance("SHA-256").digest(it) },
+                load = ArtFiles(cacheDir)::load,
                 share = { link ->
                     startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link), null))
                     false
@@ -45,7 +54,8 @@ class MainActivity : ComponentActivity() {
             ),
         )
         setContent { App(state) }
-        intent?.dataString?.let(state::openLink)
+        // پس از ساخته شدن دوباره صفحه، همان لینک دوباره اجرا نمی‌شود
+        if (savedInstanceState == null) intent?.dataString?.let(state::openLink)
     }
 
     override fun onNewIntent(intent: Intent) {

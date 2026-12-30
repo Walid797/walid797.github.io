@@ -152,7 +152,7 @@ fun CardFace(card: Int, width: Float, modifier: Modifier = Modifier, glow: Boole
 @Composable
 fun CardBack(width: Float, modifier: Modifier = Modifier) {
     Image(
-        painterResource(Res.drawable.back1), null,
+        LocalCardBack.current ?: painterResource(Res.drawable.back1), null,
         modifier.size(width.dp, (width * 1.4f).dp).clip(RoundedCornerShape((width / 7).dp)),
         contentScale = ContentScale.FillBounds,
     )

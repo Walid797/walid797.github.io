@@ -66,8 +66,11 @@ fun FriendsPanel(state: AppState, s: Strings) {
     Box(Modifier.fillMaxSize().zIndex(20f).background(Ink.night).clickable { }.padding(20.dp)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Label(s.friends, Modifier.fillMaxWidth(), size = 24, weight = FontWeight.Black)
-            Label(s.yourName, color = Ink.soft, size = 13)
-            Field(name, { name = it; state.rename(it) }, s.yourName, Modifier.fillMaxWidth().testTag("name"), max = 14)
+            if (state.token != null && state.profile != null) Label(state.player, Modifier.fillMaxWidth().testTag("account"), color = Ink.mint, size = 18, weight = FontWeight.ExtraBold)
+            else {
+                Label(s.yourName, color = Ink.soft, size = 13)
+                Field(name, { name = it; state.rename(it) }, s.yourName, Modifier.fillMaxWidth().testTag("name"), max = 14)
+            }
             Pill(s.newTable, Modifier.fillMaxWidth().height(64.dp).testTag("newTable"), fill = Ink.champ, ink = Ink.night, size = 19, enabled = !state.busy) { state.createTable() }
             Label(s.joinHint, Modifier.fillMaxWidth().padding(top = 12.dp), color = Ink.soft, size = 13)
             Field(state.invite, { state.invite = it }, "ramji.hoshmand.net/t/…", Modifier.fillMaxWidth().testTag("invite")) { state.joinTable() }
@@ -99,9 +102,13 @@ fun LobbyCard(state: AppState, game: Online, s: Strings) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Label(if (person == null) s.empty else nameOf(person, seat, s), Modifier.width(170.dp), color = if (person == null) Ink.soft else Ink.pearl, weight = FontWeight.ExtraBold)
-                if (person == null) Pill(s.addComputer, Modifier.width(158.dp).height(36.dp).testTag("bot$seat"), size = 13) { game.addComputer(seat) }
-                else if (seat != 0 && (person.bot > 0 || !person.present)) Pill(s.remove, Modifier.width(158.dp).height(36.dp).testTag("unbot$seat"), size = 13) { game.removeSeat(seat) }
+                if (person == null && view.bet == 0) Pill(s.addComputer, Modifier.width(158.dp).height(36.dp).testTag("bot$seat"), size = 13) { game.addComputer(seat) }
+                else if (person != null && seat != 0 && (person.bot > 0 || !person.present)) Pill(s.remove, Modifier.width(158.dp).height(36.dp).testTag("unbot$seat"), size = 13) { game.removeSeat(seat) }
             }
+        }
+        if (view.bet > 0) {
+            Label(s.coinTable(view.bet), color = Ink.champ, weight = FontWeight.ExtraBold)
+            if (!view.paid) Pill(s.accept(view.bet), Modifier.fillMaxWidth().height(52.dp).testTag("bet"), fill = Ink.champ, ink = Ink.night) { game.acceptBet() }
         }
         Label(s.code(game.seat.code), Modifier.testTag("code"), color = Ink.soft, size = 13)
         Pill(if (copied) s.copied else s.invite, Modifier.fillMaxWidth().height(52.dp), fill = Ink.champ, ink = Ink.night) {

@@ -5,7 +5,7 @@ module.exports=({db,R,json,HEAD,hash,isCode,seats,room,over,push,drive})=>{
 const E=process.env, BASE=(E.BASE_URL||'https://ramji.hoshmand.net').replace(/\/$/,''), TLS=BASE.startsWith('https:');
 const FBV=E.FACEBOOK_VERSION||'v26.0', X=E.OAUTH_TEST||''; /* X فقط برای آزمایش داخل کمپیوتر */
 const P={
-  google:{id:E.GOOGLE_CLIENT_ID,key:E.GOOGLE_CLIENT_SECRET,auth:X?X+'/auth':'https://accounts.google.com/o/oauth2/v2/auth',token:X?X+'/token':'https://oauth2.googleapis.com/token',info:X?X+'/info':'https://openidconnect.googleapis.com/v1/userinfo',pic:h=>h.endsWith('.googleusercontent.com')},
+  google:{id:E.GOOGLE_CLIENT_ID,key:E.GOOGLE_CLIENT_SECRET,auth:X?X+'/auth':'https://accounts.google.com/o/oauth2/v2/auth',token:X?X+'/token':'https://oauth2.googleapis.com/token',info:X?X+'/info':'https://openidconnect.googleapis.com/v1/userinfo',certs:X?X+'/certs':'https://www.googleapis.com/oauth2/v3/certs',pic:h=>h.endsWith('.googleusercontent.com')},
   facebook:{id:E.FACEBOOK_APP_ID,key:E.FACEBOOK_APP_SECRET,auth:X?X+'/auth':`https://www.facebook.com/${FBV}/dialog/oauth`,token:X?X+'/token':`https://graph.facebook.com/${FBV}/oauth/access_token`,info:X?X+'/fb':`https://graph.facebook.com/${FBV}`,pic:h=>h.endsWith('.fbcdn.net')||h.endsWith('.fbsbx.com')}};
 const live=Object.keys(P).filter(k=>P[k].id&&P[k].key);
 /* فیسبوک تا وقتی برای همه باز نشده، فقط با لینک /?fb=1 دیده می‌شود */
@@ -14,6 +14,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS idents(prov TEXT NOT NULL,sub TEXT NOT NULL,uid TEXT NOT NULL,rt TEXT NOT NULL DEFAULT '',PRIMARY KEY(prov,sub)) STRICT;
 CREATE INDEX IF NOT EXISTS idents_uid ON idents(uid);
 CREATE TABLE IF NOT EXISTS sess(h TEXT PRIMARY KEY,uid TEXT NOT NULL,at INTEGER NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS appcode(h TEXT PRIMARY KEY,uid TEXT NOT NULL,ch TEXT NOT NULL,exp INTEGER NOT NULL) STRICT;
 CREATE INDEX IF NOT EXISTS sess_uid ON sess(uid);
 CREATE TABLE IF NOT EXISTS pics(id TEXT PRIMARY KEY,uid TEXT NOT NULL,type TEXT NOT NULL,data BLOB NOT NULL) STRICT;
 CREATE INDEX IF NOT EXISTS pics_uid ON pics(uid);
@@ -112,21 +113,31 @@ async function refresh(u){
 /* گوگل درایو صاحب بازی: فقط حساب‌های vip.json، و فقط همان حساب گوگلی که با آن وارد بازی شده‌اند. نشانی برگشت همان نشانی ورود گوگل است */
 const gsub=u=>(one("SELECT sub FROM idents WHERE uid=? AND prov='google'",u.id)||{}).sub||'';
 drive.use({owner:id=>{const u=one('SELECT * FROM users WHERE id=?',id);return !!u&&all1(u)},token:async rt=>{const j=await(await net(P.google.token,form({client_id:P.google.id,client_secret:P.google.key,refresh_token:unseal(rt),grant_type:'refresh_token'}))).json();if(!j.access_token)throw new Error('no token');return j.access_token}});
-function start(rq,s,prov){
+/* ورود اپ نیتیو: گوگل ورود داخل WebView را نمی‌پذیرد، پس اپ مرورگر گوشی را باز می‌کند. مرورگر یک کد یک‌بارمصرف
+   به اپ برمی‌گرداند و اپ آن را با رمزی که فقط خودش دارد (PKCE) به نشست عوض می‌کند. کد دزدیده‌شده بی آن رمز به کار نمی‌آید */
+const APPURL='net.hoshmand.ramji://auth?', isApp=x=>/^[\w-]{43}$/.test(x||'');
+function toApp(s,q,cookies){
+  const url=APPURL+q, ok=q.startsWith('code=');
+  s.writeHead(200,{...HEAD,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'",...(cookies?{'Set-Cookie':cookies}:{})});
+  s.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=${url}"><title>Ramji</title><style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#04171c;color:#f2e6cc;font:18px system-ui,sans-serif;text-align:center;padding:24px}a{background:#ecd9b4;color:#04171c;padding:16px 32px;border-radius:32px;text-decoration:none;font-weight:700}</style><p>${ok?'Signed in. Return to the app.':'Sign-in did not finish.'}</p><p dir="rtl" lang="fa">${ok?'وارد شدید. به اپ برگردید.':'ورود کامل نشد. دوباره کوشش کنید.'}</p><a href="${url}">Open Ramji · باز کردن رامجی</a>`);
+}
+function appToken(rq,s,d){
+  const code=String(d.code||''), ver=String(d.verifier||''); if(!isApp(code)||!isApp(ver))return json(rq,s,400,{e:'bad'});
+  const x=one('SELECT * FROM appcode WHERE h=?',hash(code)); run('DELETE FROM appcode WHERE h=? OR exp<?',hash(code),Date.now()); /* هر کد فقط یک بار آزموده می‌شود */
+  if(!x||x.exp<Date.now()||x.ch!==crypto.createHash('sha256').update(ver).digest('base64url')||!one('SELECT 1 FROM users WHERE id=?',x.uid))return json(rq,s,403,{e:'code'});
+  const tok=rnd(32); run('INSERT INTO sess VALUES(?,?,?)',hash(tok),x.uid,Date.now()); return json(rq,s,200,{t:tok});
+}
+function start(rq,s,prov,q0){
+  const app=q0&&q0.get('app'), appc=prov!=='drive'&&isApp(app)?app:'';
   const own=prov==='drive'; if(own){const u=user(rq);if(!u||!all1(u)||!gsub(u))return go(s,'/');prov='google'}
   if(!live.includes(prov))return go(s,'/?e=login'); const state=rnd(24),ver=rnd(32),nonce=rnd(16), q={client_id:P[prov].id,redirect_uri:`${BASE}/g/auth/${prov}/cb`,response_type:'code',state};
   if(prov==='google')Object.assign(q,{scope:'openid profile email',nonce,code_challenge:crypto.createHash('sha256').update(ver).digest('base64url'),code_challenge_method:'S256',access_type:'offline',prompt:'consent select_account'}); else q.scope='public_profile';
   if(own)Object.assign(q,{scope:'openid profile '+drive.SCOPE,prompt:'consent',login_hint:gsub(user(rq))});
-  go(s,P[prov].auth+'?'+new URLSearchParams(q),[setc('ro',[own?'drive':prov,state,ver,nonce].join('.'),900)]);
+  go(s,P[prov].auth+'?'+new URLSearchParams(q),[setc('ro',[own?'drive':prov,state,ver,nonce,appc].join('.'),900)]);
 }
-async function back(rq,s,prov,u){
-  const clear=setc('ro','',0), [p,state,ver,nonce]=cookie(rq,'ro').split('.'); const fail=e=>go(s,'/?e='+e,[clear]);
-  const own=p==='drive'&&prov==='google';
-  if(u.get('error'))return fail(own?'dno':'nologin'); if(!live.includes(prov)||p!==prov&&!own||!state||u.get('state')!==state||!u.get('code'))return fail('login');
-  let w; try{w=await who[prov](u.get('code'),ver,nonce,`${BASE}/g/auth/${prov}/cb`)}catch(e){console.error('login',prov,e.message);return fail(own?'dno':'login')}
-  if(own){const o=user(rq);if(!o||!all1(o))return fail('login');if(w.sub!==gsub(o))return fail('dwho');if(!w.rt||!w.scope.split(' ').includes(drive.SCOPE))return fail('dno');drive.set(o.id,seal(w.rt));drive.run();return go(s,'/?e=dok',[clear])}
-  const now=Date.now(), rt=w.rt?seal(w.rt):'', cur=user(rq), tok=rnd(32);
-  const uid=tx(()=>{
+/* حساب این شخص: اگر هست همان، وگرنه نو. باید داخل tx صدا شود */
+function account(prov,w,cur,now){
+  const rt=w.rt?seal(w.rt):'';
     const i=one('SELECT uid FROM idents WHERE prov=? AND sub=?',prov,w.sub); let id=i&&i.uid;
     if(!id){id=cur&&!one('SELECT 1 FROM idents WHERE uid=? AND prov=?',cur.id,prov)?cur.id:'';
       if(!id){id=rnd(9);run('INSERT INTO users(look,pid,id,name,prov,link,made,at,chk) VALUES(?,?,?,?,?,?,?,?,?)',crypto.randomInt(R.LOOKS),newPid(),id,R.cleanName(w.name)||'Player',prov,rnd(9),now,now,now);
@@ -136,8 +147,51 @@ async function back(rq,s,prov,u){
     else if(rt)run('UPDATE idents SET rt=? WHERE prov=? AND sub=?',rt,prov,w.sub);
     if(w.em)run('UPDATE idents SET em=? WHERE prov=? AND sub=?',w.em,prov,w.sub);
     run('UPDATE users SET prov=?,at=?,chk=? WHERE id=?',prov,now,now,id); const nm=R.cleanName(w.name); if(nm)run('UPDATE users SET name=? WHERE id=? AND named=0',nm,id);
-    const c=cookie(rq,'rs'); if(c)run('DELETE FROM sess WHERE h=?',hash(c)); run('DELETE FROM sess WHERE at<?',now-YEAR*1000); run('INSERT INTO sess VALUES(?,?,?)',hash(tok),id,now); return id});
+    return id;
+}
+/* ورود داخلی اندروید (Credential Manager): اپ توکن شناسه گوگل را می‌آورد. چون از گوشی می‌آید امضایش با کلید گوگل آزموده می‌شود،
+   و nonce را سرور می‌دهد و یک بار می‌پذیرد تا توکن کهنه دوباره به کار نرود */
+let jwks={at:0,keys:[]};
+async function key(kid){
+  let k=jwks.keys.find(x=>x.kid===kid);
+  if(!k&&Date.now()-jwks.at>60000||Date.now()-jwks.at>3600e3){jwks={at:Date.now(),keys:(await(await net(P.google.certs)).json()).keys||[]};k=jwks.keys.find(x=>x.kid===kid)}
+  return k;
+}
+function appGoogle(rq,s){
+  if(!live.includes('google'))return json(rq,s,503,{e:'off'});
+  const nonce=rnd(24), now=Date.now(); run('DELETE FROM appcode WHERE exp<?',now); run('INSERT INTO appcode VALUES(?,?,?,?)',hash(nonce),'','nonce',now+600000);
+  return json(rq,s,200,{id:P.google.id,nonce});
+}
+async function appId(rq,s,d){
+  const no=()=>json(rq,s,403,{e:'token'});
+  const t=String(d.idToken||'').split('.'); if(!live.includes('google')||t.length!==3)return no();
+  let h,c,good=false;
+  try{
+    h=JSON.parse(Buffer.from(t[0],'base64url')); c=JSON.parse(Buffer.from(t[1],'base64url'));
+    const k=h.alg==='RS256'&&await key(h.kid); good=!!k&&crypto.verify('RSA-SHA256',Buffer.from(t[0]+'.'+t[1]),crypto.createPublicKey({key:k,format:'jwk'}),Buffer.from(t[2],'base64url'));
+  }catch(e){console.error('idtoken',e.message)}
+  const now=Date.now();
+  if(!good||c.aud!==P.google.id||!['https://accounts.google.com','accounts.google.com'].includes(c.iss)||!(c.exp*1000>now)||!c.sub||typeof c.nonce!=='string')return no();
+  if(!run("DELETE FROM appcode WHERE h=? AND ch='nonce' AND exp>?",hash(c.nonce),now).changes)return no();
+  const w={sub:String(c.sub),name:c.given_name||c.name,pic:c.picture,em:mail(c),rt:''}, tok=rnd(32);
+  const uid=tx(()=>{const id=account('google',w,null,now); run('INSERT INTO sess VALUES(?,?,?)',hash(tok),id,now); return id});
+  await pull(uid,'google',w.pic).catch(e=>console.error('photo',e.message));
+  return json(rq,s,200,{t:tok});
+}
+async function back(rq,s,prov,u){
+  const clear=setc('ro','',0), [p,state,ver,nonce,appc]=cookie(rq,'ro').split('.'); const fail=e=>isApp(appc)?toApp(s,'e='+e,[clear]):go(s,'/?e='+e,[clear]);
+  const own=p==='drive'&&prov==='google';
+  if(u.get('error'))return fail(own?'dno':'nologin'); if(!live.includes(prov)||p!==prov&&!own||!state||u.get('state')!==state||!u.get('code'))return fail('login');
+  let w; try{w=await who[prov](u.get('code'),ver,nonce,`${BASE}/g/auth/${prov}/cb`)}catch(e){console.error('login',prov,e.message);return fail(own?'dno':'login')}
+  if(own){const o=user(rq);if(!o||!all1(o))return fail('login');if(w.sub!==gsub(o))return fail('dwho');if(!w.rt||!w.scope.split(' ').includes(drive.SCOPE))return fail('dno');drive.set(o.id,seal(w.rt));drive.run();return go(s,'/?e=dok',[clear])}
+  const now=Date.now(), cur=user(rq), tok=rnd(32);
+  const uid=tx(()=>{
+    const id=account(prov,w,cur,now);
+    run('DELETE FROM sess WHERE at<?',now-YEAR*1000);
+    if(isApp(appc)){run('DELETE FROM appcode WHERE exp<?',now);run('INSERT INTO appcode VALUES(?,?,?,?)',hash(tok),id,appc,now+300000);return id} /* نشست مرورگر دست نمی‌خورد */
+    const c=cookie(rq,'rs'); if(c)run('DELETE FROM sess WHERE h=?',hash(c)); run('INSERT INTO sess VALUES(?,?,?)',hash(tok),id,now); return id});
   await pull(uid,prov,w.pic).catch(e=>console.error('photo',e.message));
+  if(isApp(appc))return toApp(s,'code='+tok,[clear]);
   go(s,'/?e=in',[clear,setc('rs',tok,YEAR)]);
 }
 const mark=(prov,sub)=>hash('gave|'+prov+'|'+sub);
@@ -307,7 +361,7 @@ function panel(d,now){
 function erase(id){
   tx(()=>{const G=one('SELECT gift FROM users WHERE id=?',id);if(G&&G.gift)for(const i of all('SELECT prov,sub FROM idents WHERE uid=?',id))run('INSERT OR REPLACE INTO gave VALUES(?,?)',mark(i.prov,i.sub),Date.now()); run('DELETE FROM gave WHERE at<?',Date.now()-90*R.DAY);
   run('DELETE FROM wins WHERE w=? OR l=?',id,id);run('DELETE FROM refs WHERE uid=? OR by=?',id,id);run('DELETE FROM bets WHERE uid=?',id);
-  for(const s of ['DELETE FROM idents WHERE uid=?','DELETE FROM sess WHERE uid=?','DELETE FROM pics WHERE uid=?','DELETE FROM own WHERE uid=?','DELETE FROM tally WHERE uid=?','DELETE FROM ledger WHERE uid=?','DELETE FROM push WHERE uid=?','DELETE FROM hist WHERE uid=?','DELETE FROM pcg WHERE uid=?','DELETE FROM report WHERE t=?','DELETE FROM report WHERE f=?','DELETE FROM users WHERE id=?'])run(s,id);
+  for(const s of ['DELETE FROM idents WHERE uid=?','DELETE FROM sess WHERE uid=?','DELETE FROM appcode WHERE uid=?','DELETE FROM pics WHERE uid=?','DELETE FROM own WHERE uid=?','DELETE FROM tally WHERE uid=?','DELETE FROM ledger WHERE uid=?','DELETE FROM push WHERE uid=?','DELETE FROM hist WHERE uid=?','DELETE FROM pcg WHERE uid=?','DELETE FROM report WHERE t=?','DELETE FROM report WHERE f=?','DELETE FROM users WHERE id=?'])run(s,id);
   run('DELETE FROM friends WHERE a=? OR b=?',id,id);run('DELETE FROM freq WHERE f=? OR t=?',id,id);run('DELETE FROM inv WHERE f=? OR t=?',id,id);run('DELETE FROM block WHERE a=? OR b=?',id,id)});
 }
 function act(rq,s,d){
@@ -357,5 +411,5 @@ function fbDelete(rq,s,raw){
   json(rq,s,200,{url:BASE+'/privacy#deleted',confirmation_code:rnd(9)});
 }
 function pic(rq,s,id){const p=/^[\w-]{22}$/.test(id)&&one('SELECT type,data FROM pics WHERE id=?',id);if(!p){s.writeHead(404,HEAD);return s.end()}s.writeHead(200,{...HEAD,'Content-Type':p.type,'Content-Length':p.data.length,'Cache-Control':'private, max-age=31536000, immutable'});s.end(rq.method==='HEAD'?undefined:Buffer.from(p.data))}
-return {flow,coins,bets,stake,cut,waiting:t=>all('SELECT DISTINCT code FROM bets WHERE at<?',t).map(x=>x.code),orphans:()=>tx(()=>{const now=Date.now();for(const b of all('SELECT uid,code FROM bets WHERE code NOT IN (SELECT code FROM rooms)'))refund(b.uid,b.code,now)}),face1,shut,user,picOf,seat,start,back,info,act,fbDelete,pcSave,pic,mayWatch,tableOf,atTable:(id,c)=>{const now=Date.now();run('UPDATE users SET at=?,room=?,tabl=? WHERE id=?',now,now,c,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
+return {appGoogle,appId,appToken,flow,coins,bets,stake,cut,waiting:t=>all('SELECT DISTINCT code FROM bets WHERE at<?',t).map(x=>x.code),orphans:()=>tx(()=>{const now=Date.now();for(const b of all('SELECT uid,code FROM bets WHERE code NOT IN (SELECT code FROM rooms)'))refund(b.uid,b.code,now)}),face1,shut,user,picOf,seat,start,back,info,act,fbDelete,pcSave,pic,mayWatch,tableOf,atTable:(id,c)=>{const now=Date.now();run('UPDATE users SET at=?,room=?,tabl=? WHERE id=?',now,now,c,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
 };

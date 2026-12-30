@@ -52,7 +52,10 @@ fun HomeScreen(state: AppState, s: Strings) {
             if (state.table != null) Pill(s.returnTable, Modifier.fillMaxWidth().height(56.dp).testTag("return"), size = 18) { state.returnToTable() }
             if (state.hasSaved) Pill(s.resume, Modifier.fillMaxWidth().height(56.dp).testTag("resume"), size = 18) { state.resume() }
             Pill(s.play, Modifier.fillMaxWidth().height(68.dp).testTag("play"), fill = Ink.champ, ink = Ink.night, size = 21) { state.newGame() }
-            Pill(s.friends, Modifier.fillMaxWidth().height(62.dp).testTag("friends"), fill = Ink.panel, size = 19) { state.openFriends() }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Pill(s.friends, Modifier.weight(1f).height(62.dp).testTag("friends"), fill = Ink.panel, size = 18) { state.openFriends() }
+                Pill(s.me, Modifier.width(110.dp).height(62.dp).testTag("me"), fill = Ink.panel, size = 19) { state.openMe() }
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Label(s.goal, color = Ink.soft)
                 for (g in listOf(50, 100)) Choice(s.num(g), state.goal == g) { state.playTo(g) }
@@ -63,7 +66,7 @@ fun HomeScreen(state: AppState, s: Strings) {
             }
             Pill(s.how, Modifier.fillMaxWidth().height(52.dp).testTag("how")) { rules = true }
         }
-        Label(s.beta + " " + s.num(2), Modifier.fillMaxWidth().offset(y = 764.dp), size = 13, color = Ink.soft)
+        Label(s.beta + " " + s.num(3), Modifier.fillMaxWidth().offset(y = 764.dp), size = 13, color = Ink.soft)
         if (rules) Box(Modifier.fillMaxSize().background(Ink.night).clickable { }.padding(20.dp)) {
             Column(
                 Modifier.fillMaxWidth().height(690.dp).verticalScroll(rememberScrollState()),
@@ -75,7 +78,10 @@ fun HomeScreen(state: AppState, s: Strings) {
             Pill(s.close, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(56.dp), fill = Ink.champ, ink = Ink.night) { rules = false }
         }
         if (state.friends) FriendsPanel(state, s)
-        state.platform.backHandler(rules || state.friends) { if (rules) rules = false else state.closeFriends() }
+        if (state.me) SignInPanel(state, s)
+        state.platform.backHandler(rules || state.friends || state.me) {
+            if (rules) rules = false else if (state.me) state.closeMe() else state.closeFriends()
+        }
     }
 }
 

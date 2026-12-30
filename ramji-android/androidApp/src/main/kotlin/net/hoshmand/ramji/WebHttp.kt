@@ -1,9 +1,29 @@
 package net.hoshmand.ramji
 
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** عکس طرح‌ها: یک بار بارگیری می‌شود و در گوشی می‌ماند. */
+class ArtFiles(private val cache: File, private val base: String = "https://ramji.hoshmand.net") {
+    suspend fun load(path: String): ByteArray? = withContext(Dispatchers.IO) {
+        val file = File(cache, "art" + path.replace('/', '_'))
+        if (file.length() > 0) return@withContext file.readBytes()
+        val c = URL(base + path).openConnection() as HttpURLConnection
+        c.connectTimeout = 8_000
+        c.readTimeout = 15_000
+        c.instanceFollowRedirects = false
+        if (c.responseCode != 200 || c.contentType?.startsWith("image/") != true) return@withContext null
+        val bytes = c.inputStream.use { it.readBytes() }
+        // نیمه‌کاره در حافظه نماند
+        val part = File(file.path + ".part")
+        part.writeBytes(bytes)
+        part.renameTo(file)
+        bytes
+    }
+}
 
 /** درخواست‌ها به سرور بازی؛ فقط HTTPS. */
 class WebHttp(private val base: String = "https://ramji.hoshmand.net") : Http {

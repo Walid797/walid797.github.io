@@ -3,6 +3,9 @@
 const R=Ramji,$=i=>document.getElementById(i), fa=n=>lang==='fa'?String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]):String(n);
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* داخل اپ نیتیو (?app=me): فقط بخش‌های حساب من (لیول، سکه، ماموریت، چهره، جایزه و فروشگاه) از همین سایت، تا برای تغییرشان اپ نو لازم نشود */
+const QS=new URLSearchParams(location.search), APP=QS.get('app')==='me', APPPAGES=['acct','level','gifts','quest','hist','learn','blk','panel','reps','cloud'], toApp=k=>{location.href='ramji-app://'+k};
+let appReady=false;
 /* S آخرین وضعیت میز از سرور (یا از موتور داخل گوشی). شماره محلی ۰ همیشه خود من است */
 let AC=null; /* پخش‌کننده صدا، با نخستین لمس ساخته می‌شود */
 let WATCH=0; /* شماره تماشاچی، اگر خودم فقط تماشا می‌کنم */
@@ -159,7 +162,7 @@ Object.assign(T.fa,{secL:'با لیول',secS:'ویژه، با سکه',shop:'ف�
 Object.assign(T.en,{seatT:'Table',watch:'Watch',watching:'Watching',openW:'Friends may watch',openP:'Friends of the players, up to five. They never see hidden cards.',mixW:'Everyone talks together',mixP:'Off: watchers talk only among themselves.',noW:'Nobody is watching',crowdT:n=>`Watching: ${n}`,seatHim:'Give a seat',seatOff:'Cancel seat',seatNo:'No free seat',nextSit:'Sits down next round',micY:'Allow voice',micN:'Stop voice',kickB:'Send out',muteB:n=>`Mute ${n} for me`,unmuteB:n=>`Unmute ${n}`,giveB:n=>`Make ${n} the leader`,giveS:n=>`Asked ${n}. The answer comes within 30 seconds.`,giveQ:n=>`${n} wants to make you the leader of the table.`,leadIs:n=>`${n} leads the table.`,leadMe:'You lead the table now.',leader:'Leader',askSeat:'I want to play',askMic:'Let me talk',askS:'Sent to the leader.',askW:'Please wait a little before asking again.',askF:'There is no free seat now.',qSeat:n=>`${n} wants to play.`,qMic:n=>`${n} wants to talk.`,micOk:'You may talk now. Tap the microphone.',micOffd:'The leader closed your voice.',micAsk:'The leader has to allow your voice. Tap again to ask.',sitSoon:'You take a seat when the next round starts.',come:n=>`${n} is watching.`,goneW:n=>`${n} stopped watching.`,free:n=>`${n}’s seat is free. Tap the eye to seat a watcher.`,kicked:'The leader ended your watching.',closed:'This table is closed for watching.',crowd:'Five people are already watching.',faded:'The connection was lost, so watching ended.',outW:'Stop watching',yesB:'Yes',noB:'No'});
 Object.assign(T.fa,{seatT:'میز',watch:'تماشا',watching:'در حال تماشا',openW:'دوستان تماشا کنند',openP:'دوستان بازیکن‌ها، تا پنج نفر. کارت پنهان را نمی‌بینند.',mixW:'همه با هم گپ بزنند',mixP:'خاموش: تماشاچی‌ها فقط میان خود گپ می‌زنند.',noW:'هنوز کسی تماشا نمی‌کند',crowdT:n=>`تماشاچی‌ها: ${fa(n)}`,seatHim:'بنشیند',seatOff:'لغو نشستن',seatNo:'جای خالی نیست',nextSit:'از دور بعد می‌نشیند',micY:'اجازه صدا',micN:'بستن صدا',kickB:'بیرون کردن',muteB:n=>`صدای ${n} را نشنوم`,unmuteB:n=>`صدای ${n} را بشنوم`,giveB:n=>`لیدری را به ${n} بدهید`,giveS:n=>`از ${n} پرسیده شد. تا ۳۰ ثانیه جواب می‌آید.`,giveQ:n=>`${n} می‌خواهد لیدری میز را به شما بدهد.`,leadIs:n=>`لیدر میز اکنون ${n} است.`,leadMe:'اکنون شما لیدر میز هستید.',leader:'لیدر',askSeat:'می‌خواهم بازی کنم',askMic:'می‌خواهم گپ بزنم',askS:'به لیدر فرستاده شد.',askW:'کمی صبر کنید و بعد دوباره بپرسید.',askF:'اکنون جای خالی نیست.',qSeat:n=>`${n} می‌خواهد بازی کند.`,qMic:n=>`${n} می‌خواهد گپ بزند.`,micOk:'اجازه صدا دارید. میکروفون را بزنید.',micOffd:'لیدر صدای شما را بست.',micAsk:'لیدر باید اجازه صدا بدهد. برای درخواست دوباره بزنید.',sitSoon:'با آغاز دور بعد سر میز می‌نشینید.',come:n=>`${n} تماشا می‌کند.`,goneW:n=>`${n} از تماشا رفت.`,free:n=>`جای ${n} خالی شد. با دکمه چشم، یک تماشاچی را بنشانید.`,kicked:'لیدر تماشای شما را پایان داد.',closed:'تماشای این میز بسته است.',crowd:'پنج نفر این میز را تماشا می‌کنند و جا نیست.',faded:'انترنت قطع شد و تماشا پایان یافت.',outW:'پایان تماشا',yesB:'بله',noB:'نه'});
 const ORD=['اول','دوم','سوم','چهارم','پنجم'];
-let lang=LS.get('ramji-lang')==='fa'?'fa':'en';
+let lang=(APP&&QS.get('lang')||LS.get('ramji-lang'))==='fa'?'fa':'en';
 const SEATK=new Set(['dealing','fieldTo','fourP','minusP','hammerP','minusT','opens','gets','tie','won']);
 const t=(k,...a)=>{if(WATCH){if(a[0]===0&&SEATK.has(k))a[0]=-1;if(k==='winner')a[0]='\u2068'+a[0]+'\u2069'} const v=T[lang][k];return typeof v==='function'?v(...a):v};
 const CX=206, CY=378;
@@ -855,17 +858,18 @@ let WK=''; function warm(){const l=S.seats.filter(s=>s&&!s.bot).flatMap(s=>[s.tb
 const ARTS=[...Array.from({length:14},(_,i)=>'ava'+(i+1)),...['chair','frame','tall','back','table'].flatMap(k=>Array.from({length:12},(_,i)=>k+(i+1))),...[1,2,3,4,5,6].map(i=>'hand'+i),'coin','lead',...[1,2,3,4,5,6,7,8].flatMap(i=>['talla'+i,'tablea'+i])].map(x=>`/i/${x}.webp`); ARTS.unshift('/i/snd-a1.flac','/i/snd-b1.mp3');
 let artN=-1, artOn=false; const artUi=()=>{const e=$('arts');if(e)e.textContent=artN<0?'':artN<ARTS.length?t('artsN',artN,ARTS.length):t('artsOk')};
 async function fillArt(){
-  if(artOn||!window.caches||artN===ARTS.length)return; artOn=true;
+  if(APP||artOn||!window.caches||artN===ARTS.length)return; artOn=true;
   try{
     const c=await caches.open('ramji-art-1'), has=new Set((await c.keys()).map(r=>new URL(r.url).pathname)), miss=ARTS.filter(u=>!has.has(u)); artN=ARTS.length-miss.length; artUi();
     await Promise.all([0,1,2].map(async()=>{while(miss.length){const u=miss.shift(),r=await fetch(u,{priority:'low'});if(!r.ok||!/^(image|audio)/.test(r.headers.get('content-type')||''))throw 0;await c.put(u,r);artN++;artUi()}}));
   }catch(e){} artOn=false; if(artN!==ARTS.length)setTimeout(fillArt,30000);
 }
-setTimeout(fillArt,2500); addEventListener('online',()=>fillArt());
+if(!APP)setTimeout(fillArt,2500); addEventListener('online',()=>fillArt());
 const myLv=()=>ACC.u?R.level(ACC.u.pts||0):1, my=k=>ACC.u&&ACC.u[k]||1, myFace=(f=my('fr'))=>face(me?me.look:0,ACC.u&&ACC.u.pic,ACC.u?f:0);
 const inPage=()=>!$('home').hidden&&!$('home').classList.contains('bye');
-function menu(){$('backs').hidden=!src; if(!me)return screen('login'); screen('menu'); paint()}
+function menu(){if(APP){screen('acct');return paint()} $('backs').hidden=!src; if(!me)return screen('login'); screen('menu'); paint()}
 function go(id){
+  if(APP&&!APPPAGES.includes(id))id='acct';
   if(['gifts','quest','learn'].includes(id)&&TABS.includes(page)){from=page;UP.gifts=UP.quest=UP.learn=page;document.querySelectorAll('#gifts .bk,#quest .bk,#learn .bk').forEach(b=>b.dataset.back=page)}
   if(!me)return screen('login'); if(!['menu','acct','learn','arena','bet'].includes(id)&&!ACC.u)id='menu'; if(id==='menu')return menu();
   if(id==='acct'){$('aform').hidden=true;$('faceb').hidden=true;$('pick').setAttribute('aria-expanded','false')} if(id==='friends'){$('fres').innerHTML='';$('fpid').value=''}
@@ -895,6 +899,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fhelp').hidden)fhClose()
 const onDot=x=>`<i class="dot${x.on?' on':''}"></i>`, row=(x,sub,btn)=>`<div class="fr"><span class="fp">${face(x.look,x.pic)}${x.plain?'':onDot(x)}</span><div><b>${R.cleanName(x.name)}</b><small>${sub}</small></div>${btn}</div>`;
 const status=x=>t(x.on===2?'aTable':x.on?'aOn':'aOff');
 function got(v){
+  if(APP&&appReady&&!v.u)toApp('signout');
   const was=ACC.u, x=v.h||[]; ACC={p:[...(v.p||[]),...(FBT?x:[])],u:v.u||null}; LS.set('ramji-acc',ACC); const u=ACC.u;
   if(u){
     if(!me||!me.g||me.name!==u.name||me.look!==u.look){me={name:u.name,look:u.look,g:1};LS.set('ramji-me',me)}
@@ -1135,7 +1140,7 @@ function learn(){
   html($('learnb'),dots+b); $('lprev').textContent=t('lPrev'); $('lprev').hidden=!lst; const end=lst===N-1; $('lnext').textContent=t(end?'lPlay':'lNext'); $('lnext').disabled=lst>4&&qz[lst]!==(R.power(QZ[lst-5][0])>R.power(QZ[lst-5][1])?0:1);
 }
 $('lprev').addEventListener('click',()=>{lst--;learn()});
-$('lnext').addEventListener('click',()=>{if(lst<4+QZ.length){lst++;$('home').scrollTop=0;return learn()}LS.set('ramji-learn',1);qz={};if(src)return go(UP.learn);$('solo').click()});
+$('lnext').addEventListener('click',()=>{if(lst<4+QZ.length){lst++;$('home').scrollTop=0;return learn()}LS.set('ramji-learn',1);qz={};if(src)return go(UP.learn);if(APP)return toApp('play');$('solo').click()});
 $('learnb').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;qz[lst]=+b.dataset.q;const w=R.power(QZ[lst-5][0])>R.power(QZ[lst-5][1])?0:1;if(qz[lst]===w)sfx('valid');learn()});
 /* ---------- خبر روی گوشی ---------- */
 const canPush='PushManager'in window&&'Notification'in window&&'serviceWorker'in navigator, pushed=()=>canPush&&!!ACC.u&&LS.get('ramji-push')===ACC.u.id&&Notification.permission==='granted';
@@ -1206,7 +1211,7 @@ function befriend(){
   const f=u.friends.some(x=>x.id===s.uid), o=u.out.includes(s.uid); addB.disabled=f||o; addB.textContent=t(f?'aIs':o?'aSent':u.reqs.some(x=>x.id===s.uid)?'aAcc':'aAdd',NAMES[to]);
 }
 addB.addEventListener('click',async()=>{const i=srv(to);addB.disabled=true;asked(await acc('seat',{c:src.id,i}));befriend()});
-const signIn=p=>{if(navigator.onLine===false)return note(t('netE'));if(inv)LS.set('ramji-inv',inv);if(fl)LS.set('ramji-fl',fl);location.href='/g/auth/'+p};
+const signIn=p=>{if(APP)return toApp(p==='drive'?'drive':'signin');if(navigator.onLine===false)return note(t('netE'));if(inv)LS.set('ramji-inv',inv);if(fl)LS.set('ramji-fl',fl);location.href='/g/auth/'+p};
 document.addEventListener('click',async e=>{
   const b=e.target.closest&&e.target.closest('#home button'); if(!b)return; const d=b.dataset;
   if(d.in)return signIn(d.in);
@@ -1565,18 +1570,25 @@ setInterval(async()=>{
 let tried=0; addEventListener('online',()=>{tried=0;flush();pcSend()}); if(navigator.onLine!==false)flush(); setTimeout(pcSend,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(lostAt)lostAt=Date.now();if(AC)wake()}});
 const mineT=me&&saved&&saved.c&&saved.t&&(!inv||inv===saved.c);
-if(me&&(alone||mineT&&navigator.onLine===false)){inv='';going=true;if(!alone)toast(t('offMode'));sit(solo())}
+/* دکمه بازگشت گوشی را اپ می‌فرستد: true یعنی همین‌جا یک صفحه عقب رفت، false یعنی اپ این صفحه را ببندد */
+if(APP){
+  document.body.classList.add('inapp','wait'); LS.set('ramji-lang',lang); window.ramjiBack=()=>{if(page==='acct'||!APPPAGES.includes(page))return false;go(UP[page]||'acct');return true};
+  screen('acct');
+  const boot=async()=>{const e=await look(), u=ACC.u; if(u){appReady=true;me={name:u.name,look:u.look};document.body.classList.remove('wait');screen('acct');paint()}else if(!e)toApp('signout');else{note(t('netE'));setTimeout(boot,4000)}};
+  boot();
+}
+else if(me&&(alone||mineT&&navigator.onLine===false)){inv='';going=true;if(!alone)toast(t('offMode'));sit(solo())}
 else if(mineT){inv='';lostAt=Date.now()-3500;resume();setTimeout(()=>{if(!S&&!going&&src)menu()},1500)}
 else if(!me)screen('login');
 else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEAR.home()}if(inv){const c=inv;inv='';enter('/g/join',{c})}}
 {const x=LS.get('ramji-ar'),y=LS.get('ramji-to');LS.del('ramji-ar');LS.del('ramji-to');if(!src&&me){if(x&&ACC.u)enter('/g/arena',x);else if(y==='arena')go('arena')}}
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
-if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
+if(APP){}else if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.9.4', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.9.6', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
-if('serviceWorker'in navigator){
+if('serviceWorker'in navigator&&!APP){
   const sw=navigator.serviceWorker, had=!!sw.controller, born=performance.now(); let reg=null, asked=0, newer=false, gone=false;
   const swap=()=>{if(!newer||gone||going&&!(src&&src.solo)||mic||document.activeElement.tagName==='INPUT')return;gone=true;if(src&&src.solo)LS.set('ramji-alone',1);location.reload()};
   const look4=()=>{if(reg&&navigator.onLine!==false&&Date.now()-asked>60000){asked=Date.now();reg.update().catch(()=>{})}};

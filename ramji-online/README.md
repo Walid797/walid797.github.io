@@ -144,3 +144,10 @@ All recordings are CC0 (public domain), from freesound.org through the FSD50K co
 ## 2.9.5: the Android beta on the site
 
 The native app (`ramji-android/`) is offered as `/beta/<name>.apk`. The file is put in `public/beta/` before a deploy and is not committed. The service worker leaves `/beta/` to the server.
+
+## Native app: account pages and sign-in
+
+- `/?app=me&lang=fa|en` shows only the account pages (level, coins, missions, face, shop, history, tutorial, blocked, and for the owner the panel, reports and Drive backup) inside the Android and iPhone apps. A change here appears in the apps without an app update. The page talks to the app with `ramji-app://signin|signout|play|drive`; the app calls `window.ramjiBack()` for the phone's back button.
+- `POST /g/app/google` `{}` gives the web client id and a one-time nonce; with `{idToken}` it checks the Google signature, audience, issuer, time and nonce, and answers with a session `{t}`.
+- Fallback through the phone browser: `/g/auth/google?app=<PKCE challenge>` returns a one-time code to `net.hoshmand.ramji://auth`, and `POST /g/app/token` `{code, verifier}` changes it to a session.
+- Keep these routes backward compatible: installed apps depend on them.

@@ -146,6 +146,8 @@ async function post(rq,s,p){
   if(p==='/g/auth/facebook/delete')return A.fbDelete(rq,s,await text(rq,8000));
   if(!/^application\/json/.test(rq.headers['content-type']||''))return json(rq,s,415,{e:'type'});
   const ip=ipOf(rq), d=await body(rq,p==='/g/acc'?60000:12000); if(p==='/g/acc')return A.act(rq,s,d);
+  if(p==='/g/app/token'){if(over('t'+ip,60))return json(rq,s,429,{e:'slow'});return A.appToken(rq,s,d)}
+  if(p==='/g/app/google'){if(over('t'+ip,60))return json(rq,s,429,{e:'slow'});return d.idToken?await A.appId(rq,s,d):A.appGoogle(rq,s)}
   if(p==='/g/pc'){if(over('pc'+ip,200))return json(rq,s,429,{e:'slow'});return json(rq,s,200,A.pcSave(rq,d))}
   if(p==='/g/create'||p==='/g/join'||p==='/g/watch'||p==='/g/arena'){
     if(over('n'+ip,200))return json(rq,s,429,{e:'slow'});
@@ -216,7 +218,7 @@ const server=http.createServer(async(rq,s)=>{rq.out=s;
     if(p==='/g/s')return await poll(rq,s,u.searchParams);
     if(p==='/g/me'){if(over('i'+ipOf(rq),3000))return json(rq,s,429,{e:'slow'});return json(rq,s,200,A.info(rq))}
     if(p.startsWith('/g/p/'))return A.pic(rq,s,p.slice(5));
-    const au=/^\/g\/auth\/(google|facebook|drive)(\/cb)?$/.exec(p); if(au){if(over('l'+ipOf(rq),200))return json(rq,s,429,{e:'slow'});return au[2]&&au[1]!=='drive'?await A.back(rq,s,au[1],u.searchParams):A.start(rq,s,au[1])}
+    const au=/^\/g\/auth\/(google|facebook|drive)(\/cb)?$/.exec(p); if(au){if(over('l'+ipOf(rq),200))return json(rq,s,429,{e:'slow'});return au[2]&&au[1]!=='drive'?await A.back(rq,s,au[1],u.searchParams):A.start(rq,s,au[1],u.searchParams)}
     if(p==='/g/ok'){s.writeHead(302,{...HEAD,Location:'/','Cache-Control':'no-store'});return s.end()}
     if(p==='/g/health')return json(rq,s,200,{ok:1,pid:process.pid,up:Math.round(process.uptime()),mb:Math.round(process.memoryUsage().rss/1048576),node:process.version,v:PK,bk:K.last()?Math.round((Date.now()-K.last())/36e5):-1});
     file(rq,s,p);

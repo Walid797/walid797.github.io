@@ -9,4 +9,6 @@
 3. در Build Settings: ‏`FRAMEWORK_SEARCH_PATHS = $(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)`
    و `OTHER_LDFLAGS = -framework RamjiShared`.
 
+4. در Info ← URL Types یک نشانی با URL Scheme برابر `net.hoshmand.ramji` بسازید (برگشت از ورود گوگل).
+
 پیش از نشر در App Store: ورود با Apple در کنار ورود با Google، و حذف حساب از داخل برنامه.

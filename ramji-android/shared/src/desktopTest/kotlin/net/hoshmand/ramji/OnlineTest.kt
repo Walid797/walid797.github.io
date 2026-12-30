@@ -37,7 +37,7 @@ import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 
 /** سرور محلی بازی؛ با RAMJI_SERVER (مثلاً http://localhost:3100) روشن می‌شود. */
-private class LocalHttp(private val base: String) : Http {
+internal class LocalHttp(private val base: String) : Http {
     override suspend fun send(method: String, path: String, headers: Map<String, String>, body: String?): Reply =
         withContext(Dispatchers.IO) {
             val c = URI(base + path).toURL().openConnection() as HttpURLConnection

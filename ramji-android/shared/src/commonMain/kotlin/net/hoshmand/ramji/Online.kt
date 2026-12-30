@@ -191,7 +191,10 @@ class Online(
         fun time(e: JsonElement?) = e.long()?.takeIf { it > 0 }?.let { it - offset } ?: 0L
         val seats = v["seats"].arr().map { e ->
             e.obj()?.let {
-                Person(it["name"].text().orEmpty(), it["bot"].int() ?: 0, it["look"].int() ?: 0, it["on"].flag())
+                Person(
+                    it["name"].text().orEmpty(), it["bot"].int() ?: 0, it["look"].int() ?: 0, it["on"].flag(),
+                    pic = it["pic"].text().orEmpty(), chair = it["ch"].int() ?: 0, frame = it["fr"].int() ?: 0,
+                )
             }
         }
         val r = v["r"].obj()
@@ -233,6 +236,10 @@ class Online(
             showAt = time(v["showAt"]),
             startAt = time(v["startAt"]),
             result = result,
+            table = v["tb"].int() ?: 1,
+            back = v["bk"].int() ?: 1,
+            bet = v["bet"].int() ?: 0,
+            paid = v["seats"].arr().getOrNull(me).obj()?.get("pd").flag(),
             watching = v["me"].int() != null,
             waitingNext = stage == Stage.REST && v["next"].arr().getOrNull(me).flag(),
         )
@@ -353,6 +360,8 @@ class Online(
         act(kind, data) { sending = false }
     }
 
+    /** میز سکه‌دار: شرط را می‌پذیرم. */
+    fun acceptBet() = act("bet", buildJsonObject {})
     fun addComputer(shown: Int) = act("bot", buildJsonObject { put("i", server(shown)) })
     fun removeSeat(shown: Int) = act("unbot", buildJsonObject { put("i", server(shown)) })
     /** کسی که قطع شده: کامپیوتر به جایش بازی می‌کند تا برگردد. */

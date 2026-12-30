@@ -10,7 +10,16 @@ import net.hoshmand.ramji.engine.SoloTable.Kind
 enum class Stage { LOBBY, BUILD, REST }
 
 /** یک نفر سر میز. [bot] شماره کامپیوتر است (۰ یعنی آدم). */
-data class Person(val name: String = "", val bot: Int = 0, val look: Int = 0, val present: Boolean = true)
+data class Person(
+    val name: String = "",
+    val bot: Int = 0,
+    val look: Int = 0,
+    val present: Boolean = true,
+    /** عکس حساب، و چوکی و قالب برگزیده‌اش (۰ یعنی ساده). */
+    val pic: String = "",
+    val chair: Int = 0,
+    val frame: Int = 0,
+)
 
 data class Outcome(
     val kind: Kind,
@@ -49,6 +58,12 @@ data class TableView(
     val result: Outcome? = null,
     /** «دور بعد» را زده‌اید و منتظر دیگرانید. */
     val waitingNext: Boolean = false,
+    /** میز و پشت کارت لیدر. */
+    val table: Int = 1,
+    val back: Int = 1,
+    /** میز سکه‌دار: شرط هر نفر، و اینکه سهم من داده شده. */
+    val bet: Int = 0,
+    val paid: Boolean = false,
     /** برگشته‌اید و از دور بعد سر جای خود می‌نشینید. */
     val watching: Boolean = false,
 )

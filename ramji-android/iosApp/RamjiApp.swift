@@ -5,7 +5,9 @@ import RamjiShared
 struct RamjiApp: App {
     var body: some Scene {
         WindowGroup {
-            ComposeScreen().ignoresSafeArea()
+            ComposeScreen()
+                .ignoresSafeArea()
+                .onOpenURL { url in MainViewControllerKt.openLink(link: url.absoluteString) }
         }
     }
 }

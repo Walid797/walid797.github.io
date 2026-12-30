@@ -18,8 +18,8 @@ android {
         applicationId = "net.hoshmand.ramji"
         minSdk = 24
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.0.0-beta2"
+        versionCode = 12
+        versionName = "1.0.0-beta3"
     }
     signingConfigs {
         if (keyFile != null) create("upload") {
@@ -44,6 +44,10 @@ android {
 }
 
 dependencies {
+    // ورود داخلی با گوگل
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
     implementation(project(":shared"))
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("org.jetbrains.compose.foundation:foundation:1.13.0")

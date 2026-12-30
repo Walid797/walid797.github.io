@@ -29,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -123,9 +124,14 @@ fun TableScreen(state: AppState, game: Play, s: Strings) {
     val step = if (!rest) -1 else if (skipped == view.round) 5 else revealed
     val building = view.stage == Stage.BUILD && view.mine == null && view.cards.isNotEmpty()
 
+    val backNumber = if (game is Online) view.back else state.profile?.back ?: 1
+    CompositionLocalProvider(LocalCardBack provides remoteArt(if (backNumber > 1) "/i/back$backNumber.webp" else null)) {
     Box(Modifier.fillMaxSize()) {
-        Image(painterResource(Res.drawable.tall1), null, Modifier.offset(3.dp, 114.dp).size(406.dp, 583.dp), contentScale = ContentScale.FillBounds)
-        for (seat in 0..2) if (view.seats[seat] != null) Seat(seat, game, s, names[seat])
+        // در بازی آنلاین میز و پشت کارت لیدر، و با کامپیوتر طرح خودتان
+        val felt = if (game is Online) view.table else state.profile?.table ?: 1
+        val tall = remoteArt(if (felt > 1) "/i/tall$felt.webp" else null) ?: painterResource(Res.drawable.tall1)
+        Image(tall, null, Modifier.offset(3.dp, 114.dp).size(406.dp, 583.dp), contentScale = ContentScale.FillBounds)
+        for (seat in 0..2) if (view.seats[seat] != null) Seat(seat, game, s, names[seat], if (seat == 0 && game !is Online) state.profile else null)
 
         if (view.stage != Stage.LOBBY) {
             for (seat in 1..2) Opponent(seat, game)
@@ -152,6 +158,7 @@ fun TableScreen(state: AppState, game: Play, s: Strings) {
             if (talking) Talk(online, s) { talking = false }
             if (leaving) Ask(s.leaveTitle, s.leaveText, s.leave, s.stay, { leaving = false; online.leave() }) { leaving = false }
         }
+    }
     }
 }
 
@@ -194,13 +201,22 @@ private fun Clock(game: Play, s: Strings) {
 }
 
 @Composable
-private fun Seat(seat: Int, game: Play, s: Strings, name: String) {
+private fun Seat(seat: Int, game: Play, s: Strings, name: String, own: Profile?) {
     val view = game.view
     val person = view.seats[seat] ?: return
     val (x, y) = CHAIR[seat]
     val chair = listOf(Res.drawable.chair3, Res.drawable.chair1, Res.drawable.chair2)[seat]
-    Image(painterResource(chair), null, Modifier.offset(x.dp, y.dp).size(172.dp))
-    Image(painterResource(avatarOf(person, seat, game is Online)), null, Modifier.offset((x + 60).dp, (y + 44).dp).size(52.dp).clip(RoundedCornerShape(12.dp)))
+    // طرح‌های کسی که حساب دارد از سرور؛ با کامپیوتر، طرح خودتان
+    val seatChair = own?.chair ?: person.chair
+    val frame = own?.frame ?: person.frame
+    val pic = own?.pic ?: person.pic
+    Image(remoteArt(if (seatChair > 0) "/i/chair$seatChair.webp" else null) ?: painterResource(chair), null, Modifier.offset(x.dp, y.dp).size(172.dp))
+    val face = if (own != null) AVATARS[own.look.coerceIn(0, AVATARS.lastIndex)] else avatarOf(person, seat, game is Online)
+    val spot = Modifier.offset((x + 60).dp, (y + 44).dp).size(52.dp)
+    Image(painterResource(face), null, spot.clip(RoundedCornerShape(12.dp)))
+    remoteArt(if (pic.isNotEmpty()) "/g/p/$pic" else null)?.let { Image(it, null, spot.clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop) }
+    // قالب دور عکس، به همان اندازه سایت (۱۸۵٪ عکس)
+    remoteArt(if (frame > 0) "/i/frame$frame.webp" else null)?.let { Image(it, null, Modifier.offset((x + 38).dp, (y + 22).dp).size(96.dp)) }
     val arranging = view.stage == Stage.BUILD
     val status = when {
         !person.present -> "…"
