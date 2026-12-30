@@ -1,11 +1,14 @@
 package net.hoshmand.ramji
 
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.platform.LocalDensity
@@ -29,8 +32,38 @@ private val quiet = object : Http {
     override suspend fun send(method: String, path: String, headers: Map<String, String>, body: String?): Reply = error("no network")
 }
 
+/** عرض گوشی در آزمایش‌ها. هر کلاس فرایند خودش را دارد. */
+internal var screenWidth by androidx.compose.runtime.mutableStateOf(412)
+
+/** نوشته‌های خراب صفحه: کلمه‌ای که از میان شکسته، نوشته‌ای که بریده شده یا از کنار صفحه بیرون زده. */
 @OptIn(ExperimentalTestApi::class)
-internal fun show(fa: Boolean, name: String, w: Int = 412, h: Int = 800, store: MemoryStore.() -> Unit = {}, platform: (MemoryStore) -> Platform = { Platform(it, { 5_000L }, quiet) }, steps: androidx.compose.ui.test.ComposeUiTest.(AppState) -> Unit = {}) = runDesktopComposeUiTest(w, h) {
+internal fun androidx.compose.ui.test.ComposeUiTest.badTexts(w: Int): List<String> =
+    onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { node ->
+        val found = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+        node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action?.invoke(found)
+        val r = found.firstOrNull() ?: return@mapNotNull null
+        // نوشته بزرگ چکش از بیرون صفحه می‌آید؛ حرکت است نه خرابی
+        if (generateSequence(node) { it.parent }.any { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "slam" }) return@mapNotNull null
+        val text = r.layoutInput.text.text
+        val split = (0 until r.lineCount - 1).any { val e = r.getLineEnd(it); e in 1 until text.length && text[e - 1].isLetterOrDigit() && text[e].isLetterOrDigit() }
+        // پهنای خود نوشته؛ جای آن در کادر پهن‌تر، میانه گرفته می‌شود
+        val ink = (0 until r.lineCount).maxOf { r.getLineRight(it) - r.getLineLeft(it) }
+        val wide = node.size.width.toFloat()
+        val x = node.positionInRoot.x + if (wide > w) (wide - ink) / 2 else 0f
+        val end = x + if (wide > w) ink else wide
+        // ردیفی که با انگشت به پهلو می‌رود، بیرون صفحه هم ادامه دارد
+        val rolls = generateSequence(node.parent) { it.parent }.any { androidx.compose.ui.semantics.SemanticsProperties.HorizontalScrollAxisRange in it.config }
+        val out = !rolls && (x < -1 || end > w + 1)
+        // بلندی واقعی متن از جایش بیشتر است: نوشته روی همسایه می‌رود یا بریده می‌شود
+        val tall = r.lineCount * with(r.layoutInput.density) { r.layoutInput.style.lineHeight.let { if (it.isSp) it.toPx() else 0f } } > node.size.height + 2
+        listOfNotNull("broken word".takeIf { split }, "outside the screen ($x..$end)".takeIf { out }, "cut".takeIf { !rolls && (tall || ink > wide + 2) }).ifEmpty { null }?.let { "'$text': $it" }
+    }
+
+/** اندازه‌های باریک؛ کنار هر صفحه نام آن می‌آید تا یک بار همه خرابی‌ها دیده شود. */
+internal val broken = mutableListOf<String>()
+
+@OptIn(ExperimentalTestApi::class)
+internal fun show(fa: Boolean, name: String, w: Int = screenWidth, h: Int = 800, store: MemoryStore.() -> Unit = {}, platform: (MemoryStore) -> Platform = { Platform(it, { 5_000L }, quiet) }, steps: androidx.compose.ui.test.ComposeUiTest.(AppState) -> Unit = {}) = runDesktopComposeUiTest(w, h) {
     val state = AppState(platform(MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("look", "9"); store() }))
     mainClock.autoAdvance = false
     setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.size(w.dp, h.dp)) { App(state) } } }
@@ -39,7 +72,8 @@ internal fun show(fa: Boolean, name: String, w: Int = 412, h: Int = 800, store: 
     steps(state)
     pass()
     File("build/shots").mkdirs()
-    File("build/shots/menu-$name.png").writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+    broken += badTexts(w).map { "$name at $w: $it" }
+    File("build/shots/menu-$name${if (w == 412 || h != 800) "" else "-$w"}.png").writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes)
 }
 
 /** ورود و منو در اندازه‌های گوناگون گوشی؛ عکس‌ها کنار عکس سایت گذاشته می‌شود. */
@@ -49,7 +83,9 @@ class MenuTest {
         "friends":[{"id":"a","name":"Sara","look":3,"on":1,"lv":3},{"id":"b","name":"Omid","look":6,"on":0,"lv":2}],"inv":[]}"""
 
     @Test
-    fun `the pages of the website menu`() {
+    fun `the pages of the website menu`() = pages()
+
+    internal fun pages() {
         for (fa in listOf(true, false)) {
             val l = if (fa) "fa" else "en"
             show(fa, "$l-login")
@@ -75,3 +111,21 @@ class MenuTest {
         show(true, "fa-small", 360, 640, store = { put("guest", "1"); put("name", "علی") })
     }
 }
+
+/** همه صفحه‌ها در گوشی‌های باریک: هیچ کلمه‌ای نشکند و هیچ نوشته‌ای بریده نشود. */
+abstract class Narrow(private val w: Int, private val fa: Boolean) {
+    @Test
+    fun `no broken text on a narrow phone`() {
+        screenWidth = w
+        broken.clear()
+        if (fa) MenuTest().pages()
+        object : Pages() { fun go() = check(fa) }.go()
+        object : Me() { fun go() = pictures(fa) }.go()
+        assertTrue(broken.isEmpty(), "\n" + broken.distinct().joinToString("\n"))
+    }
+}
+
+class Narrow360FaTest : Narrow(360, true)
+class Narrow360EnTest : Narrow(360, false)
+class Narrow320FaTest : Narrow(320, true)
+class Narrow320EnTest : Narrow(320, false)

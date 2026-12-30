@@ -240,7 +240,7 @@ private fun ColumnScope.Account(state: AppState, user: Live, s: Strings) {
             }
         }
     }
-    Row(Modifier.fillMaxWidth().background(Ink.deep, Round)) {
+    Flex(Modifier.fillMaxWidth().background(Ink.deep, Round)) {
         Half("coins", go = { state.openMe("gifts") }) {
             Box(Modifier.size(30.dp, 34.dp), contentAlignment = Alignment.Center) { Image(painterResource(Res.drawable.coin), null, Modifier.requiredSize(34.dp)) }
             Txt(s.coins(user.coins), Modifier.weight(1f), weight = W700)
@@ -254,10 +254,10 @@ private fun ColumnScope.Account(state: AppState, user: Live, s: Strings) {
 
 /** نیمی از کادر دوتایی (.duo). */
 @Composable
-private fun RowScope.Half(tag: String, second: Boolean = false, go: () -> Unit, content: @Composable RowScope.() -> Unit) {
+private fun Half(tag: String, second: Boolean = false, go: () -> Unit, content: @Composable RowScope.() -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Row(
-        Modifier.weight(1f).heightIn(min = 56.dp).tap(onClick = go).then(
+        Modifier.heightIn(min = 56.dp).tap(onClick = go).then(
             if (second) Modifier.drawBehind { val x = if (rtl) size.width - .5.dp.toPx() else .5.dp.toPx(); drawLine(Hairline, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx()) } else Modifier,
         ).padding(horizontal = 18.dp).testTag(tag),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = content,
@@ -271,7 +271,7 @@ private fun Pictures(state: AppState, user: Live?, s: Strings) {
     val turn by animateFloatAsState(if (open) 180f else 0f)
     val pic = state.profile?.takeIf { state.token != null }?.pic.orEmpty()
     Column(Modifier.fillMaxWidth().background(Ink.deep, Round)) {
-        Row(Modifier.fillMaxWidth()) {
+        Flex(Modifier.fillMaxWidth()) {
             Half("faces", go = { open = !open }) {
                 Face(34f, state.face, pic = pic, radius = 9f, ring = false)
                 Txt(s.changeFace, Modifier.weight(1f), weight = W700)

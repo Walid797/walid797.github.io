@@ -5,7 +5,7 @@ const N='ramji-near-1',A='ramji-art-1',G='ramji-pic-1',P=[...Array.from({length:
 /* بی‌انترنت: طرح ویژه دوست از گوشی خودش آمده (N)؛ اگر نیامده باشد، طرح ساده به جایش */
 const art=q=>caches.open(A).then(c=>c.match(q).then(r=>r||caches.open(N).then(n=>n.match(q))).then(r=>r||fetch(q).then(n=>{if(n.ok)c.put(q,n.clone());return n}).catch(e=>c.match(new URL(q.url).pathname.replace(/\d+(?=\.webp$)/,'1')).then(r=>r||Promise.reject(e)))));
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))).then(()=>caches.open(A)).then(c=>Promise.all(P.map(u=>c.match(u).then(r=>r||c.add(u))))).then(()=>skipWaiting())));
-addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k!==V&&k!==A&&k!==N&&k!==G).map(k=>caches.delete(k)))).then(()=>caches.open(A)).then(c=>Promise.all(['/i/snd-a1.flac','/i/snd-b1.mp3'].map(u=>c.delete(u)))).then(()=>clients.claim())));
+addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k!==V&&k!==A&&k!==N&&k!==G).map(k=>caches.delete(k)))).then(()=>caches.open(A)).then(c=>Promise.all(['/i/snd-a1.flac','/i/snd-b1.mp3','/i/snd-a2.flac','/i/snd-b2.mp3'].map(u=>c.delete(u)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
   /* عکس کسان: تازه‌اش از سرور، و بی‌انترنت همان که پیشتر آمده */
   if(u.pathname.startsWith('/g/p/'))return e.respondWith(caches.open(G).then(c=>fetch(e.request).then(n=>{if(n.ok)c.put(e.request,n.clone());return n}).catch(x=>c.match(e.request).then(r=>r||Promise.reject(x)))));

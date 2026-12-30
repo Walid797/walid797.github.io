@@ -12,7 +12,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -24,7 +27,7 @@ object Zoom { var now by mutableFloatStateOf(SMALL); const val SMALL = .125f }
 
 @Composable
 fun Small(content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalDensity provides Density(Zoom.now)) { Box(Modifier.size(412.dp, 800.dp)) { content() } }
+    CompositionLocalProvider(LocalDensity provides Density(Zoom.now)) { Box(Modifier.size(screenWidth.dp, 800.dp)) { content() } }
 
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.touchCard(board: Board, card: Int, density: Float = Zoom.now) {
@@ -40,4 +43,16 @@ fun ComposeUiTest.dragCard(board: Board, card: Int, x: Float, y: Float, density:
         for (i in 1..5) moveTo(Offset((p.x + (x - p.x) * i / 5) * density, (p.y + (y - p.y) * i / 5 - 260) * density))
         up()
     }
+}
+
+/** همان صفحه در گوشی ۳۶۰ هم عکس گرفته و نوشته‌هایش دیده می‌شود. پس از عکس ۴۱۲ و پیش از کوچک شدن صدا زده شود. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.narrowLook(file: String) {
+    screenWidth = 360
+    repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
+    val bad = badTexts(360)
+    java.io.File("build/shots/$file-360.png").writeBytes(org.jetbrains.skia.Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)!!.bytes)
+    screenWidth = 412
+    repeat(2) { mainClock.advanceTimeByFrame(); waitForIdle() }
+    kotlin.test.assertTrue(bad.isEmpty(), "$file at 360:\n" + bad.joinToString("\n"))
 }

@@ -82,6 +82,7 @@ abstract class Room {
                     repeat(quiet) { pass(150) }
                     File("build/shots").mkdirs()
                     File("build/shots/room-$l-$name.png").writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                    narrowLook("room-$l-$name")
                     Zoom.now = Zoom.SMALL
                     repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
                 }

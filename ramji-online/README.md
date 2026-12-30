@@ -160,3 +160,11 @@ The native app (`ramji-android/`) is offered as `/beta/<name>.apk`. The file is 
 - `/?app=full&n=<account id>`: the app draws Me itself and opens the other pages from here with `ramjiOpen`. Only in this mode the service worker also runs inside the app, and the last answers of `hist`, `reps` and `panel` are kept on the phone for that account. Without `n` everything is as before for the installed betas.
 - `me.json` is the list on the native Me page.
 - Test: `node test/app-pages.js fa|en`.
+
+## 2.9.11: live table sounds, player card without boxes
+
+- All 77 sounds are recordings of people doing the thing itself: a deck shuffled and dealt by hand, cards slapped on a wooden table, knuckles on the table for "ready", chips and coins, a small group that is surprised, disappointed or claps. They replace the packs a2/b2 (the supplied sounds and the mixed shuffle).
+- Files: `i/snd-a3.flac`, `i/snd-b3.mp3`, positions in `IX`. Several takes for each card action, chosen at random; `riffle` is no longer fixed to the pass, and `win` is not pitched any more.
+- Close recordings get a small room so that they sound like the same table.
+- Sources, all CC0 (checked on each freesound.org page), author and number: noah0189 (264499), deleted_user_2104797 (325254), kyles (454222), IENBA (488472), HoseNoseSounds (510735), paulmerlo (539274), moogleoftheages (561359), prueslove (586974), dannydandanshababaloo (593180), Dentrabert (673315), JesterWhoo (706982), Za-Games (540369), AnikadeBeer_231312 (707910), Cultureshock007 (719539), Vrymaa (734631), qubodup (743671), Magnesus (749323), Nox_Sound (790019), hz37 (792298), Leonardmedia.nl (808200), bangcorrupt (832998), AardsReal (842173), Robo9418 (863035).
+- The player card shows table and chairs without the dark boxes; on narrow phones its header leaves more room for the name.

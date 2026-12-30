@@ -48,6 +48,7 @@ abstract class OneRound {
             repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
             File("build/shots").mkdirs()
             File("build/shots/table-$l-$name.png").writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+            narrowLook("table-$l-$name")
             Zoom.now = Zoom.SMALL
             repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
         }

@@ -61,6 +61,7 @@ abstract class WholeGame {
         val bytes = Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes
         File("build/shots").mkdirs()
         File("build/shots/$name.png").writeBytes(bytes)
+        narrowLook("$name")
         Zoom.now = Zoom.SMALL
         repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
     }

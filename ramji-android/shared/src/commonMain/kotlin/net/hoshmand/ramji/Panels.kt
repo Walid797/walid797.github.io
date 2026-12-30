@@ -268,9 +268,11 @@ private fun BoxScope.CardPanel(state: AppState, game: Play, s: Strings) {
     val others = seat != 0 && !view.watching
     val level = (facts?.level ?: person.level).coerceAtMost(6)
     Pan("card") {
-        Box {
+        BoxWithConstraints {
+            // در گوشی باریک جای نام بیشتر می‌شود تا نام از میان نشکند
+            val thin = maxWidth < 350.dp
             Column {
-                Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(if (thin) 16.dp else 22.dp), verticalAlignment = Alignment.CenterVertically) {
                     Face(70f, person.look, pic = if (person.bot > 0) "" else person.pic, frame = if (person.bot > 0) 0 else person.frame, radius = 16f, bot = person.bot)
                     Column(Modifier.weight(1f)) {
                         Txt(name, Modifier.testTag("cardName"), size = 22f, weight = W900, line = 1.35f, color = Ink.night)
@@ -279,7 +281,7 @@ private fun BoxScope.CardPanel(state: AppState, game: Play, s: Strings) {
                             Txt(s.levelNo(level) + (if (s.fa) "، " else ", ") + s.levelName(level), size = 14f, line = 1.6f, color = Dimmed)
                         } else Txt(if (person.bot > 0) s.computerCard else s.guestCard, size = 14f, line = 1.6f, color = Dimmed)
                     }
-                    if (level > 0) Box(Modifier.padding(end = 44.dp).size(84.dp, 62.dp)) { remoteArt("/i/hand$level.webp")?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) } }
+                    if (level > 0) Box(Modifier.padding(end = 44.dp).size(if (thin) 65.dp else 84.dp, if (thin) 48.dp else 62.dp)) { remoteArt("/i/hand$level.webp")?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds) } }
                 }
                 when (got) {
                     Got.Waiting -> Txt(s.loading, Modifier.padding(top = 8.dp, bottom = if (others) 0.dp else 8.dp), size = 14f, color = Dimmed)
@@ -317,9 +319,9 @@ private fun Numbers(f: Facts, s: Strings) {
     Txt(s.points(f.points), Modifier.padding(top = 8.dp, bottom = 10.dp), size = 14f, weight = W800, color = Ink.night)
     @Composable
     fun Shown(path: String, spare: androidx.compose.ui.graphics.painter.Painter?, text: String, modifier: Modifier) =
-        Column(modifier.background(Ink.night, RoundedCornerShape(22.dp)).padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.fillMaxWidth().height(118.dp)) { (remoteArt(path) ?: spare)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) } }
-            Txt(text, Modifier.padding(top = 6.dp), size = 14f, weight = W700, align = TextAlign.Center)
+            Txt(text, Modifier.padding(top = 6.dp), size = 14f, weight = W700, color = Ink.night, align = TextAlign.Center)
         }
     Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Shown("/i/table${f.table}.webp", if (f.table == 1) painterResource(Res.drawable.table1) else null, s.activeTable, Modifier.weight(1f))
@@ -328,7 +330,7 @@ private fun Numbers(f: Facts, s: Strings) {
     if (f.chairs.isNotEmpty()) {
         Txt(s.openChairs, Modifier.padding(bottom = 4.dp), size = 14f, weight = W700, color = Ink.night)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (n in f.chairs) Box(Modifier.size(66.dp).background(Ink.night, RoundedCornerShape(14.dp)).padding(3.dp)) { remoteArt("/i/chair$n.webp")?.let { Image(it, null, Modifier.fillMaxSize()) } }
+            for (n in f.chairs) Box(Modifier.size(66.dp)) { remoteArt("/i/chair$n.webp")?.let { Image(it, null, Modifier.fillMaxSize()) } }
         }
     }
 }

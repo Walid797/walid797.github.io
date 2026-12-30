@@ -63,11 +63,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -90,6 +92,39 @@ val OnTable = Shadow(Color(0xCC000000), Offset(0f, 2f), 8f)
 
 /** جهت خواندن زبان برنامه (dir صفحه در سایت)؛ نام لاتین میان فارسی جمله را وارونه نمی‌کند. */
 val LocalReading = staticCompositionLocalOf { TextDirection.Content }
+
+/**
+ * display:flex با flex:1 برای هر فرزند، درست مثل مرورگر: جای برابر، ولی هیچ فرزندی از درازترین کلمه‌اش باریک‌تر نمی‌شود
+ * و بقیه جا میان دیگران تقسیم می‌شود. Row با weight این را ندارد و در گوشی باریک کلمه را از میان می‌شکند.
+ */
+@Composable
+fun Flex(modifier: Modifier = Modifier, gap: Dp = 0.dp, content: @Composable () -> Unit) = Layout(content, modifier) { items, limits ->
+    val space = gap.roundToPx()
+    val total = limits.maxWidth - space * (items.size - 1).coerceAtLeast(0)
+    val widths = shares(items.map { it.minIntrinsicWidth(limits.maxHeight) }, total)
+    val height = items.indices.maxOfOrNull { items[it].minIntrinsicHeight(widths[it]) } ?: 0
+    val placed = items.mapIndexed { i, x -> x.measure(Constraints.fixed(widths[i], height.coerceIn(limits.minHeight, limits.maxHeight))) }
+    layout(limits.maxWidth, placed.maxOfOrNull { it.height } ?: 0) {
+        var x = 0
+        for (p in placed) { p.placeRelative(x, 0); x += p.width + space }
+    }
+}
+
+/** تقسیم پهنا میان فرزندان: برابر، مگر آنکه کمترین پهنای یکی بیشتر باشد. */
+internal fun shares(least: List<Int>, total: Int): List<Int> {
+    val out = arrayOfNulls<Int>(least.size)
+    while (true) {
+        val open = out.indices.filter { out[it] == null }
+        if (open.isEmpty()) break
+        val left = (total - out.sumOf { it ?: 0 }).coerceAtLeast(0)
+        val big = open.filter { least[it] > left / open.size }
+        // همه جا نمی‌شود: به اندازه کمترین‌ها کوچک می‌شوند تا هیچ‌کدام بیرون نزند
+        if (big.size == open.size) { val sum = open.sumOf { least[it] }.coerceAtLeast(1); for (i in open) out[i] = least[i] * left / sum; break }
+        if (big.isEmpty()) { open.forEachIndexed { n, i -> out[i] = left / open.size + if (n < left % open.size) 1 else 0 }; break }
+        for (i in big) out[i] = least[i]
+    }
+    return out.map { it!! }
+}
 
 /** نوشته با اندازه، ضخامت و بلندی سطر CSS. */
 @Composable

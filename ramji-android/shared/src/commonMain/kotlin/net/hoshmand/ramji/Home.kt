@@ -325,7 +325,7 @@ private fun MenuRest(state: AppState, s: Strings, tight: Boolean) {
             Box(row.heightIn(min = if (tight) 58.dp else 78.dp).tap(!state.busy) { state.openCreate() }.background(Ink.panel, RoundedCornerShape(30.dp)).testTag("friends"), contentAlignment = Alignment.CenterStart) {
                 TwoLines(if (state.picks.isEmpty()) s.friends else s.openInvite, if (tight) null else s.friendsWhy, Ink.pearl, Ink.pearl, Modifier.padding(horizontal = 22.dp))
             }
-            Row(row, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Flex(row, 10.dp) {
                 val solo = if (state.token == null) s.play else if (state.hasSaved) s.soloGo else s.soloShort
                 SmallCard(solo, Modifier.testTag(if (state.hasSaved) "resume" else "play"), {
                     Row {
@@ -351,8 +351,8 @@ private fun TwoLines(title: String, sub: String?, ink: Color, soft: Color, modif
 }
 
 @Composable
-private fun RowScope.SmallCard(text: String, modifier: Modifier, icon: @Composable () -> Unit, tuck: Int = 0, go: () -> Unit) = Row(
-    Modifier.weight(1f).heightIn(min = 66.dp).then(modifier).tap(onClick = go).background(Ink.panel, RoundedCornerShape(30.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+private fun SmallCard(text: String, modifier: Modifier, icon: @Composable () -> Unit, tuck: Int = 0, go: () -> Unit) = Row(
+    Modifier.heightIn(min = 66.dp).then(modifier).tap(onClick = go).background(Ink.panel, RoundedCornerShape(30.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
     horizontalArrangement = Arrangement.spacedBy((10 - tuck).dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
 ) {
     icon()

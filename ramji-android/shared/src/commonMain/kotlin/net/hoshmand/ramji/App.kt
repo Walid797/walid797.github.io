@@ -787,11 +787,13 @@ fun App(state: AppState) {
     val won = game?.board?.won == true
     val back = Brush.linearGradient(listOf(Color(0xFF0C3A47), Ink.night, Ink.night))
     // رنگ زمینه تا لبه‌ها می‌رود ولی صفحه بازی زیر نوار ساعت و دکمه‌های گوشی نمی‌رود
-    Box(Modifier.fillMaxSize().background(back).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(back).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))) {
         val page = state.me
+        // گوشی باریک‌تر از ۳۶۰: همه صفحه یک اندازه کوچک می‌شود تا هیچ نوشته‌ای نشکند
+        val narrow = (maxWidth / 360.dp).coerceAtMost(1f)
         // صفحه‌های سایت با اندازه واقعی گوشی چیده می‌شوند؛ تنها میز یک صفحه ثابت است که بزرگ و کوچک می‌شود
         CompositionLocalProvider(
-            LocalDensity provides Density(LocalDensity.current.density, 1f),
+            LocalDensity provides Density(LocalDensity.current.density * narrow, 1f),
             LocalLayoutDirection provides if (state.fa) LayoutDirection.Rtl else LayoutDirection.Ltr,
             LocalArt provides state.art,
             LocalReading provides if (state.fa) TextDirection.Rtl else TextDirection.Ltr,

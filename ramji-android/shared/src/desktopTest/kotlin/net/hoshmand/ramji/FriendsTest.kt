@@ -69,6 +69,7 @@ class FriendsTest {
                     repeat(5) { pass(200) }
                     File("build/shots").mkdirs()
                     File("build/shots/two-$name.png").writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+                    narrowLook("two-$name")
                     Zoom.now = Zoom.SMALL
                     repeat(3) { mainClock.advanceTimeByFrame(); waitForIdle() }
                 }

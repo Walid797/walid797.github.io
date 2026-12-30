@@ -7,6 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -226,10 +227,10 @@ fun ArenaPage(state: AppState, s: Strings) = Box(Modifier.fillMaxSize()) {
             for ((i, entry) in ARENAS.withIndex()) {
                 val poor = coins != null && entry > coins
                 Row(
-                    Modifier.fillMaxWidth().height(136.dp).tap(!state.busy) { state.enterArena(i + 1) }.clip(RoundedCornerShape(26.dp)).background(Box2)
+                    Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 136.dp).tap(!state.busy) { state.enterArena(i + 1) }.clip(RoundedCornerShape(26.dp)).background(Box2)
                         .then(if (poor) Modifier.border(1.dp, Color(0x26ECD8B4), RoundedCornerShape(26.dp)) else Modifier).testTag("arena${i + 1}"),
                 ) {
-                    Column(Modifier.weight(1f).fillMaxHeight().padding(start = 18.dp).alpha(if (poor) .72f else 1f), verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
+                    Column(Modifier.weight(1f).fillMaxHeight().padding(start = 18.dp, top = 12.dp, bottom = 12.dp).alpha(if (poor) .72f else 1f), verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
                         Txt(s.arenaName(i + 1), size = 21f, weight = W900, line = 1.35f)
                         Txt(s.arenaLook(i + 1), size = 13f, color = Dim)
                         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -240,8 +241,9 @@ fun ArenaPage(state: AppState, s: Strings) = Box(Modifier.fillMaxSize()) {
                         }
                     }
                     Box(Modifier.width(134.dp).fillMaxHeight().clipToBounds()) {
+                        // matchParentSize: بلندی کارت از نوشته است، نه از عکس
                         remoteArt("/i/tablea${i + 1}.webp")?.let {
-                            Image(it, null, Modifier.align(Alignment.CenterEnd).wrapContentSize(Alignment.CenterEnd, unbounded = true).offset(x = 122.dp).requiredSize(250.dp))
+                            Image(it, null, Modifier.matchParentSize().wrapContentSize(Alignment.CenterEnd, unbounded = true).offset(x = 122.dp).requiredSize(250.dp))
                         }
                     }
                 }

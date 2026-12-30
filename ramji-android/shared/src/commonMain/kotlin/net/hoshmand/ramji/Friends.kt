@@ -11,6 +11,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -341,7 +343,7 @@ private fun Tapped(content: @Composable BoxScope.() -> Unit) = Box { content(); 
 private fun Small(text: String) = Txt(text, size = 13f, color = Ink.soft)
 
 @Composable
-private fun Down() = Txt("↓", size = 24f, line = 1f, color = Ink.champ)
+private fun Down() = Txt("↓", Modifier.height(24.dp).wrapContentHeight(unbounded = true), size = 24f, line = 1f, color = Ink.champ)
 
 @Composable
 private fun RoundFace(look: Int, lit: Boolean = false) = Box(Modifier.size(44.dp).then(if (lit) Modifier.background(Ink.champ, CircleShape).padding(0.dp) else Modifier), contentAlignment = Alignment.Center) { Face(if (lit) 38f else 44f, look, radius = 22f, ring = false) }
@@ -430,7 +432,8 @@ private fun Marked(text: String) = BasicText(
     buildAnnotatedString {
         for ((i, part) in text.split("<b>", "</b>").withIndex()) if (i % 2 == 1) withStyle(SpanStyle(Ink.champ, fontWeight = W700)) { append(part) } else append(part)
     },
-    style = TextStyle(color = Ink.pearl, fontSize = 16.sp, lineHeight = 27.2.sp, fontFamily = vazir(), textDirection = LocalReading.current),
+    style = TextStyle(color = Ink.pearl, fontSize = 16.sp, lineHeight = 27.2.sp, fontFamily = vazir(), textDirection = LocalReading.current,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)),
 )
 
 /** چهار قدم دوست شدن، با تصویر (#fhelp). */

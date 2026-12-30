@@ -703,7 +703,7 @@ private fun Slammed(board: Board, b: Slam) {
         scaleX = k; scaleY = k; alpha = a
         clip = false
     }, contentAlignment = Alignment.Center) {
-        Txt(b.text, Modifier.wrapContentSize(unbounded = true), size = px, weight = W900, color = Ink.champ, maxLines = 1, shadow = Shadow(Color(0xBB000000), Offset(0f, 12 * density), 40 * density))
+        Txt(b.text, Modifier.wrapContentSize(unbounded = true).testTag("slam"), size = px, weight = W900, color = Ink.champ, maxLines = 1, shadow = Shadow(Color(0xBB000000), Offset(0f, 12 * density), 40 * density))
     }
 }
 
