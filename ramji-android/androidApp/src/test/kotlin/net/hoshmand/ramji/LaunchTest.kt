@@ -58,6 +58,8 @@ class LaunchTest {
         shot("android-table")
         app.activityRule.scenario.recreate()
         app.mainClock.advanceTimeBy(1_000)
-        assertTrue("home offers to continue", has("resume"))
+        app.onNodeWithTag("play").performClick()
+        app.mainClock.advanceTimeBy(500)
+        assertTrue("home asks: continue or new", has("resume") && has("newGame"))
     }
 }

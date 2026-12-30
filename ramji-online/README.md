@@ -7,6 +7,7 @@ Three-player Ramji at https://ramji.hoshmand.net: tables by link, computer playe
 - `public/app.js`, `app.css`, `index.html`: the phone app. `sw.js` keeps it on the phone for offline play.
 - Phones ask the server every 1 to 2 seconds. Do not hold requests open: shared hosting stalls with a handful of waiting connections.
 - A player is never sent another player's cards before all three are ready.
+- An unfinished game against the computer is kept; "Play the computer" asks: continue or new game. After 10 minutes away the site opens at the menu and an online seat is given up (a waiting table is kept).
 - Voice goes directly between phones (WebRTC); if a network blocks that, through the relay `/g/v`.
 
 Run: `node server.js` (port 3000, or `PORT`).

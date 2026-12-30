@@ -116,9 +116,23 @@ abstract class WholeGame {
             println("$l round $rounds: ${board.total} ${game.table.result?.kind} at ${System.currentTimeMillis() / 1000}")
             if (rounds == 1) {
                 tap("scores"); shot("$l-scores")
+                game.save()
+                val before = store.map.filterKeys { it.startsWith("solo.") }
+                val kept = game.table.total.toList()
                 tap("quit"); pass(500)
-                assertTrue(state.game == null && has("resume"), "the game can be continued")
-                tap("resume")
+                assertTrue(state.game == null && state.hasSaved, "the game can be continued")
+                tap("play"); assertTrue(state.game == null && has("choice"), "continue or new is asked"); shot("$l-choice")
+                tap("choiceBack"); assertTrue(!has("choice") && state.game == null, "back stays in the menu")
+                tap("play"); tap("resume")
+                assertTrue((state.game as Game).table.total.toList() == kept, "the same game")
+                // ۹ دقیقه بیرون: همان میز؛ ۱۰ دقیقه: مینو
+                fun away(ms: Long) { runOnIdle { state.hidden() }; time += ms; runOnIdle { state.shown() }; pass(200) }
+                away(540_000); assertTrue(state.game != null, "9 minutes: still at the table")
+                away(610_000); assertTrue(state.game == null && state.page == "menu", "10 minutes: menu")
+                tap("play"); tap("newGame")
+                assertTrue((state.game as Game).table.total.toList() == listOf(0, 0, 0), "a new game")
+                runOnIdle { state.leave(); store.map.putAll(before) }; pass(500)
+                tap("play"); tap("resume")
                 return@runComposeUiTest again(state, l, rounds)
             }
         }

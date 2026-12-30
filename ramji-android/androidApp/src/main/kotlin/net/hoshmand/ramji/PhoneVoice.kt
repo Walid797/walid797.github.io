@@ -24,6 +24,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.webrtc.DataChannel
@@ -71,13 +72,17 @@ class PhoneVoice(private val activity: ComponentActivity) : VoiceGear {
 
     @Volatile private var heard: ((ShortArray, Int) -> Unit)? = null
     @Volatile private var lost: (() -> Unit)? = null
+    /** دکمه روشن است: کتابخانه میکروفون را باز کند. */
+    @Volatile private var wanted = false
 
     private fun ready(): PeerConnectionFactory = factory ?: run {
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(activity.applicationContext).createInitializationOptions())
         val module = JavaAudioDeviceModule.builder(activity.applicationContext)
             .setAudioAttributes(SPEECH)
+            // تا دکمه خاموش است میکروفون باز نیست و نخ ضبط تنها خاموشی می‌دهد، هر ۱۰ هزارم ثانیه یک تکه
+            .setAudioBufferCallback { _, _, _, _, _, at -> if (!wanted) Thread.sleep(10); at }
             .setSamplesReadyCallback { x ->
-                val go = heard ?: return@setSamplesReadyCallback
+                val go = heard?.takeIf { wanted } ?: return@setSamplesReadyCallback
                 val all = ByteBuffer.wrap(x.data).order(ByteOrder.nativeOrder()).asShortBuffer()
                 val step = x.channelCount.coerceAtLeast(1)
                 go(ShortArray(all.remaining() / step) { all.get(it * step) }, x.sampleRate)
@@ -89,11 +94,18 @@ class PhoneVoice(private val activity: ComponentActivity) : VoiceGear {
             })
             .createAudioDeviceModule()
         device = module
-        PeerConnectionFactory.builder().setAudioDeviceModule(module).createPeerConnectionFactory().also { factory = it }
+        PeerConnectionFactory.builder().setAudioDeviceModule(module).createPeerConnectionFactory().also {
+            factory = it
+            // کتابخانه با نخستین اتصال خودش میکروفون را باز می‌کند. پیش از گرفتن اجازه این کار ناکام می‌ماند و پس از آن هم
+            // دیگر باز نمی‌شود؛ با اجازه هم میکروفون بی‌دکمه روشن می‌ماند. پس از آغاز خاموش است و تنها دکمه بازش می‌کند
+            module.setAudioRecordEnabled(false)
+            module.requestStartRecording()
+        }
     }
 
     private fun failed(why: String?) {
         Log.w("RamjiVoice", "microphone: $why")
+        wanted = false
         lost?.invoke()
     }
 
@@ -110,7 +122,13 @@ class PhoneVoice(private val activity: ComponentActivity) : VoiceGear {
             this@PhoneVoice.heard = heard
             route(true)
             // از همین دم ضبط می‌کند، حتی اگر هیچ اتصال مستقیمی نباشد
-            if (device!!.requestStartRecording()) {
+            wanted = true
+            device!!.setAudioRecordEnabled(true)
+            for (n in 1..20) {
+                if (!wanted || recording()) break
+                delay(100)
+            }
+            if (wanted) {
                 this@PhoneVoice.lost = lost
                 watch(true)
                 return@withContext true
@@ -124,13 +142,17 @@ class PhoneVoice(private val activity: ComponentActivity) : VoiceGear {
         false
     }
 
+    /** میکروفون راستی باز شده است. */
+    private fun recording() = audio.activeRecordingConfigurations.any { it.clientAudioSource == MediaRecorder.AudioSource.VOICE_COMMUNICATION }
+
     override fun shut() { later { stop() } }
 
     private fun stop() {
         lost = null
         heard = null
         watch(false)
-        device?.requestStopRecording()
+        wanted = false
+        device?.setAudioRecordEnabled(false)
         route(false)
     }
 
@@ -356,6 +378,7 @@ class PhoneVoice(private val activity: ComponentActivity) : VoiceGear {
         later {
             stop()
             peers.toList().forEach { it.end() }
+            device?.requestStopRecording()
             mic?.dispose()
             source?.dispose()
             factory?.dispose()

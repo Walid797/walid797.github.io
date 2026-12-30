@@ -169,11 +169,21 @@ class AppState(val platform: Platform) {
         store.put("goal.table", "$points")
     }
 
+    /** کارت «با کامپیوتر»: بازی نیمه‌کاره هست، پس پرسیده می‌شود ادامه یا بازی جدید. */
+    var choosing by mutableStateOf<List<Int>?>(null)
+
+    fun playComputer() {
+        val old = Game.saved(store, platform.clock)
+        if (old != null) choosing = old.table.total.toList() else newGame()
+    }
+
     fun newGame() {
+        choosing = null
         game = Game.new(store, platform.clock, if (store.get("goal.solo") == "50") 50 else 100)
     }
 
     fun resume() {
+        choosing = null
         game = Game.saved(store, platform.clock)
         if (game == null) newGame()
     }
@@ -182,7 +192,7 @@ class AppState(val platform: Platform) {
     fun leave() {
         (game as? Game)?.let {
             it.save()
-            hasSaved = true
+            hasSaved = !it.over
         }
         game = null
     }
@@ -230,6 +240,7 @@ class AppState(val platform: Platform) {
 
     /** صفحه دیگری باز می‌شود (go در سایت). */
     fun go(id: String) {
+        choosing = null
         me = null
         note = null
         report = null
@@ -346,6 +357,7 @@ class AppState(val platform: Platform) {
             return
         }
         val code = Lobby.codeFrom(link) ?: return
+        fromLink = true
         val current = game as? Online
         if (current?.seat?.code == code) return
         leave()
@@ -366,6 +378,8 @@ class AppState(val platform: Platform) {
         this.scope = scope
         linkPending()
         // مثل سایت: اگر جایتان سر میزی مانده، بازی همان‌جا ادامه می‌یابد
+        if (table != null && longAway()) quitTable()
+        store.put("away.at", null)
         if (entered && pending != null) joinPending() else if (table != null && game == null) returnToTable()
         answer?.let { answer = null; signedBack(it) } ?: refresh()
     }
@@ -738,12 +752,37 @@ class AppState(val platform: Platform) {
         if (why != "left") say(strings.error(why))
     }
 
+    /**
+     * کسی که ۱۰ دقیقه بیرون بوده، از مینو آغاز می‌کند. میز دوستان که هنوز شروع نشده می‌ماند،
+     * چون شاید لینکش را می‌فرستاده؛ و کسی که با لینک آمده سر همان میز می‌رود.
+     */
+    private var fromLink = false
+    private fun longAway(): Boolean {
+        val at = store.get("away.at")?.toLongOrNull() ?: return false
+        return !fromLink && platform.clock() - at >= REST
+    }
+
+    /** از میز آنلاین بیرون می‌شود؛ خبرش در پس‌زمینه به سرور می‌رسد. */
+    private fun quitTable() {
+        val seat = table ?: return
+        val scope = scope ?: return
+        val old = game as? Online ?: Online(seat, http, scope, store, platform.clock)
+        table = null
+        store.put("online.seat", null)
+        after = null
+        game = null
+        old.leave()
+    }
+
     /** برنامه از پیش چشم رفت / برگشت. */
     fun hidden() {
         hiddenAt = platform.clock()
+        fromLink = false
+        store.put("away.at", if ((game as? Online)?.view?.stage == Stage.LOBBY) null else "$hiddenAt")
         away = true
         sounds.hidden = true
         game?.save()
+        (game as? Game)?.paused = true
         (game as? Online)?.hidden = true
     }
 
@@ -756,11 +795,20 @@ class AppState(val platform: Platform) {
         sounds.hidden = false
         refresh()
         (game as? Online)?.hidden = false
-        val g = game as? Game ?: return
         if (hiddenAt == 0L) return
         val gone = platform.clock() - hiddenAt
         hiddenAt = 0
-        if (gone > Game.KEEP) newGame() else g.resumeAfter(gone)
+        val rest = longAway()
+        store.put("away.at", null)
+        if (!rest) {
+            (game as? Game)?.resumeAfter(gone)
+            return
+        }
+        if (game is Online) quitTable()
+        // بازی با کامپیوتر همان دم بیرون رفتن ذخیره شده است
+        (game as? Game)?.let { hasSaved = !it.over }
+        game = null
+        go("menu")
     }
 }
 
@@ -843,3 +891,5 @@ private val FRIEND_LINK = Regex("^https://ramji\\.hoshmand\\.net/f/([\\w-]{12})$
 /** ورودی هشت میدان سکه، کم و بیش هر شرط؛ همان عددهای engine.js. */
 val ARENAS = listOf(100, 200, 500, 1000, 10_000, 50_000, 100_000, 200_000)
 val STAKES = 10..1_000_000
+/** بیرون ماندن بیشتر از این، از مینو آغاز می‌شود. */
+private const val REST = 600_000L

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,9 +71,10 @@ internal val GoldText = Color(0xFFFFE9BF)
 fun HomeScreen(state: AppState, s: Strings, table: Online? = null) {
     val page = if (table != null) "table" else state.page
     // برگشت گوشی: صفحه دوست به دوستان و دیگر صفحه‌ها به منو. از میز انتظار تنها با دکمه‌اش بیرون می‌شوند
-    state.platform.backHandler(state.entered && (table != null || page != "menu" || state.guide || state.report != null)) {
+    state.platform.backHandler(state.entered && (table != null || page != "menu" || state.guide || state.report != null || state.choosing != null)) {
         when {
             state.report != null -> state.report = null
+            state.choosing != null -> state.choosing = null
             state.guide -> state.guide = false
             table != null -> {}
             else -> state.go(if (page == "prof") "friends" else "menu")
@@ -91,8 +94,28 @@ fun HomeScreen(state: AppState, s: Strings, table: Online? = null) {
             if (state.entered && (page == "menu" || page == "friends")) Nav(state, s, page, Modifier.align(Alignment.BottomCenter))
             state.report?.let { ReportSheet(state, it, s) }
             if (state.guide) Guide(s) { state.guide = false }
+            state.choosing?.let { Choice(state, it, s) }
             state.note?.let { Notice(it) }
         }
+    }
+}
+
+/** بازی نیمه‌کاره با کامپیوتر: ادامه یا بازی جدید (#ask در سایت). */
+@Composable
+private fun Choice(state: AppState, total: List<Int>, s: Strings) = Box(
+    Modifier.fillMaxSize().zIndex(9f).background(Color(0xCC02090C)).pointerInput(Unit) { detectTapGestures {} }.padding(20.dp).testTag("choice"), contentAlignment = Alignment.Center,
+) {
+    @Composable
+    fun Line(text: String, tag: String, fill: Color, ink: Color, go: () -> Unit) =
+        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).tap(onClick = go).background(fill, RoundedCornerShape(26.dp)).testTag(tag), contentAlignment = Alignment.Center) { Txt(text, size = 16f, weight = W700, color = ink) }
+    Column(Modifier.widthIn(max = 380.dp).fillMaxWidth().background(Ink.pearl, RoundedCornerShape(30.dp)).padding(start = 22.dp, end = 22.dp, top = 26.dp, bottom = 14.dp)) {
+        Txt(s.play, size = 22f, weight = W700, line = 1.4f, color = Ink.night)
+        Txt(s.unfinishedPc(total), Modifier.padding(top = 6.dp, bottom = 18.dp), size = 15f, line = 1.75f, color = Color(0xFF4D6268))
+        Line(s.pcOld, "resume", Ink.night, Color.White) { state.resume() }
+        Spacer(Modifier.height(10.dp))
+        Line(s.pcNew, "newGame", Color(0x1404161C), Ink.night) { state.newGame() }
+        Spacer(Modifier.height(10.dp))
+        Line(s.pcNo, "choiceBack", Color.Transparent, Color(0xFF4D6268)) { state.choosing = null }
     }
 }
 
@@ -327,7 +350,7 @@ private fun MenuRest(state: AppState, s: Strings, tight: Boolean) {
             }
             Flex(row, 10.dp) {
                 val solo = if (state.token == null) s.play else if (state.hasSaved) s.soloGo else s.soloShort
-                SmallCard(solo, Modifier.testTag(if (state.hasSaved) "resume" else "play"), {
+                SmallCard(solo, Modifier.testTag("play"), {
                     Row {
                         for ((i, art) in listOf(Res.drawable.ava13, Res.drawable.ava14).withIndex()) Image(
                             painterResource(art), null,
@@ -337,7 +360,7 @@ private fun MenuRest(state: AppState, s: Strings, tight: Boolean) {
                             }.clip(RoundedCornerShape(9.dp)),
                         )
                     }
-                }, tuck = 8) { if (state.hasSaved) state.resume() else state.newGame() }
+                }, tuck = 8) { state.playComputer() }
                 SmallCard(s.nearby, Modifier.testTag("near"), { Icon(Icons.two, 30.dp, Ink.pearl) }) { state.openNear() }
             }
         }

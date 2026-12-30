@@ -6,7 +6,7 @@ const up=async v=>{if(srv){srv.kill();await new Promise(r=>srv.on('exit',r))}con
 const die=c=>{srv&&srv.kill();process.exit(c)};setTimeout(()=>{console.log('STOP ver time');die(1)},95000).unref();
 const ver=(p,v,ms=9000)=>p.waitForFunction(v=>document.querySelector('.ver').textContent.endsWith(v),v,{timeout:ms}).then(()=>true,()=>false);
 const ctl=p=>p.waitForFunction(()=>navigator.serviceWorker.controller),cards=p=>p.waitForSelector('#trays.on',{state:'attached',timeout:20000});
-(async()=>{await up('9.1');const b=await open(),[m,s,a,q]=await Promise.all(['M','S','O','Q'].map(n=>phone(b,n)));
+(async()=>{await up('9.1');const b=await open(),[m,s,a,q]=await Promise.all(['M','S','O','Q'].map(n=>phone(b,n)));require('./rig.js').goOn(s);
 await Promise.all([m,s,a,q].map(p=>p.goto(B)));for(const p of [m,s,a,q]){await hello(p,'Ali');await ctl(p)}ok(await ver(m,'9.1'),'number in the menu: '+await m.textContent('#acct .ver'));await m.screenshot({path:'/tmp/ver.png'});
 await s.click('#solo');await cards(s);const id=()=>s.evaluate(()=>JSON.stringify(JSON.parse(localStorage['ramji-solo']).r.D.got[0])),h=await id();
 await a.click('#create').then(()=>a.click('#mk'));await a.waitForFunction(()=>document.getElementById('link').textContent);await q.goto(B+'/t/'+(await a.textContent('#link')).split('/t/')[1]);await a.waitForFunction(()=>/2 of 3/.test(document.getElementById('count').textContent));await a.click('[data-pc]');await a.waitForSelector('body.play');await a.waitForTimeout(500);

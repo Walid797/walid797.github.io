@@ -92,6 +92,12 @@ abstract class Room {
                 // ---- با کمپیوتر: شکلک، پرواز، پاسخ، کارت‌ها، صدا
                 tap("play")
                 until("the cards are dealt", 60) { state.game?.board?.arranging == true || state.game?.view?.stage == Stage.REST }
+                // صدای دیرمانده پخش نمی‌شود؛ روی کامپیوتر کند تا سه بازی فرصت دارد
+                for (n in 1..2) {
+                    if (heard.any { it.startsWith("cut") } && "owner1" in heard) break
+                    state.leave(); pass(); state.newGame()
+                    until("the cards are dealt again", 60) { state.game?.board?.arranging == true || state.game?.view?.stage == Stage.REST }
+                }
                 assertTrue(heard.any { it.startsWith("deal") } && heard.any { it.startsWith("cut") } && "owner1" in heard, "dealing is heard: $heard")
                 assertFalse(has("chat") || has("eye") || has("mic"), "nobody to talk to")
                 shot("solo")

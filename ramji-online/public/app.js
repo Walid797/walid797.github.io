@@ -92,13 +92,13 @@ fa:{name:'رامجی',lead:'سه بازیکن، یک میز، تا ۱۰۰ امت
  opens:p=>p?`${NAMES[p]} نخست کارت‌ها را نشان می‌دهد`:'شما نخست کارت‌ها را نشان می‌دهید',nobody:'هیچ‌کس دستی ندارد',folded:'بدون دست',gets:p=>`امتیاز به ${NAMES[p]} رسید`,tie:p=>`مساوی؛ ${NAMES[p]} آخر بازی ${p?'کرد و برد':'کردید و بردید'}`,won:p=>`${NAMES[p]} ${p?'برد':'بردید'}`,
  hammer:'چکش',hammerP:p=>`${NAMES[p]} هر پنج دست را ${p?'برد':'بردید'}: ۲۰ امتیاز`,over:n=>`دور ${fa(n)} پایان یافت`,winner:(l,many)=>`${l} برنده ${many?'شدند':l===NAMES[0]?'شدید':'شد'}`,again:'آماده‌ام، بازی تازه',next:'آماده‌ام، دور بعدی',other:'English'}};
 Object.assign(T.en,{awayT:n=>`${n} lost the connection. Tap their picture to let the computer play.`,subAsk:n=>`Tap again: the computer plays until ${n} returns.`,subbed:n=>`The computer plays until ${n} returns.`,cameBack:n=>`${n} is back.`,kept:n=>n===1?'Your one valid hand was kept':`Your ${n} valid hands were kept`,hello:'Start playing',helloP:'No account needed. Asked only once on this phone.',invitedBy:'You are invited to a Ramji table.',joinT:'Join the table',needName:'Enter your name first',meN:'You',bot:n=>`Computer ${n}`,guestL:'Guest',rename:'Edit',save:'Save',
- newT:'Play with friends',newP:'Open a table and send its link',solo:'Play the computer',backP:'Connecting to your table. It opens by itself when the internet is back.',netBack:'The internet is back',opts:'Options',lostH:'Connection lost',lostP:'Your place is kept for 2 minutes. If the internet returns in time, the game continues by itself. What would you like to do?',backQ:'Your table with friends is still open. What would you like to do?',askWait:'Wait and continue the game',askPc:'Play the computer offline',askOut:'Leave the table',askBack:'Return to the table',askStay:'Continue with the computer',ver:v=>`Version ${v}`,verNew:v=>`Updated to version ${v}`,verWait:'A new version is ready. It opens after this game.',offMode:'No internet. You are playing the computer.',out:'You were away too long, so the computer took your place at the table.',outT:n=>`${n} ran out of time and left the table. The computer takes over.`,lastMin:'Last minute: press the button, or you leave the table.',soloP:'Works without internet',soloGo:'Continue your game',soloNew:'Start a new game with the computer',install:'Install Ramji on this phone',iosP:'In Safari, tap Share, then “Add to Home Screen”.',
+ newT:'Play with friends',newP:'Open a table and send its link',solo:'Play the computer',backP:'Connecting to your table. It opens by itself when the internet is back.',netBack:'The internet is back',opts:'Options',lostH:'Connection lost',lostP:'Your place is kept for 2 minutes. If the internet returns in time, the game continues by itself. What would you like to do?',backQ:'Your table with friends is still open. What would you like to do?',askWait:'Wait and continue the game',askPc:'Play the computer offline',askOut:'Leave the table',askBack:'Return to the table',askStay:'Continue with the computer',ver:v=>`Version ${v}`,verNew:v=>`Updated to version ${v}`,verWait:'A new version is ready. It opens after this game.',offMode:'No internet. You are playing the computer.',out:'You were away too long, so the computer took your place at the table.',outT:n=>`${n} ran out of time and left the table. The computer takes over.`,lastMin:'Last minute: press the button, or you leave the table.',soloP:'Works without internet',soloGo:'Continue or start a new game',pcQ:a=>`You have an unfinished game. You have ${a[0]} points, the computers ${a[1]} and ${a[2]}.`,pcOld:'Continue the previous game',pcNew:'New game',pcNo:'Back',soloNew:'Start a new game with the computer',install:'Install Ramji on this phone',iosP:'In Safari, tap Share, then “Add to Home Screen”.',
  tableT:'Your table',lobbyP:'The game starts when three players are seated.',share:'Send table link',shareP:'Anyone with this link can take a seat',shareX:'Join my Ramji table:',copied:'Table link copied. Send it to your friends.',seated:n=>`${n} of 3 seated`,unpc:'Remove',
  gone:'This table is no longer open.',seat:'You are no longer at this table.',full:'This table already has three players.',netE:'No internet connection. Please try again.',slow:'Too many tries. Please wait a few minutes.',lost:'Reconnecting…',away:'Offline',left:n=>`${n} left. The computer plays on.`,
  minusT:(p,n)=>p?`Minus ${n} for ${NAMES[p]}`:`Minus ${n} for you`,minusP:p=>p?`${NAMES[p]} ended the round. Nobody else scores.`:'The others score 0 this round',lockedE:'Someone was faster, so minus is closed',
  micOn:'Your voice is on',micOff:'Your voice is off',micNo:'The microphone is blocked. Allow it in your browser settings.',sound:'Game sounds',sndOn:'Game sounds are on',sndOff:'Game sounds are off',tapHear:n=>`Tap the screen to hear ${n}.`});
 Object.assign(T.fa,{awayT:n=>`اتصال ${n} قطع شد. برای بازی کردن کامپیوتر به جای او، روی عکسش بزنید.`,subAsk:n=>`دوباره بزنید: تا برگشت ${n} کامپیوتر بازی می‌کند.`,subbed:n=>`تا برگشت ${n}، کامپیوتر به جای او بازی می‌کند.`,cameBack:n=>`${n} برگشت.`,hello:'شروع بازی',helloP:'به حساب نیاز نیست. در این گوشی فقط یک بار پرسیده می‌شود.',invitedBy:'شما به یک میز رامجی دعوت شده‌اید.',joinT:'نشستن سر میز',needName:'نخست نام خود را بنویسید',meN:'شما',bot:n=>`کامپیوتر ${fa(n)}`,guestL:'مهمان',rename:'ویرایش',save:'ذخیره',
- newT:'بازی با دوستان',newP:'میز باز کنید و لینک آن را بفرستید',solo:'بازی با کامپیوتر',backP:'در حال اتصال به میز شما. با آمدن انترنت خودش باز می‌شود.',netBack:'انترنت برگشت',opts:'گزینه‌ها',lostH:'انترنت قطع شد',lostP:'جای شما ۲ دقیقه نگه داشته می‌شود. اگر انترنت تا آن وقت برگردد، بازی خودش ادامه می‌یابد. چه می‌خواهید؟',backQ:'میز شما با دوستان هنوز باز است. چه می‌خواهید؟',askWait:'صبر می‌کنم و ادامه می‌دهم',askPc:'بازی آفلاین با کامپیوتر',askOut:'خروج از میز',askBack:'بازگشت به میز',askStay:'ادامه بازی با کامپیوتر',ver:v=>`نسخه ${fa(v)}`,verNew:v=>`به نسخه ${fa(v)} نو شد`,verWait:'نسخه نو آماده است؛ پس از این بازی باز می‌شود.',offMode:'انترنت نیست. با کامپیوتر بازی می‌کنید.',out:'مهلت شما تمام شد و کامپیوتر جای شما را سر میز گرفت.',outT:n=>`مهلت ${n} تمام شد و از میز خارج شد. کامپیوتر به جای او بازی می‌کند.`,lastMin:'یک دقیقه آخر: دکمه را بزنید، وگرنه از میز خارج می‌شوید.',soloP:'بدون اینترنت هم کار می‌کند',soloGo:'ادامه بازی شما',soloNew:'شروع بازی تازه با کامپیوتر',install:'نصب رامجی در این گوشی',iosP:'در سافاری دکمه اشتراک‌گذاری و سپس «Add to Home Screen» را بزنید.',
+ newT:'بازی با دوستان',newP:'میز باز کنید و لینک آن را بفرستید',solo:'بازی با کامپیوتر',backP:'در حال اتصال به میز شما. با آمدن انترنت خودش باز می‌شود.',netBack:'انترنت برگشت',opts:'گزینه‌ها',lostH:'انترنت قطع شد',lostP:'جای شما ۲ دقیقه نگه داشته می‌شود. اگر انترنت تا آن وقت برگردد، بازی خودش ادامه می‌یابد. چه می‌خواهید؟',backQ:'میز شما با دوستان هنوز باز است. چه می‌خواهید؟',askWait:'صبر می‌کنم و ادامه می‌دهم',askPc:'بازی آفلاین با کامپیوتر',askOut:'خروج از میز',askBack:'بازگشت به میز',askStay:'ادامه بازی با کامپیوتر',ver:v=>`نسخه ${fa(v)}`,verNew:v=>`به نسخه ${fa(v)} نو شد`,verWait:'نسخه نو آماده است؛ پس از این بازی باز می‌شود.',offMode:'انترنت نیست. با کامپیوتر بازی می‌کنید.',out:'مهلت شما تمام شد و کامپیوتر جای شما را سر میز گرفت.',outT:n=>`مهلت ${n} تمام شد و از میز خارج شد. کامپیوتر به جای او بازی می‌کند.`,lastMin:'یک دقیقه آخر: دکمه را بزنید، وگرنه از میز خارج می‌شوید.',soloP:'بدون اینترنت هم کار می‌کند',soloGo:'ادامه یا بازی جدید',pcQ:a=>`یک بازی نیمه‌کاره دارید. امتیاز شما ${fa(a[0])} است و کامپیوترها ${fa(a[1])} و ${fa(a[2])}.`,pcOld:'ادامه بازی قبلی',pcNew:'بازی جدید',pcNo:'بازگشت',soloNew:'شروع بازی تازه با کامپیوتر',install:'نصب رامجی در این گوشی',iosP:'در سافاری دکمه اشتراک‌گذاری و سپس «Add to Home Screen» را بزنید.',
  tableT:'میز شما',lobbyP:'با حضور سه بازیکن، بازی آغاز می‌شود.',share:'ارسال لینک میز',shareP:'هر کس این لینک را داشته باشد می‌تواند سر میز بنشیند',shareX:'به میز رامجی من بیایید:',copied:'لینک میز کاپی شد. آن را برای دوستان خود بفرستید.',seated:n=>`${fa(n)} از ۳ بازیکن`,unpc:'برداشتن',
  gone:'این میز دیگر باز نیست.',seat:'شما دیگر سر این میز نیستید.',full:'این میز سه بازیکن دارد و پر است.',netE:'اینترنت وصل نیست. دوباره تلاش کنید.',slow:'تلاش‌ها زیاد شد. چند دقیقه صبر کنید.',lost:'در حال اتصال دوباره…',away:'آفلاین',left:n=>`${n} رفت؛ کامپیوتر به جای او بازی می‌کند.`,
  minusT:(p,n)=>p?`منفی ${fa(n)} برای ${NAMES[p]}`:`منفی ${fa(n)} برای شما`,minusP:p=>p?`${NAMES[p]} دور را پایان داد؛ دیگران امتیازی نگرفتند`:'دیگران در این دور امتیازی نگرفتند',lockedE:'دیگری زودتر آماده شد؛ منفی بسته شد',
@@ -454,7 +454,7 @@ function online(c,tok){
     }catch(e){if(e instanceof TypeError&&!/fetch|network|load/i.test(e.message))console.error(e);fails++;if(fails>1)net(false);w=Math.min(8000,600*2**fails)}
     finally{busy=false;if(!stop)timer=setTimeout(poll,again?40:document.hidden?Math.max(w,5000):w);again=false}
   };
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){clearTimeout(timer);poll()}}); addEventListener('online',()=>{clearTimeout(timer);poll()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stop){if(longAway()&&canOpen()){stop=true;clearTimeout(timer);quitTable({c,t:tok});return location.replace('/')}clearTimeout(timer);poll()}}); addEventListener('online',()=>{clearTimeout(timer);poll()});
   return {id:c,tok,start:poll,stop(){stop=true;clearTimeout(timer)},poke(){poke1=true;if(busy)again=true;else{clearTimeout(timer);timer=setTimeout(poll,20)}},
     async act(a,d,tries=1){
       for(let i=0;i<tries;i++){
@@ -468,8 +468,10 @@ function online(c,tok){
     }};
 }
 /* بازی با کامپیوتر: همان موتور، داخل گوشی و بدون انترنت. با بستن برنامه ذخیره می‌شود و ساعتش می‌ایستد */
-/* بازی با کامپیوتر: تا ۵ دقیقه پس از بستن ادامه می‌یابد؛ پس از آن، یا با ترک میز، از سر شروع می‌شود */
-const KEEPS=300000, kept=()=>{const x=LS.get('ramji-solo');if(x&&x.r&&Math.abs(Date.now()-x.at)<KEEPS)return x;LS.del('ramji-solo');return null};
+/* بازی نیمه‌کاره می‌ماند، چه از میز بیرون شوند چه برنامه بسته شود؛ کارت «بازی با کامپیوتر» می‌پرسد: ادامه یا بازی جدید. بازی تمام‌شده نمی‌ماند */
+const kept=()=>{const x=LS.get('ramji-solo');if(x&&x.r&&x.r.phase!=='lobby'&&!(x.r.res&&x.r.res.over))return x;LS.del('ramji-solo');return null};
+/* کسی که ۱۰ دقیقه بیرون بوده، از مینو آغاز می‌کند. میز دوستان که هنوز شروع نشده می‌ماند، چون شاید لینکش را می‌فرستاده */
+const REST=600000, seen=()=>{if(src)LS.set('ramji-seen',{at:Date.now(),w:!!(S&&S.phase==='lobby')})}, longAway=()=>{const x=LS.get('ramji-seen');return !!x&&!x.w&&Date.now()-x.at>=REST};
 /* گزارش بازی با کامپیوتر برای پنل صاحب بازی: پس از هر دور در یک صف روی گوشی می‌ماند و وقتی انترنت بود فرستاده می‌شود. بازی خودش بدون انترنت کار می‌کند */
 const pcq=()=>LS.get('ramji-pcq')||{}; let pcBusy=false;
 function pcNote(r){
@@ -491,8 +493,8 @@ function solo(again){
   const save=()=>{if(!dead)LS.set('ramji-solo',{at:hid||Date.now(),r})}, push=()=>{ver++;if(r.phase==='rest'&&r.res)pcNote(r);save();take({k:ver+'.111',...R.view(r,0,Date.now(),{g:G,n:L.length,m:Math.max(0,M)})})};
   const run=()=>{clearTimeout(timer);if(hid)return;if(R.advance(r,Date.now()))push();const d=R.due(r);timer=setTimeout(run,Math.max(60,Math.min(5000,d-Date.now())));};
   setInterval(()=>{if(!hid)save()},5000);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();save()}else if(hid){if(Date.now()-hid>=KEEPS&&!dead){dead=true;LS.del('ramji-solo');if(canOpen()){LS.set('ramji-alone',1);return location.replace('/')}dead=false}shift(r,Date.now()-hid);hid=0;push();run()}});
-  return {id:'solo',solo:true,start(){skew=0;push();run()},stop(){clearTimeout(timer)},quit(){dead=true;clearTimeout(timer);LS.del('ramji-solo')},async act(a,d){const e=R.act(r,0,a,d,Date.now());if(!e){push();run()}return e}};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();save()}else if(hid){if(Date.now()-hid>=REST&&canOpen()){dead=true;return location.replace('/')}shift(r,Date.now()-hid);hid=0;push();run()}});
+  return {id:'solo',solo:true,start(){skew=0;push();run()},stop(){clearTimeout(timer)},quit(){save();dead=true;clearTimeout(timer)},async act(a,d){const e=R.act(r,0,a,d,Date.now());if(!e){push();run()}return e}};
 }
 function quitTable(x){if(x)LS.set('ramji-left',[...(LS.get('ramji-left')||[]).slice(-4),x]);LS.del('ramji-table')}
 async function leave(){micOff(true);if(src.near){src.quit();await wait(350);return location.replace('/')}if(!src.solo){const x=LS.get('ramji-table');if(await src.act('leave',{},2)==='net')quitTable(x);LS.del('ramji-table')}else src.quit();src.stop();location.replace('/')}
@@ -950,7 +952,7 @@ function paint(){
   const u=ACC.u, lv=myLv(), who=me?R.cleanName(me.name):''; if(!me)return;
   $('home').classList.toggle('guest',!u); document.querySelectorAll('.mytb').forEach(e=>swap1(e,`/i/table${u?my('tb'):1}.webp`));
   /* بازی */
-  const s=kept(), on=!!(s&&s.r.phase!=='lobby'); $('solo').querySelector('b').textContent=t(u?on?'pcGo':'pcB':'solo'); $('solo').querySelector('span').textContent=t(on?'soloGo':'soloP'); $('near').querySelector('b').textContent=t('nrB'); $('near').querySelector('span').textContent=t('nrP');
+  const on=!!kept(); $('solo').querySelector('b').textContent=t(u?on?'pcGo':'pcB':'solo'); $('solo').querySelector('span').textContent=t(on?'soloGo':'soloP'); $('near').querySelector('b').textContent=t('nrB'); $('near').querySelector('span').textContent=t('nrP');
   html($('myface'),(u?badge(myFace(),lv):myFace())+'<b></b>'); $('myface').lastChild.textContent=who;
   const near=u?u.friends.filter(x=>x.on):[]; picks=picks.filter(id=>near.some(x=>x.id===id));
   [0,1].forEach(k=>{const x=near.find(f=>f.id===picks[k]);html($('p'+(k+1)),x?`<button data-pickf="${x.id}">${face(x.look,x.pic,x.fr)}</button><span></span>`:`<button class="plus" data-seat="1" aria-label="${t('seatE')}">${ico('plus')}</button><span></span>`);$('p'+(k+1)).lastChild.textContent=x?R.cleanName(x.name):t('seatE')});
@@ -1296,7 +1298,7 @@ $('gbtn').addEventListener('click',()=>{
 function open1(){go('bet')}
 async function make1(){const l=picks;await enter('/g/create',{goal:ag,bet:bon?bn:0});if(!src||src.solo)return;if(bon)sfx('bet');picks=[];for(const id of l){sentTo.set(id,Date.now());if(await acc('invite',{id,c:src.id})==='err')sentTo.delete(id)}if(S&&!$('lobby').hidden)lobbyFriends()}
 $('create').addEventListener('click',()=>go('bet'));
-$('solo').addEventListener('click',()=>{if(!going){going=true;sit(solo())}});
+$('solo').addEventListener('click',()=>{if(going)return;if(kept())return choose('pc');going=true;sit(solo())});
 $('away').addEventListener('click',()=>leave());
 $('lbet').addEventListener('click',async e=>{const b=e.target.closest('[data-yb]');if(!b)return;b.disabled=true;const x=await src.act('bet',{},2);if(!x)sfx('bet');if(x)note(t(x==='poor'?'poor1':x==='busy'?'busy':'netE'));$('lbet')._h='';lobby();look()});
 $('share').addEventListener('click',async()=>{
@@ -1562,11 +1564,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)touch=Date
 const canOpen=()=>navigator.onLine!==false||!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
 /* پرسش: قطع شد -> صبر، کامپیوتر، خروج. انترنت برگشت -> میز، کامپیوتر، خروج */
 let asking2='', waits=false, told=false;
-function choose(k){asking2=k;$('ask').hidden=!k;if(!k)return;$('askh').textContent=t(k==='lost'?'lostH':'netBack');$('askp').textContent=t(k==='lost'?'lostP':'backQ');$('ask1').textContent=t(k==='lost'?'askWait':'askBack');$('ask2').textContent=t(k==='lost'?'askPc':'askStay');$('ask1').focus({preventScroll:true})}
+const ASKS={lost:['lostH','lostP','askWait','askPc','askOut'],back:['netBack','backQ','askBack','askStay','askOut'],pc:['solo','pcQ','pcOld','pcNew','pcNo']};
+function choose(k){asking2=k;$('ask').hidden=!k;$('ask').classList.toggle('pc',k==='pc');if(!k)return;['askh','askp','ask1','ask2','ask3'].forEach((e,i)=>$(e).textContent=t(ASKS[k][i],k==='pc'&&i===1?kept().r.tot:0));$('ask1').focus({preventScroll:true})}
 $('netpc').addEventListener('click',()=>src&&src.near?src.fix():choose('lost'));
-$('ask1').addEventListener('click',()=>{const k=asking2;choose('');if(k==='lost')waits=true;else location.replace('/')});
-$('ask2').addEventListener('click',()=>{const k=asking2;choose('');if(k!=='lost')return;if(!S){going=true;return sit(solo())}if(!canOpen())return toast(t('netE'));LS.set('ramji-alone',1);location.replace('/')});
-$('ask3').addEventListener('click',()=>{choose('');quitTable(LS.get('ramji-table'));flush();if(src.solo)return;src.stop();if(S&&canOpen())return location.replace('/');src=null;menu()});
+const pcGame=n=>{if(!going){going=true;sit(solo(n))}};
+$('ask1').addEventListener('click',()=>{const k=asking2;choose('');if(k==='pc')return pcGame();if(k==='lost')waits=true;else location.replace('/')});
+$('ask2').addEventListener('click',()=>{const k=asking2;choose('');if(k==='pc')return pcGame(1);if(k!=='lost')return;if(!S){going=true;return sit(solo())}if(!canOpen())return toast(t('netE'));LS.set('ramji-alone',1);location.replace('/')});
+$('ask3').addEventListener('click',()=>{const k=asking2;choose('');if(k==='pc')return;quitTable(LS.get('ramji-table'));flush();if(src.solo)return;src.stop();if(S&&canOpen())return location.replace('/');src=null;menu()});
 setInterval(async()=>{
   if(document.hidden||!src||src.near)return;
   if(!src.solo){if(!lostAt){waits=false;if(asking2==='lost')choose('')}else if(!waits&&!asking2&&!going&&!WATCH&&Date.now()-lostAt>7000)choose('lost');return}
@@ -1575,7 +1579,12 @@ setInterval(async()=>{
 },700);
 let tried=0; addEventListener('online',()=>{tried=0;flush();pcSend()}); if(navigator.onLine!==false)flush(); setTimeout(pcSend,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(lostAt)lostAt=Date.now();if(AC)wake()}});
-const mineT=me&&saved&&saved.c&&saved.t&&(!inv||inv===saved.c);
+const rested=!!saved&&inv!==saved.c&&longAway(); if(rested){quitTable(saved);if(navigator.onLine!==false)flush()}
+const mineT=!rested&&me&&saved&&saved.c&&saved.t&&(!inv||inv===saved.c);
+/* آخرین لحظه‌ای که سر میز پیش چشم بود */
+for(const [o,e] of [[document,'visibilitychange'],[window,'pagehide']])o.addEventListener(e,()=>{if(e==='pagehide'||document.hidden)seen()}); setInterval(()=>{if(!document.hidden)seen()},5000);
+/* بیرون از میز هم: پس از ۱۰ دقیقه، مینو */
+{let h=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){h=Date.now();return}if(h&&Date.now()-h>=REST&&!src&&me&&!APP&&page!=='menu')menu();h=0})}
 /* دکمه بازگشت گوشی را اپ می‌فرستد: true یعنی همین‌جا یک صفحه عقب رفت، false یعنی اپ این صفحه را ببندد */
 if(APP){
   document.body.classList.add(FULL?'infull':'inapp','wait'); LS.set('ramji-lang',lang); window.ramjiBack=()=>{if(page==='acct'||!APPPAGES.includes(page))return false;if(NAT&&(UP[page]||'acct')!=='gifts'&&(UP[page]||'acct')!=='quest'){screen('acct');return false}go(UP[page]||'acct');return true};
@@ -1599,7 +1608,7 @@ else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEA
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(APP){}else if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.9.12', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.9.13', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER&&!NAT){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator&&(!APP||NAT)){

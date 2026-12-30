@@ -27,11 +27,15 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
     private fun changed() {
         show(snapshot())
         // برای «تازه آمده‌اید؟» در منو
-        if (table.phase == SoloTable.Phase.REST && table.result?.over == true) store.put("pc.games", "1")
+        if (over) store.put("pc.games", "1")
         save()
     }
 
+    /** برنامه پیش چشم نیست: ساعت میز می‌ایستد. */
+    var paused = false
+
     override fun tick() {
+        if (paused) return
         now = clock()
         moveFaces()
         var moved = table.advance(now)
@@ -46,8 +50,14 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
         if (moved) changed() else if (now - savedAt > 3000) save()
     }
 
+    /** بازی تمام شده است و چیزی برای ادامه ندارد. */
+    val over get() = table.phase == SoloTable.Phase.REST && table.result?.over == true
+
     override fun save() {
+        // با ساعت ایستاده ذخیره نشود: همان دم بیرون رفتن ذخیره شده است
+        if (paused) return
         savedAt = clock()
+        if (over) return store.put("solo.table", null)
         store.put("solo.at", savedAt.toString())
         store.put("solo.table", table.save())
         store.put("solo.trays", traysText())
@@ -55,6 +65,7 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
 
     /** برنامه پنهان بود: ساعت میز به همان اندازه ایستاده بود. */
     fun resumeAfter(hidden: Long) {
+        paused = false
         table.shift(hidden)
         now = clock()
         changed()
@@ -127,8 +138,6 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
     }
 
     companion object {
-        /** بازی نیمه‌کاره تا ۵ دقیقه پس از بستن برنامه ادامه می‌یابد (مثل سایت). */
-        const val KEEP = 300_000L
         private fun shuffle(random: Random) = { (0..51).shuffled(random) }
 
         fun new(store: Store, clock: () -> Long, goal: Int, random: Random = Random.Default): Game {
@@ -139,9 +148,10 @@ class Game private constructor(val table: SoloTable, store: Store, clock: () -> 
 
         fun saved(store: Store, clock: () -> Long, random: Random = Random.Default): Game? {
             val at = store.get("solo.at")?.toLongOrNull() ?: return null
-            val hidden = clock() - at
+            // ساعت گوشی اگر پس رفته باشد، بازی از همان‌جا
+            val hidden = (clock() - at).coerceAtLeast(0)
             val table = store.get("solo.table")?.let { SoloTable.restore(it, random::nextInt, shuffle(random)) }
-            if (table == null || hidden > KEEP || hidden < -KEEP) {
+            if (table == null || table.phase == SoloTable.Phase.REST && table.result?.over == true) {
                 store.put("solo.table", null)
                 return null
             }
