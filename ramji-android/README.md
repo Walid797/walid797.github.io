@@ -18,7 +18,7 @@ Kotlin Multiplatform with Compose Multiplatform: logic and screens are shared, s
 2. Game table screen and play against the computer (done, `1.0.0-beta1`).
 3. Native Google sign-in and online tables. Online guest play is done (`1.0.0-beta2`): new table, join by code or invite link, computer chairs, emoji and messages, return after closing. Google sign-in is in `1.0.0-beta3`: the Android account window (Credential Manager), or the phone browser when that is not possible. The account pages come from the website in a WebView.
 4. The website's screens in Kotlin, at the same sizes: sign-in, menu, table, score sheet and win page (`1.0.0-beta4`); friends, friend page, report and block, friend guide, table with friends, waiting page, coin arenas and search (`1.0.0-beta5`). `Tables.kt` and `Friends.kt` follow `#bet`, `#arena`, `#lobby`, `#find`, `#friends`, `#prof`, `#rep` and `#fhelp` of the site. The table's own panels are in `1.0.0-beta6` (`Panels.kt`): emoji, messages, player card, watchers and the leader's requests, muting, and all the sounds of the website (`Sounds.kt`; the recordings are in `androidApp/src/main/assets/snd` and `iosApp/snd`). 
-5. Voice (`1.0.0-beta7`), see below. Next: play without internet with friends, notifications.
+5. Voice (`1.0.0-beta7`), see below. The Me page in Kotlin with the website's pages kept on the phone, and the new game sounds (`1.0.0-beta8`). Next: play without internet with friends, notifications.
 6. Store listing and release.
 
 ## The rules live in two places
@@ -56,6 +56,14 @@ The signing key and its passwords are never committed.
 - Android: `PhoneVoice.kt`, with `io.github.webrtc-sdk:android`. The microphone permission is asked on the first tap of the button.
 - iOS: not written yet; without a `VoiceGear` the button does not appear. The microphone text for `Info.plist` is needed then.
 - Tests: `DeskVoice.kt`, real WebRTC on the computer. `VoiceTest` sits at a table with real pages of the site: set `RAMJI_SERVER` and `RAMJI_PAGES=<path of tools/voice-pages.js>` (needs Playwright).
+
+## The Me page
+
+- `Me.kt` draws the page itself. What a tap opens (level, shop, missions, last games, tutorial, blocked, and for the owner the panel, reports and Drive backup) are pages of the website in one web view.
+- The web view loads behind the native page as soon as Me opens, with `/?app=full&n=<account id>`. The site then keeps itself, its pictures and the last answers on the phone (service worker and local storage), so later the pages open without internet with the last saved state and refresh when the internet is back.
+- The app calls `ramjiOpen(page, language, muted)`; the page answers true when it is showing. Going back sends `ramji-app://acct`.
+- The rows of the list come from `/me.json` on the site (kept on the phone), so a new page needs no app update. `who`: everyone, `user`, `owner` or `drive`; `badge`: `blocked`, `reports` or `drive`.
+- Tests: `MeTest`; the web side in `ramji-online/test/app-pages.js`.
 
 ## Rules not ported
 

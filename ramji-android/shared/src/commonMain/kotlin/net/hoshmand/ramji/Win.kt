@@ -121,7 +121,7 @@ fun WinPage(state: AppState, game: Play, s: Strings) {
 }
 
 /** راهِ رفته تا لیول بعدی. */
-private fun progress(points: Int): Float {
+internal fun progress(points: Int): Float {
     val l = Rules.level(points)
     if (l >= Rules.LEVELS.size) return 1f
     val from = Rules.LEVELS[l - 1]

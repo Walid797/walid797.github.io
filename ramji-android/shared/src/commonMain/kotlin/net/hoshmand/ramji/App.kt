@@ -62,6 +62,10 @@ class Platform(
     val load: suspend (String) -> ByteArray? = { null },
     /** ورود داخلی گوشی (فقط اندروید)؛ null یعنی مرورگر. */
     val google: NativeSignIn? = null,
+    /** عکسی از گوشی، مربع ۱۹۲ پیکسلی (data:image/jpeg)؛ null یعنی هیچ برگزیده نشد. */
+    val photo: (suspend () -> Photo)? = null,
+    /** نسخه اپ، برای پای صفحه «من». */
+    val version: String = "",
     /** نام کوکی نشست؛ فقط آزمایش روی http نام دیگری دارد. */
     val cookie: String = "__Host-rs",
 )
@@ -272,6 +276,7 @@ class AppState(val platform: Platform) {
         if (asked != token) return r
         when {
             r.error == "login" -> signOut()
+            r.error == "pic" -> tell(strings.badPhoto)
             r.error.isNotEmpty() -> tell(strings.error(if (r.error == "slow") "slow" else "net"))
             r.user != null -> hold(Auth.account(r.user))
         }
@@ -365,11 +370,92 @@ class AppState(val platform: Platform) {
         answer?.let { answer = null; signedBack(it) } ?: refresh()
     }
 
-    /** «من» از سایت، یا یکی از صفحه‌های آن. */
+    /** «من»، یا یکی از صفحه‌های سایت که از آن (یا از منو) باز می‌شود. */
     fun openMe(page: String = "acct") {
         signFailed = false
         note = null
+        fromMenu = me == null
         me = page
+        if (page == "acct") refresh()
+    }
+    private var fromMenu = false
+
+    /** صفحه سایت بسته شد: به همان جا که از آن آمده بود. */
+    fun closePage() {
+        if (fromMenu || me == "acct") return openMenu()
+        me = "acct"
+        refresh()
+    }
+
+    /** سطرهای فهرست «من». */
+    var links by mutableStateOf(MeLink.unpack(store.get("me.links")) ?: MeLink.unpack(MeLink.FIRST)!!)
+        private set
+
+    suspend fun refreshLinks() {
+        val text = try {
+            platform.http.send("GET", "/me.json", emptyMap(), null).takeIf { it.status == 200 }?.body
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        val fresh = MeLink.unpack(text) ?: return
+        links = fresh
+        store.put("me.links", text)
+    }
+
+    fun rename(text: String, done: () -> Unit) {
+        val fresh = text.replace("\n", " ").trim().take(14)
+        if (fresh.isEmpty()) return say(strings.error("name"))
+        launch {
+            if (token != null && act("name", "x" to fresh).isNotEmpty()) return@launch
+            if (token == null) {
+                name = fresh
+                store.put("name", fresh)
+            }
+            say(strings.saved)
+            done()
+        }
+    }
+
+    fun choose(n: Int, done: () -> Unit) {
+        launch {
+            if (token != null && act("look", "x" to "$n").isNotEmpty()) return@launch
+            if (token == null) {
+                look = n
+                store.put("look", "$n")
+            }
+            say(strings.saved)
+            done()
+        }
+    }
+
+    fun newPhoto() {
+        val ask = platform.photo ?: return
+        launch {
+            when (val got = ask()) {
+                Photo.None -> {}
+                Photo.Bad -> say(strings.badPhoto)
+                is Photo.Picked -> if (act("photo", "x" to got.data).isEmpty()) say(strings.saved)
+            }
+        }
+    }
+
+    fun showChairs(on: Boolean) {
+        if (busy) return
+        busy = true
+        launch { act("show", "x" to if (on) "1" else "0"); busy = false }
+    }
+
+    /** خروج یا حذف حساب؛ مهمان بی سرور بیرون می‌رود. */
+    fun leaveAccount(delete: Boolean) {
+        if (token == null) return signOut()
+        launch {
+            if (act(if (delete) "delete" else "out").isEmpty()) {
+                signOut()
+                if (delete) say(strings.accountGone)
+            }
+        }
     }
 
     /** فرمانی که صفحه سایت به اپ می‌دهد. */
@@ -377,6 +463,7 @@ class AppState(val platform: Platform) {
         when (what) {
             "signout" -> signOut()
             "signin" -> signIn()
+            "acct" -> if (me != "acct") closePage()
             "menu" -> openMenu()
             "friends" -> openFriends()
             "lang-fa" -> language(true)
@@ -409,10 +496,11 @@ class AppState(val platform: Platform) {
     }
 
     /** نشانی صفحه «من» برای همین کس. */
-    internal fun meAddress(page: String): String {
-        val who = if (token != null) "" else "&g=1"
+    internal fun meAddress(): String {
+        // n: «من» در خود اپ است؛ با شناسه حساب، صفحه می‌داند حال ذخیره‌شده از همین کس است
+        val who = if (token != null) "&n=${live?.id?.ifEmpty { null } ?: "1"}" else "&n=1&g=1"
         val card = if (token != null) "" else "#$look." + name.encodeToByteArray().joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
-        return "https://ramji.hoshmand.net/?app=full&lang=${if (fa) "fa" else "en"}&p=$page$who$card${if (sounds.off) "&q=1" else ""}"
+        return "https://ramji.hoshmand.net/?app=full&lang=${if (fa) "fa" else "en"}&p=acct$who$card${if (sounds.off) "&q=1" else ""}"
     }
 
     /** رمز تازه می‌سازد و صفحه ورود گوگل را در مرورگر باز می‌کند. */

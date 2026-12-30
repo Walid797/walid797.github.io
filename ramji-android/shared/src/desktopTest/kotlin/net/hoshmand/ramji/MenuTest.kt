@@ -30,8 +30,8 @@ private val quiet = object : Http {
 }
 
 @OptIn(ExperimentalTestApi::class)
-internal fun show(fa: Boolean, name: String, w: Int = 412, h: Int = 800, store: MemoryStore.() -> Unit = {}, steps: androidx.compose.ui.test.ComposeUiTest.(AppState) -> Unit = {}) = runDesktopComposeUiTest(w, h) {
-    val state = AppState(Platform(MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("look", "9"); store() }, { 5_000L }, quiet))
+internal fun show(fa: Boolean, name: String, w: Int = 412, h: Int = 800, store: MemoryStore.() -> Unit = {}, platform: (MemoryStore) -> Platform = { Platform(it, { 5_000L }, quiet) }, steps: androidx.compose.ui.test.ComposeUiTest.(AppState) -> Unit = {}) = runDesktopComposeUiTest(w, h) {
+    val state = AppState(platform(MemoryStore().apply { put("lang", if (fa) "fa" else "en"); put("look", "9"); store() }))
     mainClock.autoAdvance = false
     setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { Box(Modifier.size(w.dp, h.dp)) { App(state) } } }
     fun pass() = repeat(5) { mainClock.advanceTimeBy(200); waitForIdle() }

@@ -22,6 +22,8 @@ class MainActivity : ComponentActivity() {
     // پرسیدن اجازه باید پیش از آغاز صفحه ثبت شود
     private val voice = PhoneVoice(this)
 
+    private val photos = PhonePhoto(this)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         volumeControlStream = AudioManager.STREAM_MUSIC
@@ -39,6 +41,8 @@ class MainActivity : ComponentActivity() {
                 clock = System::currentTimeMillis,
                 http = WebHttp(),
                 google = GoogleSignIn(this),
+                photo = photos::ask,
+                version = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(),
                 web = { page, modifier -> MeWeb(page, modifier) },
                 browse = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
                 random = { n -> ByteArray(n).also { SecureRandom().nextBytes(it) } },

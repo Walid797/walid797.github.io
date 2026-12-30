@@ -124,7 +124,7 @@ class Spark(val at: Long, val ms: Long, val x: Float, val y: Float, val u: Float
 class Slam(val text: String, val at: Long, val ms: Long, val top: Float)
 class Points(val text: String, val seat: Int, val at: Long, val gone: Long)
 class Tally(val seat: Int, val y: Float, val from: Int, val to: Int, val at: Long) {
-    private val step = minOf(130L, 650L / maxOf(1, to - from))
+    val step = minOf(130L, 650L / maxOf(1, to - from))
     val full = at + 420 + step * (to - from)
     val leave = full + 1150
     val end = leave + 520
@@ -338,17 +338,19 @@ class Board(val play: Play) {
         if (round % 2 != 0) {
             // فیته: دسته به ترتیب پهن می‌شود، موج‌وار رو و پشت می‌شود، بعد گد می‌شود
             val all = List(52) { it }
-            ribbon(all, false, 460, { it * 7L }, { 0 }); beat(880)
-            ribbon(all, true, 200, { 0 }, { it * 9L }); beat(1000)
-            ribbon(all, false, 200, { 0 }, { it * 9L }); beat(850)
+            ribbon(all, false, 460, { it * 7L }, { 0 }); sound("spread"); beat(880)
+            ribbon(all, true, 200, { 0 }, { it * 9L }); sound("wave", 100); beat(1000)
+            ribbon(all, false, 200, { 0 }, { it * 9L }); sound("wave", 100); beat(850)
         }
-        pile(deck, CX, CY, ms = 420, gap = 6); beat(780)
-        repeat(2) {
+        pile(deck, CX, CY, ms = 420, gap = 6); sound("gather", 120); sound("tap", 600); beat(780)
+        repeat(2) { time ->
             deck.forEachIndexed { i, c ->
                 val l = i < 26
                 put(c, CX + if (l) -62 else 62, CY - i % 26 * .4f, z = 20 + i % 26, a = if (l) -9f else 9f, ms = 260)
             }
+            sound("cut", 20, time)
             beat(330)
+            sound("riffle", 0, time)
             deck.forEachIndexed { i, c ->
                 val n = i % 26
                 val q = n * 2 + if (i < 26) 0 else 1
@@ -365,10 +367,10 @@ class Board(val play: Play) {
                 val r = (if (out) 132 else 78) * big
                 put(c, CX + sin(t) * r, CY + 10 - cos(t) * r, z = 20 + i, a = g, k = .72f, ms = ms, late = late(i))
             }
-            petal(0f, 1f, 480) { it * 8L }; beat(900)
-            petal(75f, 1.06f, 620) { 0 }; beat(620)
+            petal(0f, 1f, 480) { it * 8L }; sound("bloom", 50); beat(900)
+            petal(75f, 1.06f, 620) { 0 }; sound("swirl"); beat(620)
             petal(150f, .5f, 460) { 0 }; beat(430)
-            pile(deck.reversed(), CX, CY, ms = 380, gap = 3); beat(640)
+            pile(deck.reversed(), CX, CY, ms = 380, gap = 3); sound("bridge", 20); sound("tap", 500); beat(640)
         }
     }
 
@@ -670,7 +672,8 @@ class Board(val play: Play) {
             points = Points(w.points(n + 1), win, start(), start() + 1250)
             wake(start() + 1720)
             mood(win, Mood.JOY)
-            sound("win", 0, n)
+            // برنده زنگ می‌شنود و کسی که این دست را باخت صدای نرم باخت
+            sound(if (!watch && win != 0 && 0 in open) "lose" else "win", 0, n)
             for (i in open) if (i != win) mood(i, Mood.SAD)
             burst(SPOT[win].first, SPOT[win].second, 8 + n * 5, .8f + n * .12f)
             beat(1250)
@@ -712,6 +715,7 @@ class Board(val play: Play) {
         val t = Tally(seat, y, from, to, start())
         tally = t
         wake(t.end)
+        for (i in 0 until to - from) sound("count", 420 + t.step * i)
         beat(t.full - t.at)
         burst(CX, y, 30, 1.3f)
         state(seat, w.inRound(to), Mark.LEAD)
@@ -827,13 +831,24 @@ class Board(val play: Play) {
         val part = play.trays.indexOfFirst { it.size in 1..2 }
         val need = 9 - play.trays.map { it.size }.sortedDescending().take(3).sum()
         val ok = n > 2 && wrong < 0 && part < 0
+        val fine = play.goodHands().size
+        if (fine > had) sound("valid", 100)
+        had = fine
+        if (play.reordered && play.trays != heard) sound("cut", 80)
+        heard = play.trays
         button(if (wrong >= 0) w.bad(wrong) else if (need > 0) w.need(need) else if (part >= 0) w.part(part) else w.go(n), ok)
         tip = if (wrong >= 0) w.badTip else if (play.reordered) w.moved else if (ok && n < 5) w.optional else if (ok) w.extra(l.size - 15) else w.tip
     }
 
+    /** شمار دست‌های جور و چیدنی که صدایش شنیده شد. */
+    private var had = 0
+    private var heard: List<List<Int>>? = null
+
     /** تا «آماده‌ام» (true)، «منفی» (false) یا پایان کار از بیرون (null) می‌ماند. */
     private suspend fun arrange(): Boolean? = coroutineScope {
         arranging = true
+        had = play.goodHands().size
+        heard = play.trays
         minus = if (v.lockedBy > 0) MinusButton.SHUT else MinusButton.OPEN
         presses.tryReceive()
         val redraw = launch { snapshotFlow { listOf(play.trays, play.current, play.bySuit) }.collect { draw(dragged) } }
@@ -885,7 +900,13 @@ class Board(val play: Play) {
     }
     fun tap(card: Int) {
         if (!arranging) return
-        if (play.trays.any { card in it }) play.untap(card) else play.tapCard(card)
+        if (play.trays.any { card in it }) {
+            play.untap(card)
+            sound("pick")
+        } else if (play.trays.any { it.size < 3 }) {
+            play.tapCard(card)
+            sound("place")
+        }
         draw()
     }
     fun drag(card: Int, x: Float, y: Float) {
@@ -898,6 +919,7 @@ class Board(val play: Play) {
         if (!arranging) return
         val q = (0..4).firstOrNull { abs(tray(it).first - x) < 61 && abs(tray(it).second - (y - 22)) < 43 }
         play.drop(card, q, if (q == null) 0 else ((x - tray(q).first) / 39).let { kotlin.math.round(it).toInt() } + 1)
+        sound(if (q == null) "pick" else "place")
         draw()
     }
     fun cancelDrag() {

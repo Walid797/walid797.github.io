@@ -151,3 +151,12 @@ The native app (`ramji-android/`) is offered as `/beta/<name>.apk`. The file is 
 - `POST /g/app/google` `{}` gives the web client id and a one-time nonce; with `{idToken}` it checks the Google signature, audience, issuer, time and nonce, and answers with a session `{t}`.
 - Fallback through the phone browser: `/g/auth/google?app=<PKCE challenge>` returns a one-time code to `net.hoshmand.ramji://auth`, and `POST /g/app/token` `{code, verifier}` changes it to a session.
 - Keep these routes backward compatible: installed apps depend on them.
+
+## 2.9.10: new recordings and pages for the native Me page
+
+- The 26 sounds of the list, and the sound for losing a hand, are recordings supplied by the owner of the game (they replace the CC0 ones of the same name). The shuffle (`riffle`) is made from the supplied shuffle: its uneven parts are levelled, the low thump at the end is removed, and a real CC0 riffle is mixed under it. The sounds that were not in the list (placing, picking, spreading, sorting and so on) are still the CC0 recordings named above.
+- Files: `i/snd-a2.flac`, `i/snd-b2.mp3`. The supplied sounds are already at their final loudness; `LV` holds only the correction for the older ones.
+- A player who loses a hand hears `lose`; the winner and watchers hear `win`.
+- `/?app=full&n=<account id>`: the app draws Me itself and opens the other pages from here with `ramjiOpen`. Only in this mode the service worker also runs inside the app, and the last answers of `hist`, `reps` and `panel` are kept on the phone for that account. Without `n` everything is as before for the installed betas.
+- `me.json` is the list on the native Me page.
+- Test: `node test/app-pages.js fa|en`.

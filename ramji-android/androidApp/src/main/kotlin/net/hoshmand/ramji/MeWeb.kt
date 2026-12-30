@@ -3,6 +3,7 @@ package net.hoshmand.ramji
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -20,7 +21,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 
 private const val HOST = "ramji.hoshmand.net"
 
-/** صفحه «من» از سایت. تنها همین دامنه داخل اپ باز می‌شود؛ هر نشانی دیگر به مرورگر می‌رود. */
+/** صفحه‌های سایت که از «من» باز می‌شود. تنها همین دامنه داخل اپ باز می‌شود؛ هر نشانی دیگر به مرورگر می‌رود. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun MeWeb(page: WebPage, modifier: Modifier) {
@@ -61,14 +62,18 @@ fun MeWeb(page: WebPage, modifier: Modifier) {
                         return true
                     }
                 }
+                page.back.run = { script, done -> evaluateJavascript(script) { done(it == "true") } }
                 page.back.ask = { done ->
                     evaluateJavascript("window.ramjiBack ? window.ramjiBack() : false") { done(it == "true") }
                 }
                 loadUrl(page.url)
             }
         },
+        // تا دیده نمی‌شود صفحه هم می‌داند پنهان است و کار پیوسته نمی‌کند
+        update = { it.visibility = if (current.value.hidden) View.INVISIBLE else View.VISIBLE },
         onRelease = {
             page.back.ask = null
+            page.back.run = null
             it.destroy()
         },
     )

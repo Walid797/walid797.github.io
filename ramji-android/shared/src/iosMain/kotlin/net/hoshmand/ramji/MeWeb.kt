@@ -42,7 +42,7 @@ private class Guard(private val page: () -> WebPage) : NSObject(), WKNavigationD
     }
 }
 
-/** صفحه «من» از سایت؛ همان صفحه‌ای که اندروید نشان می‌دهد. */
+/** صفحه‌های سایت که از «من» باز می‌شود. */
 @Composable
 fun MeWeb(page: WebPage, modifier: Modifier) {
     val current = rememberUpdatedState(page)
@@ -51,7 +51,10 @@ fun MeWeb(page: WebPage, modifier: Modifier) {
     UIKitView(
         modifier = modifier,
         factory = {
-            val web = WKWebView(CGRectZero.readValue(), WKWebViewConfiguration().apply { websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore() })
+            val web = WKWebView(CGRectZero.readValue(), WKWebViewConfiguration().apply { // صفحه‌ها و آخرین حال در گوشی می‌ماند. ذخیره بی‌انترنت (Service Worker) در آیفون تنها با دامنه بسته به اپ کار می‌کند (WKAppBoundDomains)
+                websiteDataStore = WKWebsiteDataStore.defaultDataStore()
+                limitsNavigationsToAppBoundDomains = true
+            })
             web.navigationDelegate = guard
             val pair = page.cookie.substringBefore(';')
             // مهمان نشست ندارد
@@ -65,10 +68,17 @@ fun MeWeb(page: WebPage, modifier: Modifier) {
                 ),
             )
             val load = { web.loadRequest(NSURLRequest(uRL = NSURL(string = page.url))); Unit }
-            if (cookie != null) web.configuration.websiteDataStore.httpCookieStore.setCookie(cookie, load) else load()
+            val jar = web.configuration.websiteDataStore.httpCookieStore
+            if (cookie != null) jar.setCookie(cookie, load)
+            else jar.getAllCookies { all ->
+                all?.forEach { c -> (c as? NSHTTPCookie)?.takeIf { it.domain == HOST }?.let { jar.deleteCookie(it, null) } }
+                load()
+            }
+            page.back.run = { script, done -> web.evaluateJavaScript(script) { r, _ -> done(r == true || r.toString() == "1") } }
             page.back.ask = { done -> web.evaluateJavaScript("window.ramjiBack ? window.ramjiBack() : false") { r, _ -> done(r == true || r.toString() == "1") } }
             web
         },
-        onRelease = { page.back.ask = null },
+        update = { it.hidden = current.value.hidden },
+        onRelease = { page.back.ask = null; page.back.run = null },
     )
 }

@@ -509,8 +509,8 @@ private fun Tools(game: Play, w: Words) {
         Modifier.offset(x.dp, 377.dp).size(50.dp).tap(onClick = go).background(Color(0xCC04161C), shape).border(1.dp, Hair, shape).padding(2.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { Txt(text, size = 11f, weight = W600, line = 1.35f, align = TextAlign.Center) }
-    tool(if (game.bySuit) w.byRank else w.bySuit, 46, "sort") { game.toggleOrder() }
-    tool(w.clear, 316, "clear") { game.clear() }
+    tool(if (game.bySuit) w.byRank else w.bySuit, 46, "sort") { game.sounds?.play("sort"); game.toggleOrder() }
+    tool(w.clear, 316, "clear") { game.sounds?.play("clear"); game.clear() }
 }
 
 @Composable

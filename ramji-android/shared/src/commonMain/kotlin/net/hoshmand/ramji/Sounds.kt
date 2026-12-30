@@ -49,15 +49,17 @@ class Sounds(private val store: Store, private val speaker: Speaker?) {
     }
 
     companion object {
-        private val TAKES = mapOf("deal" to 7, "flip" to 4, "cut" to 2, "tick" to 2)
-        private val CARDS = setOf("deal", "flip", "cut", "gather")
+        private val TAKES = mapOf("deal" to 7, "flip" to 4, "cut" to 2, "tick" to 2,
+            "riffle" to 2, "bridge" to 3, "tap" to 2, "place" to 3, "pick" to 4)
+        private val CARDS = setOf("deal", "flip", "cut", "gather", "place", "pick", "tap", "riffle", "bridge", "sort", "clear")
         private val SIDES = setOf("deal", "flip", "gather", "ready")
-        private val FIXED = setOf("cut", "tick")
+        private val FIXED = setOf("cut", "tick", "riffle")
         private val STEPS = listOf(1f, 9 / 8f, 5 / 4f, 3 / 2f, 5 / 3f)
         /** نام همه فایل‌ها، برای آماده کردن پیش از نخستین پخش. */
         val files = listOf(
             "deal", "flip", "cut", "gather", "ready", "owner", "win", "minus", "tick", "emoji", "message", "seat", "leave",
             "hammer", "cheer", "four", "end", "request", "timeup", "prize", "bet", "refund", "gift",
+            "lose", "spread", "wave", "tap", "riffle", "bridge", "bloom", "swirl", "place", "pick", "sort", "clear", "valid", "count",
         ).flatMap { n -> List(TAKES[n] ?: 1) { "$n${it + 1}" } }
     }
 }

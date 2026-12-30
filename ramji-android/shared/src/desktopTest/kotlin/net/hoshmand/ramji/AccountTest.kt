@@ -130,7 +130,7 @@ class AccountTest {
             shot("home")
             tap("me")
             until("the me page") { pages.isNotEmpty() }
-            assertTrue(pages.last().url.endsWith("/?app=full&lang=fa&p=acct"), pages.last().url)
+            assertTrue(pages.last().url.endsWith("/?app=full&lang=fa&p=acct&n=${state.live!!.id}"), pages.last().url)
             assertTrue(pages.last().cookie.startsWith("rs=${state.token};"))
 
             // خروج از داخل صفحه
@@ -149,6 +149,7 @@ class AccountTest {
             assertEquals(0, ProcessBuilder("node", "--no-warnings", "-e", sql, db).inheritIO().start().waitFor())
             tap("me")
             runOnIdle { pages.last().command("menu") }
+            repeat(3) { pass() }
             until("the new level") { state.profile?.level == 4 }
             assertEquals(4, state.profile?.table)
 

@@ -40,6 +40,20 @@ data class Live(
     /** کسانی که از آن‌ها خواسته‌ام دوست شوند. */
     val asked: List<String> = emptyList(),
     val blocked: List<String> = emptyList(),
+    /** شناسه هشت‌رقمی. */
+    val pid: String = "",
+    /** راه‌های ورود وصل‌شده: google و دیگران. */
+    val nets: List<String> = emptyList(),
+    val showChairs: Boolean = false,
+    /** حساب گوگل عکس دارد. */
+    val linked: Boolean = false,
+    /** عکسی که خودش گذاشته است. */
+    val ownPhoto: Boolean = false,
+    /** صاحب بازی: پنل مدیر و گزارش‌ها. */
+    val owner: Boolean = false,
+    val reports: Int = 0,
+    /** پشتیبان درایو: null یعنی ندارد؛ وگرنه نشان کنار آن. */
+    val drive: String? = null,
 ) {
     val online get() = friends.filter { it.on > 0 }
 
@@ -69,6 +83,14 @@ data class Live(
             title = u.num("ti") ?: 1,
             asked = (u["out"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content },
             blocked = u["blk"].list().map { it.str("id") },
+            pid = u.str("pid"),
+            nets = (u["nets"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content },
+            showChairs = u.num("shw") == 1,
+            linked = u.num("acc") == 1,
+            ownPhoto = u.num("own") == 1,
+            owner = u.num("all") == 1,
+            reports = u.num("rn") ?: 0,
+            drive = (u["dv"] as? JsonObject)?.let { if (!it["on"].flag()) "" else if (it.str("err").isNotEmpty()) "!" else "✓" },
         )
 
         fun unpack(text: String?): Live? = text?.let { t -> runCatching { of(Json.parseToJsonElement(t) as JsonObject) }.getOrNull() }
@@ -83,7 +105,7 @@ data class Found(val pid: String, val name: String, val look: Int, val pic: Stri
 
 /** کارهای حساب (‎/g/acc). */
 suspend fun accountAct(http: Http, kind: String, values: Map<String, String> = emptyMap()): AccountReply = try {
-    val body = buildJsonObject { put("k", kind); for ((k, v) in values) put(k, v) }.toString()
+    val body = buildJsonObject { put("k", kind); for ((k, v) in values) if (kind == "look" || kind == "show") put(k, v.toInt()) else put(k, v) }.toString()
     val r = http.send("POST", "/g/acc", mapOf("content-type" to "application/json"), body)
     val v = runCatching { Json.parseToJsonElement(r.body) as? JsonObject }.getOrNull()
     fun JsonObject.str(k: String) = (get(k) as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content.orEmpty()
