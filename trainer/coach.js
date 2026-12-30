@@ -97,5 +97,37 @@ function method(cards){
   })(0,0,[]);
   return best;
 }
-return {triples,sampler,table,search,evaluate,solve,method};
+const key=h=>[...h].sort((a,b)=>a-b).join();
+/* یک قدم قابل فهم: یک، دو یا سه دست را باز کن و با همان کارت‌ها و کارت‌های اضافه بهتر بساز.
+   کمترین تعداد دست باز شده که سود محسوس دارد برنده است */
+function improve(hands,cards,samples,dealer=0,W=table(samples)){
+  const cur=evaluate(hands,samples,dealer), val=hs=>{let v=0,p=1;[...hs].map(h=>R.power(h)).sort((a,b)=>b-a).forEach((x,i)=>{const w=W[i](x);v+=(i+1)*w;p*=w});return hs.length===5?v+5*p:v};
+  const used=hands.flat(), spare=cards.filter(c=>!used.includes(c)), n=hands.length, base=val(hands);
+  if(n<3)return null;
+  for(let open=1;open<=Math.min(3,n);open++){
+    let top=[];
+    (function pick(i,out){
+      if(out.length<open){for(;i<n;i++)pick(i+1,[...out,i]);return}
+      const keep=hands.filter((_,j)=>!out.includes(j)), pool=[...out.flatMap(j=>hands[j]),...spare];
+      if(pool.length>14)return; /* با دست‌های نیمه‌کاره، جستجوی کامل کار solve است */
+      const T=triples(pool), want=Math.min(5-keep.length,open+(n<5?1:0));
+      (function go(s,m,l){if(l.length>=open){const v=val([...keep,...l]);if(v>base+.15)top.push({v,out,l:[...l],keep})}
+        if(l.length===want)return;for(let q=s;q<T.length;q++)if(!(T[q].m&m)){l.push(T[q].h);go(q+1,m|T[q].m,l);l.pop()}})(0,0,[]);
+      if(top.length>400)top=top.sort((a,b)=>b.v-a.v).slice(0,40);
+    })(0,[]);
+    const best=top.sort((a,b)=>b.v-a.v).slice(0,8).map(t=>({t,r:evaluate([...t.keep,...t.l],samples,dealer)})).sort((a,b)=>b.r.net-a.r.net)[0];
+    if(best&&best.r.net-cur.net>=.3)return {before:cur,after:best.r,gain:best.r.net-cur.net,
+      out:hands.filter(h=>!best.r.hands.some(x=>key(x)===key(h))),build:best.r.hands.filter(h=>!hands.some(x=>key(x)===key(h)))};
+  }
+  return null;
+}
+/* راه از چیدمان بازیکن تا بهترین، حداکثر چند قدم */
+function path(hands,cards,best,samples,dealer=0,max=4){
+  const steps=[],W=table(samples);let cur=hands;
+  while(steps.length<max){const s=improve(cur,cards,samples,dealer,W);if(!s)break;steps.push(s);cur=s.after.hands}
+  const now=evaluate(cur,samples,dealer);
+  if(best.net-now.net>=.3){const s={before:now,after:best,gain:best.net-now.net,out:now.hands.filter(h=>!best.hands.some(x=>key(x)===key(h))),build:best.hands.filter(h=>!now.hands.some(x=>key(x)===key(h)))};if(steps.length>=max)steps[max-1]={...s,before:steps[max-1].before,out:steps[max-1].before.hands.filter(h=>!best.hands.some(x=>key(x)===key(h))),build:best.hands.filter(h=>!steps[max-1].before.hands.some(x=>key(x)===key(h))),gain:best.net-steps[max-1].before.net};else steps.push(s)}
+  return steps;
+}
+return {triples,sampler,table,search,evaluate,solve,method,improve,path};
 });
