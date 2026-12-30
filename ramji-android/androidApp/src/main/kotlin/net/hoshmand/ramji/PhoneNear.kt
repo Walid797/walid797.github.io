@@ -9,6 +9,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -101,7 +102,13 @@ class PhoneNear(private val activity: ComponentActivity) : NearGear {
                 val size = ResolutionSelector.Builder().setResolutionStrategy(ResolutionStrategy(android.util.Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build()
                 val screen = Preview.Builder().setResolutionSelector(size).build().also { it.surfaceProvider = picture.surfaceProvider }
                 val eyes = ImageAnalysis.Builder().setResolutionSelector(size).setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
-                eyes.setAnalyzer(reader) { frame -> frame.use { read(it) }?.let(eye::found) }
+                var last = 0L
+                eyes.setAnalyzer(reader) { frame ->
+                    // هشت بار در ثانیه بس است؛ گوشی‌های ضعیف داغ نمی‌شوند
+                    val now = SystemClock.elapsedRealtime()
+                    val text = frame.use { if (now - last < 120) null else { last = now; read(it) } }
+                    if (text != null) eye.found(text)
+                }
                 p.unbindAll()
                 p.bindToLifecycle(activity, one.second.cameraSelector, screen, eyes)
                 eye.ready(one.first, all.map { it.third })
@@ -131,7 +138,7 @@ class PhoneNear(private val activity: ComponentActivity) : NearGear {
      */
     private fun ready() = factory ?: run {
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(activity.applicationContext).createInitializationOptions())
-        PeerConnectionFactory.builder().setOptions(PeerConnectionFactory.Options().apply { disableNetworkMonitor = true }).createPeerConnectionFactory().also { factory = it }
+        PeerConnectionFactory.builder().setOptions(PeerConnectionFactory.Options().apply { disableNetworkMonitor = true; networkIgnoreMask = LOOPBACK }).createPeerConnectionFactory().also { factory = it }
     }
 
     private val net by lazy { activity.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager }
@@ -293,6 +300,8 @@ class PhoneNear(private val activity: ComponentActivity) : NearGear {
 
     companion object {
         private const val TAG = "RamjiNear"
+        /** ADAPTER_TYPE_LOOPBACK در کتابخانه؛ در جاوا خودش کنار گذاشته نمی‌شود. */
+        private const val LOOPBACK = 1 shl 4
         private val SIM = Regex("rmnet|ccmni|pdp|seth|wwan|dummy|tun")
         private val HINTS = mapOf(DecodeHintType.TRY_HARDER to true)
 

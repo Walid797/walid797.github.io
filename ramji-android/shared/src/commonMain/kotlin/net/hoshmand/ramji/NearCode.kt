@@ -43,7 +43,7 @@ internal class NearCode(val kind: Char, val id: String, val user: String, val wo
         fun of(sdp: String, kind: Char, id: String): NearCode {
             fun find(r: String) = Regex(r, RegexOption.IGNORE_CASE).find(sdp)?.groupValues?.get(1).orEmpty()
             val print = find("a=fingerprint:sha-256 ([0-9A-F:]+)").split(':').map { it.toInt(16).toByte() }.toByteArray()
-            val places = CANDIDATE.findAll(sdp).map { it.groupValues[1] to it.groupValues[2].toInt() }.distinct().sortedBy { rank(it.first) }.take(5).toList()
+            val places = CANDIDATE.findAll(sdp).map { it.groupValues[1] to it.groupValues[2].toInt() }.filter { (a, _) -> !a.startsWith("127.") && a != "::1" }.distinct().sortedBy { rank(it.first) }.take(5).toList()
             return NearCode(kind, id, find("a=ice-ufrag:(\\S+)"), find("a=ice-pwd:(\\S+)"), BYTES.encode(print), places)
         }
 

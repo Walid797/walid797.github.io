@@ -153,7 +153,7 @@ class NearTest {
 
     @Test fun `codes are the same as on the site`() {
         val sdp = "v=0\r\na=ice-ufrag:Ab+/\r\na=ice-pwd:0123456789abcdef01234567\r\na=fingerprint:sha-256 " + List(32) { "%02X".format(it * 7 and 255) }.joinToString(":") +
-            "\r\na=candidate:1 1 udp 2 100.64.0.9 5000 typ host\r\na=candidate:2 1 udp 2 x-y.local 5001 typ host\r\na=candidate:3 1 UDP 2 192.168.43.1 5002 typ host generation 0\r\na=candidate:4 1 tcp 2 192.168.43.1 9 typ host\r\n"
+            "\r\na=candidate:1 1 udp 2 100.64.0.9 5000 typ host\r\na=candidate:2 1 udp 2 x-y.local 5001 typ host\r\na=candidate:3 1 UDP 2 192.168.43.1 5002 typ host generation 0\r\na=candidate:5 1 udp 2 127.0.0.1 5003 typ host\r\na=candidate:6 1 udp 2 ::1 5004 typ host\r\na=candidate:4 1 tcp 2 192.168.43.1 9 typ host\r\n"
         val code = NearCode.of(sdp, 'o', "ab12")
         assertEquals("RL1|o|ab12|Ab+/|0123456789abcdef01234567|AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK-2vcTL0tk|192.168.43.1~5002,100.64.0.9~5000,x-y.local~5001", code.toString())
         val back = assertNotNull(NearCode.parse(code.toString()))
