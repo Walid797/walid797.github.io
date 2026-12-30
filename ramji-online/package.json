@@ -1,6 +1,6 @@
 {
   "name": "ramji",
-  "version": "2.9.11",
+  "version": "2.9.12",
   "private": true,
   "description": "Ramji card game",
   "main": "server.js",

@@ -855,7 +855,7 @@ async function dress(){
 /* طرح همه کسانی که سر میزند از پیش آماده می‌شود: اگر لیدری به هر کدام برسد، میزش حاضر است */
 let WK=''; function warm(){const l=S.seats.filter(s=>s&&!s.bot).flatMap(s=>[s.tb&&`/i/tall${s.tb}.webp`,s.bk&&`/i/back${s.bk}.webp`,s.tb&&`/i/table${s.tb}.webp`,s.ch&&`/i/chair${s.ch}.webp`,s.fr&&`/i/frame${s.fr}.webp`]).filter(Boolean),k=l.join();if(k===WK)return;WK=k;l.forEach(pic0)}
 /* همه طرح‌ها یک بار در گوشی دانلود می‌شود و می‌ماند */
-const ARTS=[...Array.from({length:14},(_,i)=>'ava'+(i+1)),...['chair','frame','tall','back','table'].flatMap(k=>Array.from({length:12},(_,i)=>k+(i+1))),...[1,2,3,4,5,6].map(i=>'hand'+i),'coin','lead',...[1,2,3,4,5,6,7,8].flatMap(i=>['talla'+i,'tablea'+i])].map(x=>`/i/${x}.webp`); if(!APP)ARTS.unshift('/i/snd-a3.flac','/i/snd-b3.mp3');
+const ARTS=[...Array.from({length:14},(_,i)=>'ava'+(i+1)),...['chair','frame','tall','back','table'].flatMap(k=>Array.from({length:12},(_,i)=>k+(i+1))),...[1,2,3,4,5,6].map(i=>'hand'+i),'coin','lead',...[1,2,3,4,5,6,7,8].flatMap(i=>['talla'+i,'tablea'+i])].map(x=>`/i/${x}.webp`); if(!APP)ARTS.unshift('/i/snd-a4.flac','/i/snd-b3.mp3');
 let artN=-1, artOn=false; const artUi=()=>{const e=$('arts');if(e)e.textContent=artN<0?'':artN<ARTS.length?t('artsN',artN,ARTS.length):t('artsOk')};
 async function fillArt(){
   if(APP&&!NAT||artOn||!window.caches||artN===ARTS.length)return; artOn=true;
@@ -1599,7 +1599,7 @@ else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEA
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(APP){}else if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.9.11', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.9.12', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER&&!NAT){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator&&(!APP||NAT)){

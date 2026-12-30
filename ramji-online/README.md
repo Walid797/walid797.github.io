@@ -168,3 +168,7 @@ The native app (`ramji-android/`) is offered as `/beta/<name>.apk`. The file is 
 - Close recordings get a small room so that they sound like the same table.
 - Sources, all CC0 (checked on each freesound.org page), author and number: noah0189 (264499), deleted_user_2104797 (325254), kyles (454222), IENBA (488472), HoseNoseSounds (510735), paulmerlo (539274), moogleoftheages (561359), prueslove (586974), dannydandanshababaloo (593180), Dentrabert (673315), JesterWhoo (706982), Za-Games (540369), AnikadeBeer_231312 (707910), Cultureshock007 (719539), Vrymaa (734631), qubodup (743671), Magnesus (749323), Nox_Sound (790019), hz37 (792298), Leonardmedia.nl (808200), bangcorrupt (832998), AardsReal (842173), Robo9418 (863035).
 - The player card shows table and chairs without the dark boxes; on narrow phones its header leaves more room for the name.
+
+## 2.9.12: the earlier sound for a lost hand
+
+- `lose` is again the recording supplied by the owner of the game, unchanged. The short sounds are now in `i/snd-a4.flac`; the long ones stay in `i/snd-b3.mp3`.
