@@ -89,7 +89,7 @@ Facebook stays hidden until `FACEBOOK_PUBLIC=1` is set; `/?fb=1` shows its butto
 
 ## 2.8: admin panel
 
-- Owner accounts (`vip.json`) see "Admin panel" in Me: accounts with name, ID, email, online state, last visit and game numbers; active tables; totals. The server checks the owner on every call (`k:'panel'` in `/g/acc`); table codes and cards are not sent.
+- Owner accounts (`vip.json`) see "Admin panel" in Me: accounts with name, ID, email, online state, last visit and game numbers; active tables; totals. The server checks the owner on every call (`k:'panel'` in `/g/acc`); cards are not sent (table codes are, since 2.9.15).
 - Google sign-in now asks for `email`. It is kept in `idents.em`, shown only in the panel, deleted with the account and left out of the copy in Google Drive. Accounts made before 2.8 get it at their next Google sign-in.
 - Test: `node test/admin-panel.js fa|en`.
 
@@ -180,3 +180,9 @@ The native app (`ramji-android/`) is offered as `/beta/<name>.apk`. The file is 
 - The owner is invisible: players and watchers never see the owner, and there is no voice at all — the peek source turns the voice loop off (`PEEK`). The privacy page says the owner may watch an active table for fair play, without voice. Leaving goes back to the panel.
 - Tests: `node test/admin-peek.js`, `node test/admin-peek-ui.js fa|en`.
 
+## 2.9.16: the quiet view inside the app
+
+- "Back to panel" and the phone's back button return to the panel in the native app too (its page opens at `p=acct`).
+- The app kept reports under a wrong name (`reps`, the server knows `reports`), so the owner saw a false "No internet connection" note.
+- The privacy page says plainly that players are not told when the owner is watching.
+- `test/admin-peek.js` proves that the owner's view is the same whatever the hidden hands are.

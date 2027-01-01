@@ -952,7 +952,7 @@ async function letter(id){
 }
 async function look(){try{const r=await api('/g/me');if(r.ok)got(await r.json());return ''}catch(e){return e.message}}
 /* فهرست‌هایی که در اپ بی‌انترنت هم باز می‌شود: آخرین پاسخ سرور می‌ماند */
-const kept1=(k,o)=>NAT&&['hist','reps','panel'].includes(k)&&!(o&&(o.q||o.p||o.i!==undefined||o.f&&o.f!=='all'))?'ramji-sv-'+k+(o&&o.tab||''):'', saved1=(k,o)=>{const x=kept1(k,o),v=x&&LS.get(x);return v&&ACC.u&&v.u===ACC.u.id?v.r:null};
+const kept1=(k,o)=>NAT&&['hist','reports','panel'].includes(k)&&!(o&&(o.q||o.p||o.i!==undefined||o.f&&o.f!=='all'))?'ramji-sv-'+k+(o&&o.tab||''):'', saved1=(k,o)=>{const x=kept1(k,o),v=x&&LS.get(x);return v&&ACC.u&&v.u===ACC.u.id?v.r:null};
 async function acc(k,o){try{const r=await api('/g/acc',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({k,...o})}),v=await r.json();if(r.status===401){got({p:ACC.p,u:null});if(!src)menu();return 'login'}if(!r.ok){(src?toast:note)(t(v.e==='slow'?'slow':v.e==='pic'?'aBad':'netE'));return 'err'}const old=ACC.u;if(old&&v.u){old.friends=v.u.friends;old.reqs=v.u.reqs}got(v);const x=kept1(k,o);if(x&&v.r&&ACC.u)LS.set(x,{u:ACC.u.id,r:v.r});return v.r||''}catch(e){const s=saved1(k,o);if(s)return s;(src?toast:note)(t('netE'));return 'err'}}
 const asked=r=>{const k={none:'aNone',already:'aAlready',friends:'aNow1',asked:'aSent',slow:'slow'}[r];if(k)(src?toast:note)(t(k))};
 /* انتخاب آواتار: برای مهمان و برای حساب */
@@ -1613,11 +1613,11 @@ for(const [o,e] of [[document,'visibilitychange'],[window,'pagehide']])o.addEven
 if(APP){
   document.body.classList.add(FULL?'infull':'inapp','wait'); LS.set('ramji-lang',lang); window.ramjiBack=()=>{if(PEEK){peekOut();return true}if(page==='acct'||!APPPAGES.includes(page))return false;if(NAT&&(UP[page]||'acct')!=='gifts'&&(UP[page]||'acct')!=='quest'){screen('acct');return false}go(UP[page]||'acct');return true};
   screen('acct');
-  const start=()=>{const p=QS.get('p');document.body.classList.remove('wait');if(p&&APPPAGES.includes(p)&&p!=='acct'){go(p);UP[p]='menu';document.querySelectorAll('#'+p+' .bk').forEach(b=>b.dataset.back='menu')}};
+  const start=()=>{const p=QS.get('p');document.body.classList.remove('wait');if(NAT&&LS.get('ramji-to')==='panel'){LS.del('ramji-to');return go('panel')}if(p&&APPPAGES.includes(p)&&p!=='acct'){go(p);UP[p]='menu';document.querySelectorAll('#'+p+' .bk').forEach(b=>b.dataset.back='menu')}};
   /* اپ صفحه‌ای را می‌خواهد: true یعنی همین حالا باز است؛ false یعنی هنوز آماده نیست و اپ دوباره می‌پرسد */
   window.ramjiOpen=(p,l,q)=>{if(q!==undefined)quiet0=!!q;if(l&&l!==lang){LS.set('ramji-lang',l);speak(l)}if(document.body.classList.contains('wait'))return false;$('home').scrollTop=0;go(p);return page===p};
-  const store=async()=>{for(const [k,o] of [['hist'],...(ACC.u&&ACC.u.all?[['reps'],['panel',{q:'',f:'all',p:0,tab:'on'}]]:[])])await acc(k,o)};
-  if(APPG&&NAT){for(const k of ['ramji-acc','ramji-sv-hist','ramji-sv-reps','ramji-sv-panelon','ramji-sv-panelpc'])LS.del(k);if(window.caches)caches.delete('ramji-pic-1').catch(()=>{})}
+  const store=async()=>{for(const [k,o] of [['hist'],...(ACC.u&&ACC.u.all?[['reports'],['panel',{q:'',f:'all',p:0,tab:'on'}]]:[])])await acc(k,o)};
+  if(APPG&&NAT){for(const k of ['ramji-acc','ramji-sv-hist','ramji-sv-reports','ramji-sv-panelon','ramji-sv-panelpc'])LS.del(k);if(window.caches)caches.delete('ramji-pic-1').catch(()=>{})}
   if(APPG){const m=location.hash.match(/^#(\d{1,2})\.((?:[\da-f]{2})+)$/);ACC={p:ACC.p,u:null};me={name:R.cleanName(m?new TextDecoder().decode(new Uint8Array(m[2].match(/../g).map(x=>parseInt(x,16)))):'')||t('guestL'),look:m?+m[1]%R.LOOKS:0};LS.set('ramji-me',me);screen('acct');paint();start();look()}
   /* آخرین حال ذخیره‌شده همین کس فوری نشان داده می‌شود؛ تازه‌اش پس از آن می‌رسد */
   let shown=false; if(NAT&&!APPG&&ACC.u&&ACC.u.id===QS.get('n')){const u=ACC.u;shown=true;me={name:u.name,look:u.look,g:1};screen('acct');paint();start()}else if(NAT)ACC={p:ACC.p||[],u:null};
@@ -1632,7 +1632,7 @@ else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEA
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(APP){}else if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.9.15', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.9.16', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER&&!NAT){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator&&(!APP||NAT)){

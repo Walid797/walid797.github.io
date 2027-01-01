@@ -33,5 +33,10 @@ await own.screenshot({path:`/tmp/peek-table-${L}.png`});
 await own.click('#peekout');await own.waitForSelector('#panel:not([hidden])',{timeout:15000});await own.waitForSelector('.pt',{timeout:8000});
 ok(!await own.evaluate(()=>document.body.classList.contains('peek')),'left quiet view');
 ok(await own.evaluate(()=>document.querySelector('#home').scrollWidth<=innerWidth),'nothing wider than the phone');
+// inside the native app: the page opens at acct and the app asks for the panel
+await own.evaluate(()=>localStorage.removeItem('ramji-to'));await own.goto(`${B}/?app=full&lang=${L}&p=acct&n=${oid}`);const inPanel=()=>own.waitForFunction(()=>!document.getElementById('panel').hidden&&document.querySelector('#panel .pvw'),null,{timeout:15000});
+await own.waitForFunction(l=>window.ramjiOpen&&window.ramjiOpen('panel',l,true),L,{timeout:15000});await inPanel();await zz(500);ok(await own.evaluate(()=>document.getElementById('note').hidden&&!!localStorage.getItem('ramji-sv-reports')),'no false no-internet note; reports are kept');ok(await own.evaluate(()=>getComputedStyle(document.querySelector('.pvw')).backgroundColor!=='rgba(0, 0, 0, 0)'),'the button has its colour');await own.locator('.pvw').scrollIntoViewIfNeeded();await own.screenshot({path:`/tmp/peek-app-panel-${L}.png`});
+for(const how of ['button','phone back']){await own.click('.pvw');await own.waitForFunction(()=>document.body.classList.contains('play')&&document.body.classList.contains('peek'),null,{timeout:15000});await zz(1500);await own.screenshot({path:`/tmp/peek-app-${L}.png`});
+if(how==='button')await own.click('#peekout');else ok(await own.evaluate(()=>window.ramjiBack()),'phone back is taken');await zz(600);await inPanel();ok(!await own.evaluate(()=>document.body.classList.contains('peek')),'app: back in the panel with '+how)}
 live=false;ok(!own.errs.filter(x=>!/40[13]/.test(x)).length,'no page errors '+own.errs.join('|'));
 console.log(bad?'FAIL':'peekui all ok');await b.close();end(bad?1:0)})().catch(e=>{console.log('STOP peekui',String(e&&e.stack||e).slice(0,400));end(1)});

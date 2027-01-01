@@ -329,5 +329,5 @@ body.peek #chat,body.peek #mic,body.peek #face,body.peek #eye,body.peek #go,body
 #peekbar{position:absolute;left:10px;top:8px;z-index:650;display:none}
 body.peek #peekbar{display:block}
 #peekbar button{min-height:40px;border:0;border-radius:20px;padding:0 18px;background:var(--pearl);color:var(--ink);font-weight:800;font-size:15px;box-shadow:0 8px 20px #0007}
-.pt .pvw{margin-inline-start:auto;min-height:34px;border:0;border-radius:17px;padding:0 16px;background:var(--champ);color:var(--ink);font-weight:800;font-size:13px;box-shadow:0 4px 12px #0006}
+#home .pt .pvw{margin-inline-start:auto;min-height:34px;border:0;border-radius:17px;padding:0 16px;background:var(--champ);color:var(--ink);font-weight:800;font-size:13px;box-shadow:0 4px 12px #0006}
 .pt>p{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

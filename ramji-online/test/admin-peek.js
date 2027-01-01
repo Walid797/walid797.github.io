@@ -24,7 +24,7 @@ const started=await wait(async()=>{let y;for(const [p,v] of V)y=await p.st(v);re
 ok(started,'table started: phase '+(started&&started.phase));
 const code=V[0][1].c;
 // every card is still hidden (build phase: nothing opened)
-const r0=room(code);const hidden=(r0.D.got||[]).flat();const openStr=JSON.stringify([r0.D.field,r0.D.owner,r0.D.key]);
+const r0=room(code);
 ok((r0.sp||[]).length===0,'no spectators before peek');
 // non-owner and guest are refused
 ok((await a.peek(code)).s===403,'a player cannot peek');
@@ -41,8 +41,8 @@ ok(v.you===0,'ghost sits at 0 so seat math works');
 ok(Array.isArray(v.r&&v.r.got)&&v.r.got.length===0,'ghost gets no hand');
 ok(v.mine===undefined,'ghost gets no arrangement');
 // NOT ONE hidden card leaks
-const js=JSON.stringify(v);const leaked=hidden.filter(x=>typeof x==='string'&&!openStr.includes('"'+x+'"')&&js.includes('"'+x+'"'));
-ok(leaked.length===0,'no hidden card leaks ('+leaked.slice(0,3).join()+')');
+const R=require(AP+'/public/engine.js'),see=(r,i,o)=>JSON.stringify(R.view(r,i,1,{g:0,n:0,m:0,...o})),q=JSON.parse(before);q.D.four=-1;const q2=JSON.parse(JSON.stringify(q));q2.D.got=q2.D.got.map(h=>h.map(c=>(c+1)%52));q2.D.all=q2.D.all.map(h=>h.map(c=>(c+1)%52));q2.ready=q.ready.map(x=>x&&{...x,h:x.h.map(()=>[0,1,2])});
+ok(q.D.got.flat().length===51,'51 hidden cards in the deal');ok(see(q,0,{})!==see(q2,0,{}),'a player view does change with the hand (the check can see cards)');ok(see(q,-1,{ghost:1})===see(q2,-1,{ghost:1}),'the owner view is the same for any hidden hands');
 // players never learn the owner watched
 const ps=await a.st(V[0][1]);ok((ps.sp||[]).length===0&&ps.me===undefined,'players see no watcher');
 // same-version shortcut
