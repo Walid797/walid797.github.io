@@ -278,15 +278,15 @@ function actS(r,n,k,d,now){
 const hears=(r,to,from)=>(from<3||!!(spec(r,from)||{}).mic)&&(!!r.mix||(to<3)===(from<3));
 /* آنچه یک بازیکن اجازه دارد ببیند. کارت دیگران فقط بعد از آماده شدن هر سه نفر می‌آید */
 function view(r,i0,now,o={}){
-  const w=i0>2?spec(r,i0):null, i=w?w.v:i0, L=leadOf(r), boss1=L>=0&&r.seats[L]||{};
+  const ghost=o.ghost, w=ghost?null:(i0>2?spec(r,i0):null), i=ghost?0:(w?w.v:i0), L=leadOf(r), boss1=L>=0&&r.seats[L]||{};
   const D=r.D, n=o.g===r.g?Math.min(o.n|0,r.log.length):0, on=o.on||[1,1,1];
-  const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,fr:s.fr||0,ch:s.ch||0,ti:s.ti||0,tb:s.tb||0,bk:s.bk||0,mic:s.mic||0,on:s.bot||on[k]?1:0,pd:s.pd?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||!w&&e.to===i)&&(e.k!=='m'||!e.w&&!w||e.w===2||e.w===1&&!!w)),evn:r.evn,
-    lead:r.ar?-1:L,goal:r.goal||100,bet:r.bet||0,ar:r.ar||0,till:r.till||0,tb:r.ar?'a'+r.ar:boss1.tb||1,bk:boss1.bk||1,open:r.open?1:0,mix:r.mix?1:0,sp:crowd(r).map(s=>({n:s.n,name:s.name,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,mic:s.mic,on:s.on,to:s.to,q:s.q&&(!w&&i===L||w===s)?s.q:undefined}))};
-  if(w)v.me=w.n; else if(r.give&&(r.give.to===i||i===L))v.give=r.give;
+  const v={now,you:i,g:r.g,rid:r.rid,phase:r.phase,startAt:r.startAt,seats:r.seats.map((s,k)=>s&&{name:s.name||'',bot:s.bot||0,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,fr:s.fr||0,ch:s.ch||0,ti:s.ti||0,tb:s.tb||0,bk:s.bk||0,mic:s.mic||0,on:s.bot||on[k]?1:0,pd:s.pd?1:0}),tot:r.tot,negs:r.negs,log:{n,l:r.log.slice(n)},ev:r.ev.filter(e=>e.i>(o.m|0)&&(e.k!=='s'||!ghost&&!w&&e.to===i)&&(e.k!=='m'||!e.w&&!w||e.w===2||e.w===1&&!!w)),evn:r.evn,
+    lead:r.ar?-1:L,goal:r.goal||100,bet:r.bet||0,ar:r.ar||0,till:r.till||0,tb:r.ar?'a'+r.ar:boss1.tb||1,bk:boss1.bk||1,open:r.open?1:0,mix:r.mix?1:0,sp:crowd(r).map(s=>({n:s.n,name:s.name,look:s.look,uid:s.uid||'',pic:s.pic||'',lv:s.lv||0,mic:s.mic,on:s.on,to:s.to,q:s.q&&(!w&&!ghost&&i===L||w===s)?s.q:undefined}))};
+  if(w)v.me=w.n; else if(ghost)v.me=-1; else if(r.give&&(r.give.to===i||i===L))v.give=r.give;
   if(D&&r.phase!=='lobby'){
-    v.r={dealer:D.dealer,field:D.field,owner:D.owner,key:D.key,got:w?[]:D.got[i],at:r.roundAt,buildEnd:r.buildEnd,four:D.four>=0?{p:D.four,c:fours(D.all[D.four])}:null};
+    v.r={dealer:D.dealer,field:D.field,owner:D.owner,key:D.key,got:(w||ghost)?[]:D.got[i],at:r.roundAt,buildEnd:r.buildEnd,four:D.four>=0?{p:D.four,c:fours(D.all[D.four])}:null};
     v.ready=r.ready.map(x=>x?x.h.length:-1); v.lock=r.lock; v.next=r.next; v.res=r.res; if(r.res&&r.res.over&&r.pay)v.pay=r.pay.l; v.showAt=r.showAt; v.restEnd=r.restEnd; v.kick=kickAt(r); v.gone=(r.gone||[0,0,0]).map(x=>x&&x+KICK);
-    if(!w&&r.ready[i])v.mine=r.ready[i];
+    if(!w&&!ghost&&r.ready[i])v.mine=r.ready[i];
   }
   return v;
 }

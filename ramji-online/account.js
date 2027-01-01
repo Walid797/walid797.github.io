@@ -347,7 +347,7 @@ function panel(d,now){
   const n=(q,...a)=>one('SELECT count(*) n FROM '+q,...a).n, day=R.dayOf(now)*R.DAY-162e5, wk=day-6*R.DAY, on=[now-50000,now-45000];
   const T=[]; let guests=0; for(const {code} of all('SELECT DISTINCT code FROM seen WHERE at>?',now-45000)){
     const r=room(code); if(!r)continue; const here=new Set(all('SELECT seat FROM seen WHERE code=? AND at>?',code,now-45000).map(x=>x.seat)), P=r.seats.map((s,i)=>s&&{n:s.bot?'':s.name,b:s.bot||0,g:!s.bot&&!s.uid?1:0,on:s.bot||here.has(i)?1:0,t:r.tot[i]}), W=(r.sp||[]).filter(s=>here.has(s.n));
-    if(!P.some(p=>p&&!p.b&&p.on)&&!W.length)continue; guests+=P.filter(p=>p&&p.g&&p.on).length+W.filter(s=>!s.uid).length; T.push({p:P,w:W.length,s:r.phase==='lobby'?0:1,ar:r.ar||0,bet:r.bet||0})}
+    if(!P.some(p=>p&&!p.b&&p.on)&&!W.length)continue; guests+=P.filter(p=>p&&p.g&&p.on).length+W.filter(s=>!s.uid).length; T.push({c:code,p:P,w:W.length,s:r.phase==='lobby'?0:1,ar:r.ar||0,bet:r.bet||0})}
   const q=(typeof d.q==='string'?d.q:'').trim().slice(0,60), like='%'+q.replace(/[\\%_]/g,'\\$&')+'%', pid=q.replace(/\s/g,''), f=d.f==='on'||d.f==='off'?d.f:'all', p=Number.isInteger(d.p)&&d.p>0?Math.min(d.p,1e5):0;
   const w=[],a=[]; if(f!=='all'){w.push((f==='off'?'NOT ':'')+LIVE);a.push(...on)}
   if(q){w.push("(u.name LIKE ? ESCAPE '\\' OR u.pid=? OR EXISTS(SELECT 1 FROM idents i WHERE i.uid=u.id AND i.em LIKE ? ESCAPE '\\'))");a.push(like,pid,like)}
@@ -411,5 +411,6 @@ function fbDelete(rq,s,raw){
   json(rq,s,200,{url:BASE+'/privacy#deleted',confirmation_code:rnd(9)});
 }
 function pic(rq,s,id){const p=/^[\w-]{22}$/.test(id)&&one('SELECT type,data FROM pics WHERE id=?',id);if(!p){s.writeHead(404,HEAD);return s.end()}s.writeHead(200,{...HEAD,'Content-Type':p.type,'Content-Length':p.data.length,'Cache-Control':'private, max-age=31536000, immutable'});s.end(rq.method==='HEAD'?undefined:Buffer.from(p.data))}
-return {appGoogle,appId,appToken,flow,coins,bets,stake,cut,waiting:t=>all('SELECT DISTINCT code FROM bets WHERE at<?',t).map(x=>x.code),orphans:()=>tx(()=>{const now=Date.now();for(const b of all('SELECT uid,code FROM bets WHERE code NOT IN (SELECT code FROM rooms)'))refund(b.uid,b.code,now)}),face1,shut,user,picOf,seat,start,back,info,act,fbDelete,pcSave,pic,mayWatch,tableOf,atTable:(id,c)=>{const now=Date.now();run('UPDATE users SET at=?,room=?,tabl=? WHERE id=?',now,now,c,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
+const owner=rq=>{const u=user(rq);return u&&all1(u)?u:null};
+return {owner,appGoogle,appId,appToken,flow,coins,bets,stake,cut,waiting:t=>all('SELECT DISTINCT code FROM bets WHERE at<?',t).map(x=>x.code),orphans:()=>tx(()=>{const now=Date.now();for(const b of all('SELECT uid,code FROM bets WHERE code NOT IN (SELECT code FROM rooms)'))refund(b.uid,b.code,now)}),face1,shut,user,picOf,seat,start,back,info,act,fbDelete,pcSave,pic,mayWatch,tableOf,atTable:(id,c)=>{const now=Date.now();run('UPDATE users SET at=?,room=?,tabl=? WHERE id=?',now,now,c,id)},drop:(f,c)=>run('DELETE FROM inv WHERE t=? AND c=?',f,c)};
 };

@@ -112,6 +112,16 @@ function poll(rq,s,u){
   const now0=JSON.parse(row.data), seat=whoOf(now0,tok); if(seat<0)return json(rq,s,403,{e:lost(now0,tok)});
   json(rq,s,...state(code,seat,tok,{g:u.get('g'),n:u.get('n'),m:u.get('m')},u.get('k')||''));
 }
+/* صاحب بازی از پنل ادمین یک میز فعال را آرام می‌بیند: میز و کارت‌های بازشده و امتیازها، بی صدا.
+   فقط خواندن است؛ هیچ‌چیز میز عوض نمی‌شود و هیچ تماشاچی ساخته نمی‌شود، پس بازیکنان چیزی نمی‌بینند. */
+function peek(rq,s,u){
+  const code=u.get('c'); if(!isCode(code))return json(rq,s,400,{e:'bad'});
+  if(!A.owner(rq))return json(rq,s,403,{e:'no'});
+  const row=q.get.get(code); if(!row)return json(rq,s,404,{e:'gone'});
+  const now=Date.now(), r=JSON.parse(row.data), h=q.head.get(code), on=present(code,now);
+  const k=h.v+'.'+on.join(''), known=u.get('k')||'', w=pace(r,now), d=h.due>now?h.due-now+60:undefined;
+  return json(rq,s,200,k===known?{k,w,d,same:1,now}:{k,w,d,...R.view(r,-1,now,{on,g:+u.get('g'),n:+u.get('n'),m:+u.get('m'),ghost:1})});
+}
 /* صدای پشتیبان: وقتی شبکه موبایل راه مستقیم گوشی به گوشی را می‌بندد، تکه‌های کوتاه صدا از این‌جا می‌گذرد. چند ثانیه بعد پاک می‌شود و هیچ‌جا ضبط نمی‌ماند */
 const raw=(q,max)=>new Promise((ok,no)=>{let n=0;const l=[];q.on('data',c=>{n+=c.length;if(n>max){no(Object.assign(new Error('big'),{code:413}));q.destroy()}else l.push(c)});q.on('end',()=>ok(Buffer.concat(l)));q.on('error',no)});
 let swept=0;
@@ -216,6 +226,7 @@ const server=http.createServer(async(rq,s)=>{rq.out=s;
     if(rq.method!=='GET'&&rq.method!=='HEAD'){s.writeHead(405,HEAD);return s.end()}
     if(p==='/g/ice'&&rq.method==='GET')return await iceOf(rq,s,u.searchParams);
     if(p==='/g/s')return await poll(rq,s,u.searchParams);
+    if(p==='/g/peek')return peek(rq,s,u.searchParams);
     if(p==='/g/me'){if(over('i'+ipOf(rq),3000))return json(rq,s,429,{e:'slow'});return json(rq,s,200,A.info(rq))}
     if(p.startsWith('/g/p/'))return A.pic(rq,s,p.slice(5));
     const au=/^\/g\/auth\/(google|facebook|drive)(\/cb)?$/.exec(p); if(au){if(over('l'+ipOf(rq),200))return json(rq,s,429,{e:'slow'});return au[2]&&au[1]!=='drive'?await A.back(rq,s,au[1],u.searchParams):A.start(rq,s,au[1],u.searchParams)}

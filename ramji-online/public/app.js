@@ -9,6 +9,7 @@ let appReady=false;
 /* S آخرین وضعیت میز از سرور (یا از موتور داخل گوشی). شماره محلی ۰ همیشه خود من است */
 let AC=null; /* پخش‌کننده صدا، با نخستین لمس ساخته می‌شود */
 let WATCH=0; /* شماره تماشاچی، اگر خودم فقط تماشا می‌کنم */
+let PEEK=0, saidPeek=0; /* مالک از پنل ادمین میز را آرام می‌بیند: دیده نمی‌شود، صدا نمی‌شنود */
 let S=null, skew=0, cr=0, src=null, me=LS.get('ramji-me');
 const now=()=>Date.now()+skew, loc=i=>(i-S.you+3)%3, srv=p=>(p+S.you)%3, mapped=l=>[0,1,2].map(p=>l[srv(p)]);
 const stale=()=>S&&cr&&S.rid>cr; /* دیگران به دور بعد رفته‌اند: حرکت‌های مانده بدون معطلی تمام می‌شود */
@@ -395,7 +396,7 @@ let M=-1;
 function take(v){
   const ver=parseInt(v.k,10); if(S&&ver<S.ver)return; v.ver=ver;
   if(v.g!==G||v.log.n>L.length){L=[];G=v.g} L.length=v.log.n; L.push(...v.log.l);
-  const old=S; if(old&&(old.me&&!v.me||old.phase!=='lobby'&&v.phase==='lobby')){LS.set('ramji-chair',1);location.reload();return} WATCH=v.me||0; S=v; if(!old||old.tb!==v.tb||old.bk!==v.bk)dress(); warm(); people(old); if(old&&!WATCH&&!src.solo){const q=x=>x.seats.filter(s=>s&&!s.bot).length,a=q(old),b=q(v);if(a!==b)sfx(b>a?'seat':'leave')} circle(old); events(v,!old); mesh(); if(!$('lobby').hidden)lobby(); if(page==='find')find(); pot(); hook();
+  const old=S; if(old&&(old.me&&!v.me||old.phase!=='lobby'&&v.phase==='lobby')){LS.set('ramji-chair',1);location.reload();return} WATCH=v.me||0; S=v; PEEK=!!(src&&src.peek); document.body.classList.toggle('peek',PEEK); if(PEEK){if(!saidPeek){saidPeek=1;setTimeout(()=>toast(t('pnPeekT')),700)}}else saidPeek=0; if(!old||old.tb!==v.tb||old.bk!==v.bk)dress(); warm(); people(old); if(old&&!WATCH&&!src.solo){const q=x=>x.seats.filter(s=>s&&!s.bot).length,a=q(old),b=q(v);if(a!==b)sfx(b>a?'seat':'leave')} circle(old); events(v,!old); mesh(); if(!$('lobby').hidden)lobby(); if(page==='find')find(); pot(); hook();
   for(const w of [...W])if(w.f()){W.splice(W.indexOf(w),1);w.r()}
 }
 /* سکه روی میز؛ در بازی کوتاه، «تا ۵۰» هم */
@@ -446,6 +447,24 @@ const api=async(path,o)=>{
 };
 /* میز آنلاین */
 const ENDS=['seat','out','kicked','closed','faded','none','moved'];
+/* دیدن آرام میز از پنل ادمین: فقط خواندن از /g/peek، بی نشان، بی صدا، بی هیچ دکمه‌ای که بفرستد */
+function peek(code){
+  let k='',timer=0,busy=false,stop=false,fails=0;
+  const out=(say)=>{if(stop)return;stop=true;clearTimeout(timer);LS.set('ramji-to','panel');if(say)LS.set('ramji-say',say);location.reload()};
+  const poll=async()=>{
+    if(stop||busy)return; clearTimeout(timer); busy=true; let w=2500;
+    try{
+      const r=await api(`/g/peek?c=${code}&k=${k}&g=${G}&n=${L.length}&m=${Math.max(0,M)}`), v=await r.json();
+      if(stop)return;
+      if(r.status===404)return out('gone'); if(r.status===403)return out(); if(!r.ok)throw 0;
+      fails=0; net(true); tell(v.now,r.a,r.b); if(!v.same){k=v.k;take(v)} w=v.w||2500; if(v.d<w)w=Math.max(200,v.d);
+    }catch(e){fails++;if(fails>1)net(false);w=Math.min(8000,800*2**fails)}
+    finally{busy=false;if(!stop)timer=setTimeout(poll,document.hidden?Math.max(w,6000):w)}
+  };
+  return {id:code,peek:1,start:poll,stop(){stop=true;clearTimeout(timer)},poke(){},act:async()=>''};
+}
+function goPeek(code){ if(going||src)return; going=true; S=null; M=-1; L=[]; G=0; WATCH=0; sit(peek(code)); }
+function peekOut(){ LS.set('ramji-to','panel'); location.reload(); }
 function online(c,tok){
   let k='',timer=0,fails=0,busy=false,stop=false,again=false,poke1=false; const H={authorization:'Bearer '+tok};
   const kick=e=>{stop=true;LS.del('ramji-table');LS.set('ramji-say',e);if(e==='none')LS.set('ramji-to','arena');location.replace('/')};
@@ -710,7 +729,7 @@ function play1(p,f){ /* به ۲۴ کیلوهرتز، چون بعضی گوشی‌
 }
 (async function listen(){for(;;){
   let gap=700; try{
-    if(src&&!src.solo&&!src.near&&S&&(((!WATCH||S.mix)&&THEM().some(p=>{const s=S.seats[srv(p)];return s&&!s.bot&&s.mic&&!direct(p)}))||((WATCH||S.mix)&&(S.sp||[]).some(s=>s.on&&s.n!==WATCH)))){
+    if(src&&!PEEK&&!src.solo&&!src.near&&S&&(((!WATCH||S.mix)&&THEM().some(p=>{const s=S.seats[srv(p)];return s&&!s.bot&&s.mic&&!direct(p)}))||((WATCH||S.mix)&&(S.sp||[]).some(s=>s.on&&s.n!==WATCH)))){
       if(!mic&&navigator.audioSession)try{navigator.audioSession.type='playback'}catch(e){}
       const ac=new AbortController(),z=setTimeout(()=>ac.abort(),5000); let r; try{r=await fetch('/g/v?c='+src.id+'&a='+last,{cache:'no-store',headers:{authorization:'Bearer '+src.tok},signal:ac.signal});
       if(r.status===200&&/octet/.test(r.headers.get('content-type')||'')){const b=new Uint8Array(await r.arrayBuffer());heard=Date.now();for(let i=0;i+7<=b.length;){const v=new DataView(b.buffer,i,7),len=v.getUint16(5,true),p=b[i+4]>2?b[i+4]:loc(b[i+4]);last=v.getUint32(0,true);if(!direct(p)&&!muted(b[i+4]))play1(p,unpack(b.subarray(i+7,i+7+len)));i+=7+len}}}finally{clearTimeout(z)}
@@ -883,7 +902,7 @@ function go(id){
   if(id==='acct'){$('aform').hidden=true;$('faceb').hidden=true;$('pick').setAttribute('aria-expanded','false')} if(id==='friends'){$('fres').innerHTML='';$('fpid').value=''}
   screen(id); paint(); if(id==='arena'||id==='bet'){const g=LS.get(goalK());ag=g===50||g===100?g:id==='bet'?100:50;id==='bet'?betUi():arena();look()} if(id==='gifts')gifts(); if(id==='learn'){lst=0;learn()} if(id==='hist')hist(); if(id==='blk')blk(); if(id==='panel'){pn.q='';pn.f='all';pn.p=0;pn.r=null;$('pnq').value='';admin()} if(id==='reps')reps(); if(id==='cloud'){dvs=0;cloud();look()} if(id==='quest'){quest();look()} if(TABS.includes(id))look(); if(id==='friends')fhFirst();
 }
-let toCloud=0; const RET={in:'aIn',login:'aErr',nologin:'aNo',dok:'dOk',dno:'dNo',dwho:'dWho'}, PN={google:'Google',facebook:'Facebook'};
+let toCloud=0, toPanel=0; const RET={in:'aIn',login:'aErr',nologin:'aNo',dok:'dOk',dno:'dNo',dwho:'dWho'}, PN={google:'Google',facebook:'Facebook'};
 let fl=(location.pathname.match(/^\/f\/([\w-]{12})$/)||[])[1]||LS.get('ramji-fl')||''; LS.del('ramji-fl');
 /* ---------- رهنمای تصویری دوست شدن: برای هر حساب یک بار خودش باز می‌شود، و همیشه با دکمه بالای صفحه دوستان ---------- */
 let fhi=0;
@@ -1102,15 +1121,15 @@ $('rep').addEventListener('click',async e=>{
 let repl=null;
 async function reps(x){const show=()=>html($('repsb'),repl&&!repl.length?`<p class="nof">${t('noReps')}</p>`:(repl||[]).map(r=>`<div class="rp"><div class="fr">${face(r.t.look,r.t.pic)}<div><b>${R.cleanName(r.t.name)}</b><small>${t('why')[r.why]} · <bdi dir="ltr">${nice(r.t.pid)}</bdi></small></div></div><small>${t('repBy',R.cleanName(r.f)||'?',r.n)}، ${t('dAgo',R.dayOf(Date.now())-R.dayOf(r.at))}</small>${r.said.map(s=>`<q dir="auto">${R.clean(s)}</q>`).join('')}<div class="row2"><button class="pill" data-j="ok" data-i="${r.i}">${t('jOk')}</button><button class="pill" data-j="clean" data-i="${r.i}">${t('jClean')}</button><button class="pill" data-j="ban" data-i="${r.i}">${t('jBan')}</button></div></div>`).join('')); show(); const r=await acc(x?'judge':'reports',x); if(Array.isArray(r)){repl=r;if(page==='reps')show()}}
 /* ---------- پنل مدیر، فقط برای صاحب بازی. سرور هم جدا بررسی می‌کند ---------- */
-Object.assign(T.en,{pnT:'Admin panel',pnTab:'Active tables',pnAcc:'Accounts',pnQ:'Name, ID or email',pnF:{all:'All',on:'Online',off:'Offline'},pnS:{on:'Online now',play:'At a table',tabs:'Active tables',all:'Accounts',new1:'New today',act1:'Players today',gm1:'Games today',new7:'New in 7 days',act7:'Players in 7 days',gm7:'Games in 7 days',guests:'Guests at tables'},pnNoT:'No table is open now.',pnNo:'Nobody found.',pnC:n=>`${n} account${n===1?'':'s'}`,pnTn:n=>`Table ${n}`,pnGo:'Playing',pnWt:'Waiting',pnW:n=>`${n} watching`,pnG:'guest',pnE:'Free seat',pnNoG:'Email comes with the next Google sign-in',pnNoF:'Facebook: no email',pnSeen:x=>`Last online: ${x}`,pnMade:x=>`Joined: ${x}`,pnGm:(l,g,w)=>`Level ${l} · ${g} games · ${w} wins`,pnBan:'closed',pnPrev:'Previous',pnNext:'Next',pnPg:(a,b)=>`${a} of ${b}`,pnM:n=>n<1?'just now':`${n} min ago`,pnH:n=>`${n} h ago`,pnTabs:{on:'Online',pc:'Computer games'},pcS:{g1:'Games today',g7:'Games, 7 days',all:'All games',r1:'Rounds today',p7:'Players, 7 days',u7:'Guest games, 7 days',f7:'Finished, 7 days',win:'Finished games won by the player'},pcC:n=>`Latest games · ${n}`,pcNone:'No game against the computer has arrived yet. A phone sends it when it is online.',pcOpen:'Not finished',pcPl:['Won','Second','Third'],pcSc:(a,b,c)=>`Player ${a} · computers ${b}, ${c}`,pcR:(n,g)=>`${n} round${n>1?'s':''} · to ${g} points`,pnPc:(g,w)=>`Against computer: ${g} game${g>1?'s':''} · ${w} won`});
-Object.assign(T.fa,{pnT:'پنل مدیر',pnTab:'میزهای فعال',pnAcc:'حساب‌ها',pnQ:'نام، شناسه یا ایمیل',pnF:{all:'همه',on:'آنلاین',off:'آفلاین'},pnS:{on:'آنلاین حالا',play:'سر میز',tabs:'میز فعال',all:'همه حساب‌ها',new1:'عضو نو امروز',act1:'بازیکن امروز',gm1:'بازی امروز',new7:'عضو نو ۷ روز',act7:'بازیکن ۷ روز',gm7:'بازی ۷ روز',guests:'مهمان سر میز'},pnNoT:'حالا هیچ میزی باز نیست.',pnNo:'کسی پیدا نشد.',pnC:n=>`${fa(n)} حساب`,pnTn:n=>`میز ${fa(n)}`,pnGo:'در حال بازی',pnWt:'منتظر بازیکن',pnW:n=>`${fa(n)} تماشاچی`,pnG:'مهمان',pnE:'جای خالی',pnNoG:'ایمیل با ورود بعدی با گوگل می‌آید',pnNoF:'فیسبوک: بدون ایمیل',pnSeen:x=>`آخرین بار آنلاین: ${x}`,pnMade:x=>`عضویت: ${x}`,pnGm:(l,g,w)=>`لیول ${fa(l)} · ${fa(g)} بازی · ${fa(w)} برد`,pnBan:'بسته',pnPrev:'قبلی',pnNext:'بعدی',pnPg:(a,b)=>`${fa(a)} از ${fa(b)}`,pnM:n=>n<1?'همین حالا':`${fa(n)} دقیقه پیش`,pnH:n=>`${fa(n)} ساعت پیش`,pnTabs:{on:'آنلاین',pc:'بازی با کامپیوتر'},pcS:{g1:'بازی امروز',g7:'بازی ۷ روز',all:'همه بازی‌ها',r1:'دور امروز',p7:'بازیکن ۷ روز',u7:'بازی مهمان‌ها، ۷ روز',f7:'ختم‌شده، ۷ روز',win:'از بازی‌های ختم‌شده را بازیکن برده'},pcC:n=>`بازی‌های آخر · ${fa(n)}`,pcNone:'هنوز هیچ بازی با کامپیوتر نرسیده است. گوشی وقتی انترنت داشته باشد آن را می‌فرستد.',pcOpen:'ختم نشده',pcPl:['برنده','دوم','سوم'],pcSc:(a,b,c)=>`بازیکن ${a} · کامپیوترها ${b}، ${c}`,pcR:(n,g)=>`${fa(n)} دور · تا ${fa(g)} امتیاز`,pnPc:(g,w)=>`با کامپیوتر: ${fa(g)} بازی · ${fa(w)} برد`});
+Object.assign(T.en,{pnT:'Admin panel',pnTab:'Active tables',pnAcc:'Accounts',pnQ:'Name, ID or email',pnF:{all:'All',on:'Online',off:'Offline'},pnS:{on:'Online now',play:'At a table',tabs:'Active tables',all:'Accounts',new1:'New today',act1:'Players today',gm1:'Games today',new7:'New in 7 days',act7:'Players in 7 days',gm7:'Games in 7 days',guests:'Guests at tables'},pnNoT:'No table is open now.',pnNo:'Nobody found.',pnC:n=>`${n} account${n===1?'':'s'}`,pnTn:n=>`Table ${n}`,pnGo:'Playing',pnWt:'Waiting',pnW:n=>`${n} watching`,pnG:'guest',pnE:'Free seat',pnNoG:'Email comes with the next Google sign-in',pnNoF:'Facebook: no email',pnSeen:x=>`Last online: ${x}`,pnMade:x=>`Joined: ${x}`,pnGm:(l,g,w)=>`Level ${l} · ${g} games · ${w} wins`,pnBan:'closed',pnPrev:'Previous',pnNext:'Next',pnPg:(a,b)=>`${a} of ${b}`,pnM:n=>n<1?'just now':`${n} min ago`,pnH:n=>`${n} h ago`,pnTabs:{on:'Online',pc:'Computer games'},pcS:{g1:'Games today',g7:'Games, 7 days',all:'All games',r1:'Rounds today',p7:'Players, 7 days',u7:'Guest games, 7 days',f7:'Finished, 7 days',win:'Finished games won by the player'},pcC:n=>`Latest games · ${n}`,pcNone:'No game against the computer has arrived yet. A phone sends it when it is online.',pcOpen:'Not finished',pcPl:['Won','Second','Third'],pcSc:(a,b,c)=>`Player ${a} · computers ${b}, ${c}`,pcR:(n,g)=>`${n} round${n>1?'s':''} · to ${g} points`,pnPc:(g,w)=>`Against computer: ${g} game${g>1?'s':''} · ${w} won`,pnView:'View table',pnBack:'Back to panel',pnPeekT:'Quiet view — the players do not see you, and you hear no voice.'});
+Object.assign(T.fa,{pnT:'پنل مدیر',pnTab:'میزهای فعال',pnAcc:'حساب‌ها',pnQ:'نام، شناسه یا ایمیل',pnF:{all:'همه',on:'آنلاین',off:'آفلاین'},pnS:{on:'آنلاین حالا',play:'سر میز',tabs:'میز فعال',all:'همه حساب‌ها',new1:'عضو نو امروز',act1:'بازیکن امروز',gm1:'بازی امروز',new7:'عضو نو ۷ روز',act7:'بازیکن ۷ روز',gm7:'بازی ۷ روز',guests:'مهمان سر میز'},pnNoT:'حالا هیچ میزی باز نیست.',pnNo:'کسی پیدا نشد.',pnC:n=>`${fa(n)} حساب`,pnTn:n=>`میز ${fa(n)}`,pnGo:'در حال بازی',pnWt:'منتظر بازیکن',pnW:n=>`${fa(n)} تماشاچی`,pnG:'مهمان',pnE:'جای خالی',pnNoG:'ایمیل با ورود بعدی با گوگل می‌آید',pnNoF:'فیسبوک: بدون ایمیل',pnSeen:x=>`آخرین بار آنلاین: ${x}`,pnMade:x=>`عضویت: ${x}`,pnGm:(l,g,w)=>`لیول ${fa(l)} · ${fa(g)} بازی · ${fa(w)} برد`,pnBan:'بسته',pnPrev:'قبلی',pnNext:'بعدی',pnPg:(a,b)=>`${fa(a)} از ${fa(b)}`,pnM:n=>n<1?'همین حالا':`${fa(n)} دقیقه پیش`,pnH:n=>`${fa(n)} ساعت پیش`,pnTabs:{on:'آنلاین',pc:'بازی با کامپیوتر'},pcS:{g1:'بازی امروز',g7:'بازی ۷ روز',all:'همه بازی‌ها',r1:'دور امروز',p7:'بازیکن ۷ روز',u7:'بازی مهمان‌ها، ۷ روز',f7:'ختم‌شده، ۷ روز',win:'از بازی‌های ختم‌شده را بازیکن برده'},pcC:n=>`بازی‌های آخر · ${fa(n)}`,pcNone:'هنوز هیچ بازی با کامپیوتر نرسیده است. گوشی وقتی انترنت داشته باشد آن را می‌فرستد.',pcOpen:'ختم نشده',pcPl:['برنده','دوم','سوم'],pcSc:(a,b,c)=>`بازیکن ${a} · کامپیوترها ${b}، ${c}`,pcR:(n,g)=>`${fa(n)} دور · تا ${fa(g)} امتیاز`,pnPc:(g,w)=>`با کامپیوتر: ${fa(g)} بازی · ${fa(w)} برد`,pnView:'دیدن میز',pnBack:'برگشت به پنل',pnPeekT:'دیدن آرام — بازیکنان شما را نمی‌بینند و صدایی نمی‌شنوید.'});
 const pn={q:'',f:'all',p:0,r:null,n:0,tab:'on'}; let pnt1=0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), ago=(x,now)=>{const m=Math.max(0,Math.floor((now-x)/6e4)),D=R.dayOf(now)-R.dayOf(x);return m<60?t('pnM',m):m<720||!D?t('pnH',Math.floor(m/60)):t('dAgo',D)};
 function panelShow(){
   html($('pntab'),Object.entries(t('pnTabs')).map(([k,n])=>`<button type="button" data-pt="${k}" aria-pressed="${k===pn.tab}">${n}</button>`).join('')); const pc=pn.tab==='pc'; $('pnon').hidden=pc; $('pnpc').hidden=!pc; if(pc)return pcShow();
   const r=pn.r&&!pn.r.tab?pn.r:null; html($('pnseg'),Object.entries(t('pnF')).map(([k,n])=>`<button type="button" data-pf="${k}" aria-pressed="${k===pn.f}">${n}</button>`).join('')); if(!r){for(const k of ['pns','pnt','pnl','pnp'])html($(k),'');$('pnc').textContent='';return}
   html($('pns'),Object.entries(t('pnS')).map(([k,n],i)=>`<div class="${i<4?'big':''}"><b>${fa(r.s[k])}</b><span>${n}</span></div>`).join(''));
-  html($('pnt'),r.T.length?r.T.map((x,i)=>`<div class="pt"><p><b>${t('pnTn',i+1)}</b><em class="${x.s?'on':''}">${t(x.s?'pnGo':'pnWt')}</em>${x.ar?`<small>${t('arNm',t('arN')[x.ar-1])}</small>`:x.bet?`<small>${t('coins',x.bet)}</small>`:''}${x.w?`<small>${t('pnW',x.w)}</small>`:''}</p>${x.p.map(p=>p?`<div><i class="dot${p.on?' on':''}"></i><span>${p.b?t('bot',p.b):R.cleanName(p.n)}${p.g?` <small>${t('pnG')}</small>`:''}</span>${x.s?`<b dir="ltr">${fa(p.t)}</b>`:''}</div>`:`<div class="em"><i class="dot"></i><span>${t('pnE')}</span></div>`).join('')}</div>`).join(''):`<p class="nof">${t('pnNoT')}</p>`);
+  html($('pnt'),r.T.length?r.T.map((x,i)=>`<div class="pt"><p><b>${t('pnTn',i+1)}</b><em class="${x.s?'on':''}">${t(x.s?'pnGo':'pnWt')}</em>${x.ar?`<small>${t('arNm',t('arN')[x.ar-1])}</small>`:x.bet?`<small>${t('coins',x.bet)}</small>`:''}${x.w?`<small>${t('pnW',x.w)}</small>`:''}${x.c&&x.s?`<button type="button" class="pvw" data-peek="${x.c}">${t('pnView')}</button>`:''}</p>${x.p.map(p=>p?`<div><i class="dot${p.on?' on':''}"></i><span>${p.b?t('bot',p.b):R.cleanName(p.n)}${p.g?` <small>${t('pnG')}</small>`:''}</span>${x.s?`<b dir="ltr">${fa(p.t)}</b>`:''}</div>`:`<div class="em"><i class="dot"></i><span>${t('pnE')}</span></div>`).join('')}</div>`).join(''):`<p class="nof">${t('pnNoT')}</p>`);
   html($('pnx'),(r.X||[]).length?`<h2>${t('pnX')}</h2>`+r.X.map(x=>`<p>${t('pnXl',`<b>${R.cleanName(x.w.n)}</b> <bdi dir="ltr">${nice(x.w.p)}</bdi>`,`<b>${R.cleanName(x.l.n)}</b> <bdi dir="ltr">${nice(x.l.p)}</bdi>`,x.c,money(x.n))}</p>`).join(''):'');
   $('pnc').textContent=t('pnC',r.c);
   html($('pnl'),r.L.length?r.L.map(u=>`<div class="pu"><div class="fp">${face(u.look,u.pic)}<i class="dot${u.on?' on':''}"></i></div><div><b>${R.cleanName(u.name)}</b><em class="${u.on?'on':''}">${status(u)}${u.ban?' · '+t('pnBan'):''}</em><p><bdi dir="ltr">${nice(u.pid)}</bdi></p><p>${u.em?`<bdi dir="ltr">${esc(u.em)}</bdi>`:`<i>${t(u.nets.includes('google')?'pnNoG':'pnNoF')}</i>`}</p><small>${t('pnGm',u.lv,u.gm,u.wn)}</small>${u.pc&&u.pc.g?`<small>${t('pnPc',u.pc.g,u.pc.w)}</small>`:''}${u.on?'':`<small>${t('pnSeen',ago(u.at,r.now))}</small>`}<small>${t('pnMade',ago(u.made,r.now))}</small></div></div>`).join(''):`<p class="nof">${t('pnNo')}</p>`);
@@ -1128,8 +1147,9 @@ async function admin(){
   pnt1=setTimeout(()=>{if(page==='panel')admin()},10000); /* تا وقتی صفحه باز است هر ۱۰ ثانیه تازه می‌شود */
 }
 $('pnf').addEventListener('submit',e=>{e.preventDefault();$('pnq').blur()});
+$('peekout').addEventListener('click',peekOut);
 $('pnq').addEventListener('input',()=>{clearTimeout(pnt1);pn.n++;pnt1=setTimeout(()=>{const x=$('pnq').value.trim(),y=pidOf(x);pn.q=/^[\d\s۰-۹٠-٩]+$/.test(x)?y:x;pn.p=0;if(page==='panel')admin()},400)});
-$('panel').addEventListener('click',e=>{const f=e.target.closest('[data-pf]'),p=e.target.closest('[data-pp]'),w=e.target.closest('[data-pt]');if(w){if(pn.tab!==w.dataset.pt){pn.tab=w.dataset.pt;pn.p=0;pn.r=null;admin()}}else if(f){pn.f=f.dataset.pf;pn.p=0;admin()}else if(p){pn.p=Math.max(0,pn.p+ +p.dataset.pp);admin().then(()=>$(pn.tab==='pc'?'pcl':'pnseg').scrollIntoView({block:pn.tab==='pc'?'start':'center'}))}});
+$('panel').addEventListener('click',e=>{const g=e.target.closest('[data-peek]');if(g)return goPeek(g.dataset.peek);const f=e.target.closest('[data-pf]'),p=e.target.closest('[data-pp]'),w=e.target.closest('[data-pt]');if(w){if(pn.tab!==w.dataset.pt){pn.tab=w.dataset.pt;pn.p=0;pn.r=null;admin()}}else if(f){pn.f=f.dataset.pf;pn.p=0;admin()}else if(p){pn.p=Math.max(0,pn.p+ +p.dataset.pp);admin().then(()=>$(pn.tab==='pc'?'pcl':'pnseg').scrollIntoView({block:pn.tab==='pc'?'start':'center'}))}});
 /* ---------- پشتیبان در گوگل درایو، فقط برای صاحب بازی ---------- */
 let dvs=0, dvt=0;
 function cloud(){
@@ -1262,7 +1282,7 @@ async function first(){
     if(!u)note(t(e?'netE':'aErr'));
   }
   if(!u){if(fl&&ACC.p.length)note(t('aNeed'));return}
-  if(toCloud&&ACC.u&&ACC.u.dv&&!src){toCloud=0;go('cloud')} pushSync(); if(fl){const x=fl;fl='';asked(await acc('link',{x}))}
+  if(toPanel&&ACC.u&&ACC.u.all&&!src){toPanel=0;go('panel')} if(toCloud&&ACC.u&&ACC.u.dv&&!src){toCloud=0;go('cloud')} pushSync(); if(fl){const x=fl;fl='';asked(await acc('link',{x}))}
   if(src&&!src.solo&&!src.near){await until(()=>S);if(src.solo)return;const s=S.seats[S.you];if(s&&s.uid!==u.id)src.act('acc',{})}
   else if(!src&&!$('login').hidden){if(inv){const c=inv;inv='';enter('/g/join',{c})}else menu()}
 }
@@ -1591,7 +1611,7 @@ for(const [o,e] of [[document,'visibilitychange'],[window,'pagehide']])o.addEven
 {let h=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){h=Date.now();return}if(h&&Date.now()-h>=REST&&!src&&me&&!APP&&page!=='menu')menu();h=0})}
 /* دکمه بازگشت گوشی را اپ می‌فرستد: true یعنی همین‌جا یک صفحه عقب رفت، false یعنی اپ این صفحه را ببندد */
 if(APP){
-  document.body.classList.add(FULL?'infull':'inapp','wait'); LS.set('ramji-lang',lang); window.ramjiBack=()=>{if(page==='acct'||!APPPAGES.includes(page))return false;if(NAT&&(UP[page]||'acct')!=='gifts'&&(UP[page]||'acct')!=='quest'){screen('acct');return false}go(UP[page]||'acct');return true};
+  document.body.classList.add(FULL?'infull':'inapp','wait'); LS.set('ramji-lang',lang); window.ramjiBack=()=>{if(PEEK){peekOut();return true}if(page==='acct'||!APPPAGES.includes(page))return false;if(NAT&&(UP[page]||'acct')!=='gifts'&&(UP[page]||'acct')!=='quest'){screen('acct');return false}go(UP[page]||'acct');return true};
   screen('acct');
   const start=()=>{const p=QS.get('p');document.body.classList.remove('wait');if(p&&APPPAGES.includes(p)&&p!=='acct'){go(p);UP[p]='menu';document.querySelectorAll('#'+p+' .bk').forEach(b=>b.dataset.back='menu')}};
   /* اپ صفحه‌ای را می‌خواهد: true یعنی همین حالا باز است؛ false یعنی هنوز آماده نیست و اپ دوباره می‌پرسد */
@@ -1608,11 +1628,11 @@ else if(me&&(alone||mineT&&navigator.onLine===false)){inv='';going=true;if(!alon
 else if(mineT){inv='';lostAt=Date.now()-3500;resume();setTimeout(()=>{if(!S&&!going&&src)menu()},1500)}
 else if(!me)screen('login');
 else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEAR.home()}if(inv){const c=inv;inv='';enter('/g/join',{c})}}
-{const x=LS.get('ramji-ar'),y=LS.get('ramji-to');LS.del('ramji-ar');LS.del('ramji-to');if(!src&&me){if(x&&ACC.u)enter('/g/arena',x);else if(y==='arena')go('arena')}}
+{const x=LS.get('ramji-ar'),y=LS.get('ramji-to');LS.del('ramji-ar');LS.del('ramji-to');toPanel=y==='panel';if(!src&&me){if(x&&ACC.u)enter('/g/arena',x);else if(y==='arena')go('arena')}}
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(APP){}else if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.9.14', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.9.15', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER&&!NAT){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator&&(!APP||NAT)){

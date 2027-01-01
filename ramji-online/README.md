@@ -173,3 +173,10 @@ The native app (`ramji-android/`) is offered as `/beta/<name>.apk`. The file is 
 ## 2.9.12: the earlier sound for a lost hand
 
 - `lose` is again the recording supplied by the owner of the game, unchanged. The short sounds are now in `i/snd-a4.flac`; the long ones stay in `i/snd-b3.mp3`.
+
+## 2.9.15: the owner watches an active table from the admin panel
+
+- Each started table in the admin panel gets a "View table" button that opens a quiet, read-only view of that game (`GET /g/peek`, owner only). The owner sees the table, the open cards, the scores and the messages at the table, never a player's hidden hand. `R.view(..., {ghost:1})` renders the game from a seat that is not in it: no hand, no arrangement, no targeted signals, and the request writes nothing, so the room is not changed and no spectator is added.
+- The owner is invisible: players and watchers never see the owner, and there is no voice at all — the peek source turns the voice loop off (`PEEK`). The privacy page says the owner may watch an active table for fair play, without voice. Leaving goes back to the panel.
+- Tests: `node test/admin-peek.js`, `node test/admin-peek-ui.js fa|en`.
+
