@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.performTouchInput
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import net.hoshmand.ramji.engine.Rules
@@ -67,6 +69,25 @@ abstract class OneRound {
         until("arranging") { board.arranging || game.view.stage == Stage.REST }
         if (!board.arranging) return@runDesktopComposeUiTest println("four of a kind was dealt; no arranging in this round")
         pass(600); shot("build")
+
+        // کارت بزرگ: سه ردیف ۶، ۶ و باقی؛ گوشه پیدای هر کارت همان کارت را برمی‌دارد
+        runOnIdle { state.cardSize(true) }
+        pass(500); shot("large")
+        val hand = board.play.order()
+        assertEquals(listOf(6, 6, hand.size - 12), hand.groupBy { ((board.spot(it).y - 505) / 56).toInt() }.values.map { it.size })
+        for (c in hand) {
+            val p = board.spot(c)
+            assertEquals(c, board.pick(p.x - 24, p.y - 36), "the visible corner of card $c")
+            assertTrue(p.x - 29 * p.k > 0 && p.x + 29 * p.k < 412)
+        }
+        val low = hand.last().let { it to board.spot(it) }
+        onNodeWithTag("hand").performTouchInput { down(Offset((low.second.x + 20) * Zoom.now, (low.second.y + 30 - 260) * Zoom.now)); up() }
+        pass(300)
+        assertEquals(listOf(low.first), game.trays[0], "the lowest row can be touched")
+        touchCard(board, low.first); pass(300)
+        assertTrue(game.trays.all { it.isEmpty() })
+        runOnIdle { state.cardSize(false) }
+        pass(500)
 
         // کشیدن: در خانه سوم می‌نشیند، بیرون که رها شود به دست برمی‌گردد
         val card = board.play.order()[4]

@@ -314,22 +314,28 @@ private fun Pictures(state: AppState, user: Live?, s: Strings) {
 private fun Settings(state: AppState, user: Live?, s: Strings) = Column(Modifier.fillMaxWidth().background(Ink.deep, Round).padding(horizontal = 18.dp, vertical = 4.dp)) {
     val google = user != null && "google" in user.nets
     Setting({ Icon(Icons.globe, 22.dp, Ink.champ) }, s.language, false) {
-        LeftToRight {
-            Row(Modifier.background(Ink.night, RoundedCornerShape(26.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (l in listOf("en", "fa")) {
-                    val on = (l == "fa") == state.fa
-                    Box(Modifier.height(36.dp).tap { state.language(l == "fa") }.background(if (on) Ink.champ else Color.Transparent, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp).testTag("lang-$l"), contentAlignment = Alignment.Center) {
-                        Txt(if (l == "fa") "فارسی" else "English", size = 15f, weight = W800, color = if (on) Ink.night else Ink.soft)
-                    }
-                }
-            }
-        }
+        Choice(listOf("en", "fa"), if (state.fa) 1 else 0, { if (it == "fa") "فارسی" else "English" }, { "lang-$it" }) { state.language(it == "fa") }
     }
-    Setting({ Icon(Icons.sound, 22.dp, Ink.champ) }, s.sound, user == null) {
+    Setting({ Icon(Icons.sound, 22.dp, Ink.champ) }, s.sound, false) {
         Switch2(!state.sounds.off, "sound") { state.sounds.toggle(); state.say(if (state.sounds.off) s.soundOff else s.soundOn); state.sounds.play("flip", 60) }
+    }
+    Setting({ Icon(Icons.cards, 22.dp, Ink.champ) }, s.cardSize, user == null) {
+        Choice(listOf(false, true), if (state.bigCards) 1 else 0, { if (it) s.cardLarge else s.cardSmall }, { if (it) "cards-large" else "cards-small" }, state::cardSize)
     }
     if (user != null) Setting({ Icon(Icons.chair, 22.dp, Ink.champ) }, s.showChairs, !google) { Switch2(user.showChairs, "chairs") { state.showChairs(!user.showChairs) } }
     if (google) Setting({ GoogleMark(22.dp) }, s.googleAccount, true) { Txt(s.connected, size = 14f, weight = W700, color = Ink.mint) }
+}
+
+/** دو دکمه کنار هم که یکی روشن است (.seg). */
+@Composable
+private fun <T> Choice(all: List<T>, now: Int, text: (T) -> String, tag: (T) -> String, pick: (T) -> Unit) = LeftToRight {
+    Row(Modifier.background(Ink.night, RoundedCornerShape(26.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        all.forEachIndexed { i, x ->
+            Box(Modifier.height(36.dp).tap { pick(x) }.background(if (i == now) Ink.champ else Color.Transparent, RoundedCornerShape(22.dp)).padding(horizontal = 14.dp).testTag(tag(x)), contentAlignment = Alignment.Center) {
+                Txt(text(x), size = 15f, weight = W800, color = if (i == now) Ink.night else Ink.soft)
+            }
+        }
+    }
 }
 
 @Composable

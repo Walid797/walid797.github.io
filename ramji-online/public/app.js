@@ -134,6 +134,8 @@ artsN:(a,b)=>`طرح‌های آماده در این گوشی: ${fa(a)} از ${f
 nrIn:n=>`${n} وصل شد`,nrWait:'وصل شدید. میزبان بازی را آغاز می‌کند.',nrAdd:'وصل کردن یک دوست',nrOff:n=>`${n} وصل نیست`,nrOffH:n=>`میزبان، ${n}، وصل نیست`,nrRe:'وصل دوباره',nrQuit:'اگر میزبان برود، بازی برای همه تمام می‌شود.',nrEnd:'میزبان میز را بست.',nrWin:'بازی بدون انترنت پوینت و سکه ندارد.'});
 Object.assign(T.en,{prof1:'Player',nL:'Losses',pcCard:'Computer player',gCard:'Playing as a guest. No statistics.',nowTb:'Active table',nowCh:'Active chair',opCh:'Opened chairs',shwT:'Show my opened chairs to others',emoTo:n=>`Send an emoji to ${n}`,cardL:'Loading…',cardE:'The statistics did not load. Check the internet and tap the player again.'});
 Object.assign(T.fa,{prof1:'بازیکن',nL:'باخت',pcCard:'بازیکن کامپیوتری',gCard:'مهمان است و آمار ندارد.',nowTb:'میز فعال',nowCh:'چوکی فعال',opCh:'چوکی‌های باز',shwT:'چوکی‌های بازم را به دیگران نشان بده',emoTo:n=>`ایموجی برای ${n}`,cardL:'در حال آوردن…',cardE:'آمار نیامد. انترنت را ببینید و دوباره روی بازیکن بزنید.'});
+Object.assign(T.en,{szT:'Card size',szS:'Small',szB:'Large'});
+Object.assign(T.fa,{szT:'اندازه کارت‌ها',szS:'کوچک',szB:'بزرگ'});
 Object.assign(T.en,{dvT:'Backup in Google Drive',dvP:'Once a day a copy of the game database goes to the folder “Ramji backup” in your own Drive. The game sees only the files it made there. Copies older than 30 days are deleted.',dvC:'Connect my Google Drive',dvOn:'Connected',dvLast:(d,h,kb)=>`Last copy: ${d}, ${h} (${kb} KB)`,dvWait:'The first copy is on its way…',dvNow:'Send a copy now',dvOff:'Disconnect',dvSure:'Tap again to disconnect',dvOffP:'After disconnecting, the copies already in your Drive stay there.',dOk:'Google Drive is connected.',dNo:'Google Drive was not connected. On the Google page, allow access to the files Ramji makes.',dWho:'Choose the same Google account you use to sign in to Ramji.',
  dvE:{auth:'Google no longer accepts the connection. Connect again.',api:'The Google Drive API is off in your Google Cloud project. Turn it on, wait a few minutes, then send a copy.',full:'Your Google Drive is full.',net:'The last copy did not arrive. The game tries again every 10 minutes.'}});
 Object.assign(T.fa,{dvT:'پشتیبان در گوگل درایو',dvP:'روزی یک بار، یک کپی از پایگاه داده بازی به پوشه «Ramji backup» در درایو خود شما می‌رود. بازی فقط فایل‌هایی را می‌بیند که خودش آنجا ساخته است. کپی‌های کهنه‌تر از ۳۰ روز پاک می‌شود.',dvC:'وصل کردن گوگل درایو من',dvOn:'وصل است',dvLast:(d,h,kb)=>`آخرین کپی: ${d}، ${h} (${fa(kb)} کیلوبایت)`,dvWait:'اولین کپی در راه است…',dvNow:'همین حالا یک کپی بفرست',dvOff:'قطع کردن',dvSure:'برای قطع کردن دوباره بزنید',dvOffP:'پس از قطع کردن، کپی‌هایی که در درایو شماست همان‌جا می‌ماند.',dOk:'گوگل درایو وصل شد.',dNo:'گوگل درایو وصل نشد. در صفحه گوگل، دسترسی به فایل‌هایی را که رامجی می‌سازد اجازه بدهید.',dWho:'همان حساب گوگلی را انتخاب کنید که با آن وارد رامجی می‌شوید.',
@@ -240,6 +242,8 @@ const button=(t,on)=>{if(REC)return cue(()=>button(t,on));$('go').textContent=t;
 const press=()=>new Promise(r=>$('go').addEventListener('click',r,{once:true}));
 const pile=(l,x,y,o={})=>l.forEach((c,i)=>put(c,x-i*.12,y-i*.22,{z:20+i,...o,late:(o.gap||0)*i}));
 /* صدای کارت‌ها: خاموش و روشن در گوشی می‌ماند. پیش از نخستین لمس، گوشی اجازه پخش نمی‌دهد */
+/* کارت‌های دست هنگام چیدن: دو ردیف، یا سه ردیف با کارت بزرگ (تنظیمات «من») */
+let BIG=!!LS.get('ramji-big');
 let quiet0=APP?QS.has('q'):!!LS.get('ramji-mute'), bus=null; /* در اپ، دکمه صدای خود اپ تعیین می‌کند */
 function sfx(name,late=0,n=0){
   if(REC)return cue(Object.assign((w=0)=>sfx(name,late+w,n),{snd:1}));
@@ -317,8 +321,8 @@ const unstash=mine=>{const x=LS.get('ramji-hand');if(!x||x.id!==src.id+'/'+S.rid
 function build(cards,keep){return new Promise(done=>{
   const B=keep||TP.map(()=>[null,null,null]), home=new Map(); let had=B.filter(h=>h.every(Boolean)&&pw(h)).length, now=0,bySuit=false,drag=null;
   const at=c=>{for(let h=0;h<5;h++){const i=B[h].indexOf(c);if(i>=0)return [h,i]}return null};
-  const spot=c=>{const p=at(c);return p?[TP[p[0]][0]+(p[1]-1)*23,TP[p[0]][1]+(p[1]===1?0:1.5),.74,(p[1]-1)*7]:[home.get(c)[0],home.get(c)[1],1.06,home.get(c)[2]]};
-  const sort=()=>{const l=[...cards].sort((a,b)=>bySuit?a.s-b.s||b.r-a.r:b.r-a.r||a.s-b.s);l.forEach((c,i)=>home.set(c,(d=>[CX+d*39.5,(i<9?508:594)+d*d*.55,d*1.6,i])(i<9?i-4:i-(l.length+8)/2)));$('sortb').textContent=t(bySuit?'byRank':'bySuit')};
+  const spot=c=>{const p=at(c);return p?[TP[p[0]][0]+(p[1]-1)*23,TP[p[0]][1]+(p[1]===1?0:1.5),.74,(p[1]-1)*7]:[home.get(c)[0],home.get(c)[1],home.get(c)[4],home.get(c)[2]]};
+  const sort=()=>{const l=[...cards].sort((a,b)=>bySuit?a.s-b.s||b.r-a.r:b.r-a.r||a.s-b.s);l.forEach((c,i)=>home.set(c,BIG?(w=>(d=>[CX+d*(w>1&&l.length>17?48:60),520+w*56+d*d*.9,d*1.4,i,1.35])(i-w*6-(w<2?2.5:(l.length-13)/2)))(Math.min(2,i/6|0)):(d=>[CX+d*39.5,(i<9?508:594)+d*d*.55,d*1.6,i,1.06])(i<9?i-4:i-(l.length+8)/2)));$('sortb').textContent=t(bySuit?'byRank':'bySuit')};
   const tip=x=>{$('msg').className='low';$('msg').textContent=x};
   /* دست‌های کاملِ جور خودشان از قوی به ضعیف جابه‌جا می‌شوند؛ دست نیمه‌کاره سر جایش می‌ماند */
   const settle=()=>{
@@ -340,7 +344,7 @@ function build(cards,keep){return new Promise(done=>{
   const drop=c=>{const p=at(c);if(p)B[p[0]][p[1]]=null};
   const xy=e=>{const b=$('stage').getBoundingClientRect(),k=b.width/412;return [(e.clientX-b.left)/k,(e.clientY-b.top)/k]};
   /* پر را از روی جای نهایی‌اش می‌یابیم، نه از روی پری که هنوز در حرکت است و از آنجا می‌گذرد */
-  const pick=(x,y)=>{let b=null,m=1;for(const c of cards){const [cx,cy,k]=spot(c),d=Math.max(Math.abs(x-cx)/(29*k+2),Math.abs(y-cy)/(40*k+2));if(d<m){m=d;b=c}}return b};
+  const pick=(x,y)=>{let b=null,m=1;if(BIG){for(const c of cards){if(at(c))continue;const [cx,cy,k]=spot(c);if(Math.abs(x-cx)<=29*k&&Math.abs(y-cy)<=40*k&&(!b||home.get(c)[3]>home.get(b)[3]))b=c}if(b)return b}for(const c of cards){const [cx,cy,k]=spot(c),d=Math.max(Math.abs(x-cx)/(29*k+2),Math.abs(y-cy)/(40*k+2));if(d<m){m=d;b=c}}return b};
   const down=e=>{e.preventDefault();if(drag)return;const [x,y]=xy(e),c=pick(x,y);if(!c)return;drag={c,x,y,id:e.pointerId,go:false};e.currentTarget.setPointerCapture(e.pointerId)};
   const move=e=>{if(!drag||e.pointerId!==drag.id)return;const [x,y]=xy(e);if(!drag.go&&Math.hypot(x-drag.x,y-drag.y)<8)return;drag.go=true;put(drag.c,x,y-22,{k:.95,z:600,up:true,ms:0})};
   const up=e=>{
@@ -966,7 +970,7 @@ function paint(){
   html($('aface'),myFace()); $('aname').textContent=who; $('atitle').textContent=u?t('TIT')[my('ti')-1]:''; html($('pickf'),myFace(0)); looks();
   $('ggo').hidden=!!u||!ACC.p.includes('google'); $('aid').hidden=!u||!u.pid; if(u&&u.pid)$('aid').querySelector('bdi').textContent=nice(u.pid);
   for(const k of ['lvl','toG','apick','adel'])$(k).hidden=!u; $('grow').hidden=!u||!u.nets.includes('google'); $('aback').hidden=!u||!u.acc||!(u.own||!u.pic);
-  $('aout').textContent=t(u?'aOut':'gOut'); $('msnd').setAttribute('aria-checked',String(!quiet0)); $('srow').hidden=!u; $('shw').setAttribute('aria-checked',String(!!(u&&u.shw)));
+  $('aout').textContent=t(u?'aOut':'gOut'); document.querySelectorAll('#csz button').forEach(b=>b.setAttribute('aria-pressed',String(!!+b.dataset.z===BIG))); $('msnd').setAttribute('aria-checked',String(!quiet0)); $('srow').hidden=!u; $('shw').setAttribute('aria-checked',String(!!(u&&u.shw)));
   document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.l===lang)));
   document.querySelectorAll('.cn').forEach(e=>{e.hidden=!u;if(u)html(e,COINP+`<b>${money(u.coin||0)}</b>`)}); $('purse').hidden=!u; if(u)$('pcoin').textContent=t('coins',u.coin||0);
   $('lhist').hidden=$('lblk').hidden=!u; $('lreps').hidden=$('lpanel').hidden=!(u&&u.all); $('lcloud').hidden=!(u&&u.dv); if(u&&u.dv)$('lcloud').querySelector('em').textContent=u.dv.on?u.dv.err?'!':'✓':''; if(u){$('lblk').querySelector('em').textContent=(u.blk||[]).length?fa(u.blk.length):'';$('lreps').querySelector('em').textContent=u.rn?fa(u.rn):''} $('prow').hidden=!u||!u.vk; $('psw').setAttribute('aria-checked',String(pushed())); $('pstrip').hidden=!u||!u.vk||!canPush||pushed()||Notification.permission!=='default'||!u.friends.length;
@@ -1238,7 +1242,7 @@ document.addEventListener('click',async e=>{
   if(d.un&&b.closest('#prof')){if(!un){b.textContent=t('un2');un=setTimeout(()=>{un=0;b.textContent=t('un1')},4000);return}clearTimeout(un);un=0;if(await acc('unfriend',{id:d.un})==='')go('friends');return}
 });
 $('pick').addEventListener('click',()=>{const o=$('faceb').hidden;$('faceb').hidden=!o;$('pick').setAttribute('aria-expanded',String(o))}); $('lvl').addEventListener('click',()=>{lvt='tLv';go('level')}); $('toG').addEventListener('click',()=>go('gifts'));
-$('nameb').addEventListener('click',()=>{const f=$('aform');f.hidden=!f.hidden;if(!f.hidden){$('ainp').value=me.name;$('ainp').focus()}}); $('shw').addEventListener('click',async()=>{const b=$('shw');if(b.disabled)return;b.disabled=true;await acc('show',{x:ACC.u&&ACC.u.shw?0:1});b.disabled=false;paint()}); $('msnd').addEventListener('click',()=>{$('snd').click();paint()});
+$('nameb').addEventListener('click',()=>{const f=$('aform');f.hidden=!f.hidden;if(!f.hidden){$('ainp').value=me.name;$('ainp').focus()}}); $('shw').addEventListener('click',async()=>{const b=$('shw');if(b.disabled)return;b.disabled=true;await acc('show',{x:ACC.u&&ACC.u.shw?0:1});b.disabled=false;paint()}); $('csz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;BIG=!!+b.dataset.z;LS.set('ramji-big',BIG?1:0);paint()}); $('msnd').addEventListener('click',()=>{$('snd').click();paint()});
 $('aform').addEventListener('submit',async e=>{e.preventDefault();const x=R.cleanName($('ainp').value);if(!x)return note(t('needName'));$('ainp').blur();if(ACC.u){if(await acc('name',{x}))return}else{me={...me,name:x};LS.set('ramji-me',me);LS.set('ramji-gn',x);guestApp()}$('aform').hidden=true;paint();note(t('aSaved'))});
 $('apick').addEventListener('click',()=>$('afile').click());
 $('afile').addEventListener('change',async()=>{
@@ -1608,7 +1612,7 @@ else{menu();if(location.pathname==='/lan'){history.replaceState(null,'','/');NEA
 LS.del('ramji-chair'); if(said&&T.en[said])note(t(said)); if(ret&&RET[ret]){note(t(RET[ret]));if(ret[0]==='d')toCloud=1}
 if(APP){}else if(navigator.onLine!==false)first();else addEventListener('online',()=>first(),{once:true}); paint();
 /* نسخه نو: با همان یک بار باز کردن می‌نشیند. وسط بازی کسی را معطل نمی‌کند؛ با برگشتن به برنامه یا منو عوض می‌شود */
-const VER='2.9.13', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
+const VER='2.9.14', was=LS.get('ramji-ver'); LS.set('ramji-ver',VER);
 document.querySelectorAll('.ver').forEach(e=>e.dataset.v=VER); vers(); artUi();
 if(was&&was!==VER&&!NAT){const x=()=>t('verNew',VER);if(src&&$('home').hidden)toast(x());else if($('note').hidden)note(x())}
 if('serviceWorker'in navigator&&(!APP||NAT)){

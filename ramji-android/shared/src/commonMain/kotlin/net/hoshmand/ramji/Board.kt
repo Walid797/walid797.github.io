@@ -137,6 +137,8 @@ enum class MinusButton { HIDDEN, OPEN, SURE, SHUT }
 class Board(val play: Play) {
     /** زبان برنامه؛ AppState می‌گذارد. */
     var fa by mutableStateOf(false)
+    /** کارت‌های دست هنگام چیدن بزرگ و در سه ردیف؛ AppState می‌گذارد. */
+    var big by mutableStateOf(false)
     val words: Words by derivedStateOf {
         val v = play.view
         Words(fa, v.watching, List(3) { nameAt(v, it, fa) })
@@ -802,7 +804,7 @@ class Board(val play: Play) {
     private fun names() = List(3) { nameAt(v, it, w.fa) }
 
     /* ---------- چیدن دستی ---------- */
-    /** جای هر کارت هنگام چیدن: در خانه‌اش یا در دو ردیف دست. */
+    /** جای هر کارت هنگام چیدن: در خانه‌اش یا در ردیف‌های دست (دو ردیف، یا سه ردیف با کارت بزرگ). */
     fun spot(card: Int): Pose {
         for ((h, t) in play.trays.withIndex()) {
             val i = t.indexOf(card)
@@ -810,6 +812,12 @@ class Board(val play: Play) {
         }
         val l = play.order()
         val i = l.indexOf(card)
+        if (big) {
+            val row = minOf(2, i / 6)
+            val d = i - row * 6 - if (row < 2) 2.5f else (l.size - 13) / 2f
+            // با ۱۸ کارت، ردیف سوم تنگ‌تر است تا زیر دکمه‌های کنار میز نرود
+            return Pose(CX + d * (if (row > 1 && l.size > 17) 48 else 60), 520 + row * 56 + d * d * .9f, d * 1.4f, 1.35f)
+        }
         val o = if (i < 9) i - 4f else i - (l.size + 8) / 2f
         return Pose(CX + o * 39.5f, (if (i < 9) 508 else 594) + o * o * .55f, o * 1.6f, 1.06f)
     }
@@ -851,7 +859,7 @@ class Board(val play: Play) {
         heard = play.trays
         minus = if (v.lockedBy > 0) MinusButton.SHUT else MinusButton.OPEN
         presses.tryReceive()
-        val redraw = launch { snapshotFlow { listOf(play.trays, play.current, play.bySuit) }.collect { draw(dragged) } }
+        val redraw = launch { snapshotFlow { listOf(play.trays, play.current, play.bySuit, big) }.collect { draw(dragged) } }
         val lock = launch {
             until { v.lockedBy > 0 }
             sureJob?.cancel()
@@ -889,6 +897,10 @@ class Board(val play: Play) {
     private var dragged = -1
     /** کارتی که زیر انگشت است، از روی جای نهایی کارت‌ها. */
     fun pick(x: Float, y: Float): Int? {
+        // در سه ردیف، کارتی که رو است زیر انگشت است، نه نزدیک‌ترین مرکز
+        if (big) play.order().lastOrNull { c ->
+            play.trays.none { c in it } && spot(c).let { abs(x - it.x) <= 29 * it.k && abs(y - it.y) <= 40 * it.k }
+        }?.let { return it }
         var best: Int? = null
         var m = 1f
         for (c in play.view.cards) {

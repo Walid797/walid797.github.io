@@ -162,6 +162,14 @@ class AppState(val platform: Platform) {
         return if (parts.size == 2) Seat(parts[0], parts[1]) else null
     }
 
+    /** کارت‌های دست هنگام چیدن: بزرگ در سه ردیف، یا دو ردیف. */
+    var bigCards by mutableStateOf(store.get("cards.big") == "1")
+        private set
+    fun cardSize(big: Boolean) {
+        bigCards = big
+        store.put("cards.big", if (big) "1" else null)
+    }
+
     fun language(persian: Boolean) {
         fa = persian
         store.put("lang", if (persian) "fa" else "en")
@@ -852,6 +860,7 @@ fun App(state: AppState) {
     }
     if (game != null) {
         game.board.fa = state.fa
+        game.board.big = state.bigCards
         game.sounds = state.sounds
         game.mutes = state.mutes
     }

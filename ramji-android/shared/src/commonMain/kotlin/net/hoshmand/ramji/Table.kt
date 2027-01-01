@@ -469,7 +469,7 @@ private val Inset = Brush.verticalGradient(0f to Color(0x80000000), .22f to Colo
 /** انگشت روی کارت‌ها: زدن، یا کشیدن پس از ۸ پیکسل. */
 @Composable
 private fun Touch(board: Board, game: Play) {
-    Box(Modifier.offset(y = 260.dp).size(STAGE_W.dp, 400.dp).testTag("hand").pointerInput(board) {
+    Box(Modifier.offset(y = 260.dp).size(STAGE_W.dp, 440.dp).testTag("hand").pointerInput(board) {
         awaitEachGesture {
             val down = awaitFirstDown()
             fun x(o: Offset) = o.x / density
